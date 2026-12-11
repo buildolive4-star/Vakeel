@@ -31,8 +31,11 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Set up Android SDK & accept licenses
+      - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses > /dev/null 2>&1 || true
 
       - name: Set up Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
@@ -71,20 +74,26 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
-      - name: Build Signed Release APK & AAB (when release signing secrets are set)
-        if: ${{ secrets.RELEASE_KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' }}
+      - name: Build Signed Release APK & AAB (optional)
+        id: release_build
         env:
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
-          gradle :app:assembleRelease :app:bundleRelease --no-daemon
-          cp app/build/outputs/apk/release/app-release.apk release-artifacts/Vakilsearch-release.apk
-          cp app/build/outputs/bundle/release/app-release.aab release-artifacts/Vakilsearch-release.aab
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
+            gradle :app:assembleRelease :app:bundleRelease --no-daemon
+            cp app/build/outputs/apk/release/app-release.apk release-artifacts/Vakilsearch-release.apk
+            cp app/build/outputs/bundle/release/app-release.aab release-artifacts/Vakilsearch-release.aab
+            echo "has_release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Release signing secrets not set; skipping signed release build."
+            echo "has_release=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Upload Signed Release Artifacts
-        if: ${{ secrets.RELEASE_KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' }}
+        if: steps.release_build.outputs.has_release == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: Vakilsearch-Release-Bundle
