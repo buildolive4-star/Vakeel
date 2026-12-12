@@ -5,12 +5,6 @@ import android.content.Intent
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -47,9 +41,12 @@ import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -63,7 +60,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -94,7 +90,6 @@ import com.example.ui.theme.LuxuryGoldDeep
 import com.example.ui.theme.LuxuryGoldLight
 import com.example.ui.theme.LuxuryNavyPrimary
 import com.example.ui.theme.LuxuryNavySecondary
-import com.example.ui.theme.LuxuryPinkGold
 import com.example.ui.theme.LuxuryRoyalBlue
 import com.example.ui.theme.LuxurySuccess
 import com.example.ui.theme.LuxurySuccessGlow
@@ -121,10 +116,10 @@ fun LuxuryHomeHeader(
     onOpenTrackRequest: () -> Unit
 ) {
     val rad = phase * 2f * PI.toFloat()
-    val stickerFloatY = if (reducedMotion) 0f else sin(rad) * 3.5f
+    val stickerFloatY = if (reducedMotion) 0f else sin(rad) * 2.5f
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        // Bright Sky-Courthouse Hero matching 3rd mockup with 1st crest logo + 2nd advocate sticker
+        // Ultra-compact Sky-Courthouse Hero matching 3rd mockup with 1st crest logo + 2nd advocate sticker
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -138,41 +133,31 @@ fun LuxuryHomeHeader(
                     )
                 )
         ) {
-            // Subtle courthouse architecture + sweeping blue & gold curve at bottom
             Canvas(modifier = Modifier.matchParentSize()) {
                 val w = size.width
                 val h = size.height
 
-                // Soft sunlit courthouse column backdrop on right half
+                // Courthouse columns silhouette
                 val pediment = Path().apply {
-                    moveTo(w * 0.42f, h * 0.46f)
-                    lineTo(w * 0.68f, h * 0.30f)
-                    lineTo(w * 0.96f, h * 0.46f)
+                    moveTo(w * 0.44f, h * 0.44f)
+                    lineTo(w * 0.70f, h * 0.28f)
+                    lineTo(w * 0.96f, h * 0.44f)
                     close()
                 }
                 drawPath(pediment, color = Color(0xFFBBD3F2).copy(alpha = 0.35f))
                 for (i in 0..5) {
-                    val x = w * (0.45f + i * 0.085f)
+                    val x = w * (0.47f + i * 0.082f)
                     drawRect(
-                        color = Color(0xFFC5DAF5).copy(alpha = 0.42f),
-                        topLeft = Offset(x, h * 0.47f),
-                        size = Size(w * 0.036f, h * 0.44f)
+                        color = Color(0xFFC5DAF5).copy(alpha = 0.40f),
+                        topLeft = Offset(x, h * 0.45f),
+                        size = Size(w * 0.032f, h * 0.42f)
                     )
                 }
 
-                // Soft glowing clouds at bottom left
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(Color.White.copy(alpha = 0.85f), Color.Transparent)
-                    ),
-                    radius = w * 0.42f,
-                    center = Offset(w * 0.22f, h * 0.78f)
-                )
-
-                // Sweeping Golden & Royal Navy swoosh wave along bottom edge
+                // Sweeping Golden & Royal Navy curve along bottom edge
                 val goldWave = Path().apply {
-                    moveTo(0f, h * 0.90f)
-                    cubicTo(w * 0.35f, h * 0.99f, w * 0.68f, h * 0.82f, w, h * 0.72f)
+                    moveTo(0f, h * 0.88f)
+                    cubicTo(w * 0.35f, h * 0.99f, w * 0.68f, h * 0.80f, w, h * 0.68f)
                     lineTo(w, h)
                     lineTo(0f, h)
                     close()
@@ -185,8 +170,8 @@ fun LuxuryHomeHeader(
                 )
 
                 val navyWave = Path().apply {
-                    moveTo(0f, h * 0.93f)
-                    cubicTo(w * 0.36f, h * 1.01f, w * 0.70f, h * 0.85f, w, h * 0.76f)
+                    moveTo(0f, h * 0.92f)
+                    cubicTo(w * 0.36f, h * 1.01f, w * 0.70f, h * 0.83f, w, h * 0.73f)
                     lineTo(w, h)
                     lineTo(0f, h)
                     close()
@@ -199,61 +184,61 @@ fun LuxuryHomeHeader(
                 )
 
                 val curveRim = Path().apply {
-                    moveTo(w * 0.16f, h * 0.93f)
-                    cubicTo(w * 0.45f, h * 0.99f, w * 0.72f, h * 0.84f, w, h * 0.74f)
+                    moveTo(w * 0.14f, h * 0.92f)
+                    cubicTo(w * 0.45f, h * 0.99f, w * 0.72f, h * 0.82f, w, h * 0.71f)
                 }
                 drawPath(
                     path = curveRim,
                     brush = Brush.horizontalGradient(colors = listOf(LuxuryGoldLight, LuxuryGoldDeep)),
-                    style = Stroke(width = 2.6.dp.toPx())
+                    style = Stroke(width = 2.2.dp.toPx())
                 )
             }
 
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 12.dp, bottom = 18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(top = 6.dp, bottom = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                // Top Brand + Search + Notification Badge + Golden Google Pill Row
+                // Compact Top Bar
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = 14.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.weight(1f)
                     ) {
                         Image(
                             painter = painterResource(id = R.drawable.img_vakeeldesk_crest_sticker),
                             contentDescription = "VakeelDesk royal crest logo",
                             contentScale = ContentScale.Fit,
-                            modifier = Modifier.size(48.dp)
+                            modifier = Modifier.size(38.dp)
                         )
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
                                     text = "Vakeel",
-                                    style = MaterialTheme.typography.titleLarge,
+                                    style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = LuxuryNavyPrimary
                                 )
                                 Text(
                                     text = " Desk",
-                                    style = MaterialTheme.typography.titleLarge,
+                                    style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = LuxuryGoldDeep
                                 )
                             }
                             Text(
                                 text = "Your Complete Legal & Tax Solution",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp),
                                 fontWeight = FontWeight.SemiBold,
-                                color = LuxuryNavySecondary.copy(alpha = 0.82f),
+                                color = LuxuryNavySecondary.copy(alpha = 0.80f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -261,16 +246,16 @@ fun LuxuryHomeHeader(
                     }
 
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Surface(
                             shape = CircleShape,
-                            color = Color.White.copy(alpha = 0.92f),
-                            shadowElevation = 4.dp,
+                            color = Color.White.copy(alpha = 0.94f),
+                            shadowElevation = 3.dp,
                             border = BorderStroke(1.dp, Color(0xFFDCE6F5)),
                             modifier = Modifier
-                                .size(36.dp)
+                                .size(32.dp)
                                 .luxuryBounceClick { onOpenSearchShortcut() }
                                 .testTag("home_header_search_shortcut")
                         ) {
@@ -279,31 +264,31 @@ fun LuxuryHomeHeader(
                                     imageVector = Icons.Rounded.Search,
                                     contentDescription = "Quick search",
                                     tint = LuxuryNavyPrimary,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
                             }
                         }
 
                         Box(
                             modifier = Modifier
-                                .size(38.dp)
+                                .size(34.dp)
                                 .luxuryBounceClick { onOpenNotifications() }
                                 .testTag("home_notifications_button"),
                             contentAlignment = Alignment.Center
                         ) {
                             Surface(
                                 shape = CircleShape,
-                                color = Color.White.copy(alpha = 0.92f),
-                                shadowElevation = 4.dp,
+                                color = Color.White.copy(alpha = 0.94f),
+                                shadowElevation = 3.dp,
                                 border = BorderStroke(1.dp, Color(0xFFDCE6F5)),
-                                modifier = Modifier.size(36.dp)
+                                modifier = Modifier.size(32.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = Icons.Rounded.Notifications,
                                         contentDescription = "Notifications",
                                         tint = LuxuryNavyPrimary,
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
                                 }
                             }
@@ -314,12 +299,12 @@ fun LuxuryHomeHeader(
                                     border = BorderStroke(1.dp, Color.White),
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
-                                        .size(17.dp)
+                                        .size(15.dp)
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Text(
                                             text = activeNotificationCount.coerceAtMost(9).toString(),
-                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp),
                                             fontWeight = FontWeight.ExtraBold,
                                             color = Color.White
                                         )
@@ -331,8 +316,8 @@ fun LuxuryHomeHeader(
                         Surface(
                             shape = RoundedCornerShape(50),
                             color = Color.Transparent,
-                            border = BorderStroke(1.2.dp, LuxuryGoldDeep.copy(alpha = 0.65f)),
-                            shadowElevation = 5.dp,
+                            border = BorderStroke(1.dp, LuxuryGoldDeep.copy(alpha = 0.65f)),
+                            shadowElevation = 4.dp,
                             modifier = Modifier
                                 .luxuryBounceClick { onOpenAuthSwitch() }
                                 .testTag("home_account_chip")
@@ -344,24 +329,24 @@ fun LuxuryHomeHeader(
                                             colors = listOf(LuxuryGoldLight, LuxuryGold, Color(0xFFF5B700))
                                         )
                                     )
-                                    .padding(horizontal = 9.dp, vertical = 6.dp),
+                                    .padding(horizontal = 8.dp, vertical = 5.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 if (session?.authProvider == "GOOGLE") {
                                     Surface(
                                         shape = CircleShape,
                                         color = Color.White,
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(16.dp)
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
-                                            GoogleGLogo(size = 12.dp)
+                                            GoogleGLogo(size = 11.dp)
                                         }
                                     }
                                 } else {
                                     Box(
                                         modifier = Modifier
-                                            .size(8.dp)
+                                            .size(7.dp)
                                             .clip(CircleShape)
                                             .background(
                                                 if (session?.role == AccountRole.GUEST.key) LuxuryNavyPrimary
@@ -371,7 +356,7 @@ fun LuxuryHomeHeader(
                                 }
                                 Text(
                                     text = roleLabel,
-                                    style = MaterialTheme.typography.labelMedium,
+                                    style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = VakilOnGold,
                                     maxLines = 1,
@@ -382,17 +367,17 @@ fun LuxuryHomeHeader(
                     }
                 }
 
-                // Hero Content Split: Headline + Consult Now CTA on Left, 2nd Advocate Sticker on Right
+                // Compact Hero Split Row
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 18.dp),
+                        .padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(
-                        modifier = Modifier.weight(1.08f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier = Modifier.weight(1.15f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
                             text = buildAnnotatedString {
@@ -403,23 +388,23 @@ fun LuxuryHomeHeader(
                                     append("Anytime")
                                 }
                             },
-                            style = MaterialTheme.typography.headlineMedium.copy(
-                                fontSize = 21.sp,
-                                lineHeight = 26.sp
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontSize = 18.sp,
+                                lineHeight = 21.sp
                             )
                         )
                         Text(
-                            text = "Your Legal Matters,\nOur Priority",
-                            style = MaterialTheme.typography.bodyMedium,
+                            text = "Your Legal Matters, Our Priority",
+                            style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = LuxuryNavySecondary.copy(alpha = 0.85f),
-                            lineHeight = 19.sp
+                            maxLines = 1
                         )
                         Surface(
                             shape = RoundedCornerShape(50),
                             color = Color.Transparent,
-                            border = BorderStroke(1.2.dp, LuxuryGoldDeep.copy(alpha = 0.65f)),
-                            shadowElevation = 6.dp,
+                            border = BorderStroke(1.dp, LuxuryGoldDeep.copy(alpha = 0.65f)),
+                            shadowElevation = 4.dp,
                             modifier = Modifier
                                 .padding(top = 2.dp)
                                 .luxuryBounceClick { onGoToConsult() }
@@ -431,13 +416,13 @@ fun LuxuryHomeHeader(
                                             colors = listOf(LuxuryGoldLight, LuxuryGold, Color(0xFFF5B700))
                                         )
                                     )
-                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                                    .padding(horizontal = 13.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(
                                     text = "Consult Now",
-                                    style = MaterialTheme.typography.labelLarge,
+                                    style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = VakilOnGold
                                 )
@@ -445,61 +430,60 @@ fun LuxuryHomeHeader(
                                     imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                                     contentDescription = null,
                                     tint = VakilOnGold,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(14.dp)
                                 )
                             }
                         }
                     }
 
-                    // 2nd Sticker (Advocate holding Justice Scales & Gavel + Supreme Court)
                     Image(
                         painter = painterResource(id = R.drawable.img_vakeeldesk_advocate_sticker),
                         contentDescription = "Verified Advocate with Justice Scales and Gavel",
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
-                            .weight(0.92f)
-                            .height(172.dp)
+                            .weight(0.85f)
+                            .height(104.dp)
                             .graphicsLayer { translationY = stickerFloatY }
                     )
                 }
             }
         }
 
-        // Floating Availability Pills Row straddling directly below hero curve
+        // Compact 1-Line Availability Pills Strip
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(horizontal = 14.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
                 shape = RoundedCornerShape(50),
                 color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, LuxurySuccess.copy(alpha = 0.30f)),
-                shadowElevation = 4.dp
+                border = BorderStroke(0.9.dp, LuxurySuccess.copy(alpha = 0.30f)),
+                shadowElevation = 2.dp
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.VerifiedUser,
                         contentDescription = null,
                         tint = LuxurySuccess,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(13.dp)
                     )
                     PulsingLiveDot(
                         coreColor = LuxurySuccess,
                         glowColor = LuxurySuccessGlow,
                         pulse = pulse,
-                        size = 6.dp
+                        size = 5.dp
                     )
                     Text(
-                        text = "Advocates & CA/CS Experts Available",
-                        style = MaterialTheme.typography.labelSmall,
+                        text = "Advocates & CA/CS Available",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -509,26 +493,26 @@ fun LuxuryHomeHeader(
             Surface(
                 shape = RoundedCornerShape(50),
                 color = Color(0xFFFFF8E1),
-                border = BorderStroke(1.dp, LuxuryGoldDeep.copy(alpha = 0.45f)),
-                shadowElevation = 4.dp,
+                border = BorderStroke(0.9.dp, LuxuryGoldDeep.copy(alpha = 0.45f)),
+                shadowElevation = 2.dp,
                 modifier = Modifier
                     .luxuryBounceClick { onOpenMatchEnquiry() }
                     .testTag("home_10min_match_btn")
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Bolt,
                         contentDescription = null,
                         tint = LuxuryGoldDeep,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(13.dp)
                     )
                     Text(
                         text = "10-Min Expert",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                         fontWeight = FontWeight.ExtraBold,
                         color = VakilOnGold
                     )
@@ -538,26 +522,26 @@ fun LuxuryHomeHeader(
             Surface(
                 shape = RoundedCornerShape(50),
                 color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                shadowElevation = 3.dp,
+                border = BorderStroke(0.9.dp, MaterialTheme.colorScheme.outlineVariant),
+                shadowElevation = 2.dp,
                 modifier = Modifier
                     .luxuryBounceClick { onOpenTrackRequest() }
                     .testTag("home_track_request_chip")
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.TrackChanges,
                         contentDescription = "Track request",
                         tint = LuxuryRoyalBlue,
-                        modifier = Modifier.size(15.dp)
+                        modifier = Modifier.size(13.dp)
                     )
                     Text(
-                        text = "Track Case",
-                        style = MaterialTheme.typography.labelSmall,
+                        text = "Track",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -584,25 +568,24 @@ fun QuickLegalActionsSection(
     onGoToDirectory: () -> Unit
 ) {
     val rad = phase * 2f * PI.toFloat()
-    val float1 = if (reducedMotion) 0f else sin(rad) * 3.5f
-    val float2 = if (reducedMotion) 0f else sin(rad + 1.8f) * 3.5f
-    val float3 = if (reducedMotion) 0f else sin(rad + 3.4f) * 3.5f
+    val float1 = if (reducedMotion) 0f else sin(rad) * 2.5f
+    val float2 = if (reducedMotion) 0f else sin(rad + 1.8f) * 2.5f
+    val float3 = if (reducedMotion) 0f else sin(rad + 3.4f) * 2.5f
 
-    // Elevated white container matching 3rd mockup ("What do you need help with?" + 3 cards + 2 wide access cards)
     Surface(
-        shape = RoundedCornerShape(26.dp),
+        shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f)),
-        shadowElevation = 6.dp,
+        shadowElevation = 5.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = 14.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -612,40 +595,37 @@ fun QuickLegalActionsSection(
                 Row(
                     modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .width(3.5.dp)
-                            .height(38.dp)
+                            .width(3.dp)
+                            .height(28.dp)
                             .clip(RoundedCornerShape(4.dp))
-                            .background(
-                                Brush.verticalGradient(
-                                    colors = listOf(LuxuryGold, LuxuryGoldDeep)
-                                )
-                            )
+                            .background(Brush.verticalGradient(listOf(LuxuryGold, LuxuryGoldDeep)))
                     )
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Column {
                         Text(
                             text = "What do you need help with?",
-                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.5.sp),
+                            style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.5.sp),
                             fontWeight = FontWeight.ExtraBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = "Professional legal solutions, just a tap away.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
                         )
                     }
                 }
-                JudgeGavel3DIcon(modifier = Modifier.size(38.dp))
+                JudgeGavel3DIcon(modifier = Modifier.size(28.dp))
             }
 
-            // Top 3 Pastel-Glass 3D Service Cards
+            // 3 Compact Pastel 3D Cards
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(9.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Pastel3DActionCard(
                     title = "Court\nMarriage",
@@ -661,7 +641,7 @@ fun QuickLegalActionsSection(
                         .weight(1f)
                         .testTag("top_btn_court_marriage")
                 ) {
-                    CourtMarriage3DIcon(modifier = Modifier.size(50.dp))
+                    CourtMarriage3DIcon(modifier = Modifier.size(36.dp))
                 }
 
                 Pastel3DActionCard(
@@ -678,7 +658,7 @@ fun QuickLegalActionsSection(
                         .weight(1f)
                         .testTag("top_btn_rent_agreement")
                 ) {
-                    RentAgreement3DIcon(modifier = Modifier.size(50.dp))
+                    RentAgreement3DIcon(modifier = Modifier.size(36.dp))
                 }
 
                 Pastel3DActionCard(
@@ -695,23 +675,20 @@ fun QuickLegalActionsSection(
                         .weight(1f)
                         .testTag("top_btn_vehicle_challan")
                 ) {
-                    VehicleChallan3DIcon(modifier = Modifier.size(50.dp))
+                    VehicleChallan3DIcon(modifier = Modifier.size(36.dp))
                 }
             }
 
-            // Bottom 2 Wide Glassmorphism Access Cards inside container
+            // 2 Compact Wide Access Cards
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(14.dp),
                     color = Color.Transparent,
-                    border = BorderStroke(
-                        width = 1.dp,
-                        color = LuxuryRoyalBlue.copy(alpha = 0.22f + 0.16f * pulse)
-                    ),
-                    shadowElevation = 3.dp,
+                    border = BorderStroke(1.dp, LuxuryRoyalBlue.copy(alpha = 0.22f + 0.16f * pulse)),
+                    shadowElevation = 2.dp,
                     modifier = Modifier
                         .weight(1f)
                         .luxuryBounceClick { onOpenCaCsCatalog() }
@@ -719,36 +696,31 @@ fun QuickLegalActionsSection(
                 ) {
                     Row(
                         modifier = Modifier
-                            .background(
-                                Brush.horizontalGradient(
-                                    colors = listOf(Color(0xFFF3F4FF), Color(0xFFEAE8FF))
-                                )
-                            )
-                            .padding(horizontal = 10.dp, vertical = 12.dp),
+                            .background(Brush.horizontalGradient(listOf(Color(0xFFF3F4FF), Color(0xFFEAE8FF))))
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        InstitutionalBuilding3DIcon(modifier = Modifier.size(34.dp))
+                        InstitutionalBuilding3DIcon(modifier = Modifier.size(28.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "CA / CS Services",
-                                style = MaterialTheme.typography.labelMedium,
+                                style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
                                 fontWeight = FontWeight.ExtraBold,
                                 color = LuxuryNavyPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "${if (caCsCatalogCount > 0) caCsCatalogCount else 239}+ Tax & ROC Services",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                text = "${if (caCsCatalogCount > 0) caCsCatalogCount else 239}+ Tax & ROC",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
                                 color = LuxuryNavySecondary.copy(alpha = 0.78f),
-                                maxLines = 2,
-                                lineHeight = 13.sp
+                                maxLines = 1
                             )
                         }
                         Box(
                             modifier = Modifier
-                                .size(22.dp)
+                                .size(19.dp)
                                 .clip(CircleShape)
                                 .background(LuxuryViolet),
                             contentAlignment = Alignment.Center
@@ -757,20 +729,17 @@ fun QuickLegalActionsSection(
                                 imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                                 contentDescription = null,
                                 tint = Color.White,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(14.dp)
                             )
                         }
                     }
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(14.dp),
                     color = Color.Transparent,
-                    border = BorderStroke(
-                        width = 1.dp,
-                        color = LuxuryGoldDeep.copy(alpha = 0.30f + 0.25f * pulse)
-                    ),
-                    shadowElevation = 3.dp,
+                    border = BorderStroke(1.dp, LuxuryGoldDeep.copy(alpha = 0.30f + 0.25f * pulse)),
+                    shadowElevation = 2.dp,
                     modifier = Modifier
                         .weight(1f)
                         .luxuryBounceClick { onGoToDirectory() }
@@ -778,20 +747,16 @@ fun QuickLegalActionsSection(
                 ) {
                     Row(
                         modifier = Modifier
-                            .background(
-                                Brush.horizontalGradient(
-                                    colors = listOf(Color(0xFFFFFAF0), Color(0xFFFEF0D1))
-                                )
-                            )
-                            .padding(horizontal = 10.dp, vertical = 12.dp),
+                            .background(Brush.horizontalGradient(listOf(Color(0xFFFFFAF0), Color(0xFFFEF0D1))))
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        JudgeGavel3DIcon(modifier = Modifier.size(34.dp))
+                        JudgeGavel3DIcon(modifier = Modifier.size(28.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Advocate Services",
-                                style = MaterialTheme.typography.labelMedium,
+                                style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
                                 fontWeight = FontWeight.ExtraBold,
                                 color = LuxuryNavyPrimary,
                                 maxLines = 1,
@@ -799,15 +764,14 @@ fun QuickLegalActionsSection(
                             )
                             Text(
                                 text = "${if (directoryAdvocatesCount > 0) directoryAdvocatesCount else 11512}+ Bar-enrolled",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
                                 color = LuxuryNavySecondary.copy(alpha = 0.78f),
-                                maxLines = 2,
-                                lineHeight = 13.sp
+                                maxLines = 1
                             )
                         }
                         Box(
                             modifier = Modifier
-                                .size(22.dp)
+                                .size(19.dp)
                                 .clip(CircleShape)
                                 .background(VakilAmber),
                             contentAlignment = Alignment.Center
@@ -816,7 +780,7 @@ fun QuickLegalActionsSection(
                                 imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                                 contentDescription = null,
                                 tint = Color.White,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(14.dp)
                             )
                         }
                     }
@@ -841,19 +805,19 @@ private fun Pastel3DActionCard(
     iconContent: @Composable () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(16.dp),
         color = Color.Transparent,
-        border = BorderStroke(1.2.dp, borderColor.copy(alpha = 0.75f)),
-        shadowElevation = 4.dp,
+        border = BorderStroke(1.1.dp, borderColor.copy(alpha = 0.75f)),
+        shadowElevation = 3.dp,
         modifier = modifier.luxuryBounceClick { onClick() }
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Brush.verticalGradient(colors = bgGradient))
-                .padding(horizontal = 6.dp, vertical = 12.dp),
+                .padding(horizontal = 5.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(7.dp)
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Box(
                 modifier = Modifier.graphicsLayer { translationY = floatOffsetPx },
@@ -863,26 +827,26 @@ private fun Pastel3DActionCard(
             }
             Text(
                 text = title,
-                style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.5.sp),
+                style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
                 fontWeight = FontWeight.Bold,
                 color = LuxuryNavyPrimary,
                 textAlign = TextAlign.Center,
-                lineHeight = 15.sp,
+                lineHeight = 13.5.sp,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Surface(
                 shape = RoundedCornerShape(50),
-                color = Color.White.copy(alpha = 0.92f),
-                border = BorderStroke(1.dp, pillBorderColor.copy(alpha = 0.85f))
+                color = Color.White.copy(alpha = 0.94f),
+                border = BorderStroke(0.9.dp, pillBorderColor.copy(alpha = 0.85f))
             ) {
                 Row(
-                    modifier = Modifier.padding(start = 7.dp, end = 4.dp, top = 3.dp, bottom = 3.dp),
+                    modifier = Modifier.padding(start = 6.dp, end = 3.dp, top = 2.dp, bottom = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Text(
-                        text = "From $priceLabel",
+                        text = priceLabel,
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
                         fontWeight = FontWeight.ExtraBold,
                         color = priceTextColor,
@@ -890,7 +854,7 @@ private fun Pastel3DActionCard(
                     )
                     Box(
                         modifier = Modifier
-                            .size(16.dp)
+                            .size(14.dp)
                             .clip(CircleShape)
                             .background(arrowCircleColor),
                         contentAlignment = Alignment.Center
@@ -899,7 +863,7 @@ private fun Pastel3DActionCard(
                             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                             contentDescription = null,
                             tint = Color.White,
-                            modifier = Modifier.size(13.dp)
+                            modifier = Modifier.size(11.dp)
                         )
                     }
                 }
@@ -909,18 +873,88 @@ private fun Pastel3DActionCard(
 }
 
 @Composable
-fun SmartSearchGlassBar(
-    services: List<LegalServiceItem>,
+fun CompactSearchPill(
     pulse: Float,
-    externalExpandSignal: Int,
+    onOpenSearchSheet: () -> Unit,
+    onVoiceSearchClick: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shadowElevation = 5.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp)
+            .luxuryBounceClick { onOpenSearchSheet() }
+            .testTag("home_search_bar")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 5.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Search,
+                contentDescription = "Search legal services",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .size(18.dp)
+                    .graphicsLayer {
+                        val s = 0.96f + 0.05f * pulse
+                        scaleX = s
+                        scaleY = s
+                    }
+            )
+            Text(
+                text = "Search legal services, advocate, GST, rent...",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Surface(
+                shape = CircleShape,
+                color = Color.Transparent,
+                border = BorderStroke(1.dp, LuxuryGoldDeep.copy(alpha = 0.6f)),
+                shadowElevation = 3.dp,
+                modifier = Modifier
+                    .size(32.dp)
+                    .luxuryBounceClick { onVoiceSearchClick() }
+            ) {
+                Box(
+                    modifier = Modifier.background(
+                        Brush.verticalGradient(listOf(LuxuryGoldLight, LuxuryGold, Color(0xFFE6A100)))
+                    ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Mic,
+                        contentDescription = "Voice search",
+                        tint = VakilOnGold,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SmartSearchModalSheet(
+    services: List<LegalServiceItem>,
+    initialVoiceTrigger: Boolean,
     onOpenService: (LegalServiceItem) -> Unit,
     onGoToServices: () -> Unit,
-    onShowMessage: (String) -> Unit
+    onShowMessage: (String) -> Unit,
+    onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
     var query by remember { mutableStateOf("") }
-    var isFocused by remember { mutableStateOf(false) }
-    var isExpanded by remember(externalExpandSignal) { mutableStateOf(externalExpandSignal > 0) }
     val recentSearches = remember { mutableStateListOf("Court Marriage", "Rent Agreement", "GST") }
 
     val voiceLauncher = rememberLauncherForActivityResult(
@@ -934,298 +968,190 @@ fun SmartSearchGlassBar(
                 .orEmpty()
             if (spoken.isNotEmpty()) {
                 query = spoken
-                isExpanded = true
-                if (!recentSearches.contains(spoken)) {
-                    recentSearches.add(0, spoken)
-                }
+                if (!recentSearches.contains(spoken)) recentSearches.add(0, spoken)
             }
         }
     }
 
-    val borderColor by animateColorAsState(
-        targetValue = if (isFocused || isExpanded) LuxuryGoldDeep else MaterialTheme.colorScheme.outlineVariant,
-        label = "search_border"
-    )
+    fun launchVoice() {
+        val speechIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak legal service name...")
+        }
+        if (speechIntent.resolveActivity(context.packageManager) != null) {
+            runCatching { voiceLauncher.launch(speechIntent) }
+                .onFailure { onShowMessage("Voice input unavailable on this device — type to search.") }
+        } else {
+            onShowMessage("Voice input unavailable on this emulator — tap a suggestion below.")
+        }
+    }
+
+    androidx.compose.runtime.LaunchedEffect(initialVoiceTrigger) {
+        if (initialVoiceTrigger) launchVoice()
+    }
 
     val matchingServices = remember(query, services) {
         val q = query.trim().lowercase()
-        if (q.isEmpty()) emptyList()
+        if (q.isEmpty()) services.take(5)
         else services.filter {
             it.title.lowercase().contains(q) ||
                 it.shortTitle.lowercase().contains(q) ||
                 it.subtitle.lowercase().contains(q) ||
                 it.category.label.lowercase().contains(q)
-        }.take(4)
+        }.take(6)
     }
 
     val suggestions = listOf("Court Marriage", "Rent Agreement", "Challan", "GST Registration", "Trademark", "Pvt Ltd")
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface
     ) {
-        Surface(
-            shape = RoundedCornerShape(50),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(
-                width = if (isFocused || isExpanded) 1.5.dp else 1.dp,
-                color = borderColor
-            ),
-            shadowElevation = 6.dp,
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .testTag("home_search_bar")
+                .padding(horizontal = 18.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 14.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            Text(
+                text = "Smart Legal Search",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.ExtraBold
+            )
+
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                border = BorderStroke(1.2.dp, LuxuryGoldDeep.copy(alpha = 0.65f)),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Search,
-                    contentDescription = "Search legal services",
-                    tint = MaterialTheme.colorScheme.primary,
+                Row(
                     modifier = Modifier
-                        .size(21.dp)
-                        .graphicsLayer {
-                            val s = 0.96f + 0.06f * pulse
-                            scaleX = s
-                            scaleY = s
-                        }
-                )
-
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(vertical = 8.dp),
-                    contentAlignment = Alignment.CenterStart
+                        .fillMaxWidth()
+                        .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    if (query.isEmpty()) {
-                        Text(
-                            text = "Search legal services, advocate...",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    BasicTextField(
-                        value = query,
-                        onValueChange = {
-                            query = it
-                            isExpanded = true
-                        },
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(
-                            color = MaterialTheme.colorScheme.onSurface
-                        ),
-                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .onFocusChanged { state ->
-                                isFocused = state.isFocused
-                                if (state.isFocused) isExpanded = true
-                            }
-                    )
-                }
-
-                if (query.isNotEmpty()) {
-                    IconButton(
-                        onClick = { query = "" },
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = "Clear search",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-
-                // Golden circular microphone button matching 3rd mockup
-                Surface(
-                    shape = CircleShape,
-                    color = Color.Transparent,
-                    border = BorderStroke(1.dp, LuxuryGoldDeep.copy(alpha = 0.6f)),
-                    shadowElevation = 4.dp,
-                    modifier = Modifier
-                        .size(40.dp)
-                        .luxuryBounceClick {
-                            val speechIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                                putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak legal service name...")
-                            }
-                            val resolved = speechIntent.resolveActivity(context.packageManager)
-                            if (resolved != null) {
-                                runCatching { voiceLauncher.launch(speechIntent) }
-                                    .onFailure { onShowMessage("Voice input unavailable on this device — type to search.") }
-                            } else {
-                                isExpanded = true
-                                onShowMessage("Voice input unavailable on this emulator — tap a suggestion below.")
-                            }
-                        }
-                ) {
-                    Box(
-                        modifier = Modifier.background(
-                            Brush.verticalGradient(
-                                colors = listOf(LuxuryGoldLight, LuxuryGold, Color(0xFFE6A100))
+                    Icon(Icons.Rounded.Search, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                        if (query.isEmpty()) {
+                            Text(
+                                text = "Search Court Marriage, Rent, GST, Bail...",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                        ),
-                        contentAlignment = Alignment.Center
+                        }
+                        BasicTextField(
+                            value = query,
+                            onValueChange = { query = it },
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    if (query.isNotEmpty()) {
+                        IconButton(onClick = { query = "" }, modifier = Modifier.size(30.dp)) {
+                            Icon(Icons.Rounded.Close, contentDescription = "Clear", modifier = Modifier.size(17.dp))
+                        }
+                    }
+                    Surface(
+                        shape = CircleShape,
+                        color = LuxuryGold,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clickable { launchVoice() }
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Mic,
-                            contentDescription = "Voice search",
-                            tint = VakilOnGold,
-                            modifier = Modifier.size(19.dp)
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.Mic, contentDescription = "Speak", tint = VakilOnGold, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                suggestions.forEach { tag ->
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                        modifier = Modifier.clickable { query = tag }
+                    ) {
+                        Text(
+                            text = tag,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                         )
                     }
                 }
             }
-        }
 
-        AnimatedVisibility(
-            visible = isExpanded || query.isNotBlank(),
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically()
-        ) {
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                shadowElevation = 4.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+            if (recentSearches.isNotEmpty()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.horizontalScroll(rememberScrollState())
                 ) {
-                    if (matchingServices.isNotEmpty()) {
-                        Text(
-                            text = "Matching Services",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        matchingServices.forEach { svc ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable {
-                                        if (!recentSearches.contains(svc.shortTitle)) {
-                                            recentSearches.add(0, svc.shortTitle)
-                                        }
-                                        onOpenService(svc)
-                                    }
-                                    .padding(horizontal = 8.dp, vertical = 8.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = svc.title,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = "${svc.turnaroundLabel} • Starts ${formatInr(svc.startingPriceInr)}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = LuxurySuccess
-                                    )
-                                }
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    Text(
-                        text = "Quick Suggestions",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        suggestions.forEach { tag ->
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
-                                modifier = Modifier.clickable { query = tag }
-                            ) {
-                                Text(
-                                    text = tag,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                                )
-                            }
-                        }
-                    }
-
-                    if (recentSearches.isNotEmpty()) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.horizontalScroll(rememberScrollState())
+                    Icon(Icons.Rounded.History, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    recentSearches.take(4).forEach { recent ->
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = LuxuryGold.copy(alpha = 0.18f),
+                            modifier = Modifier.clickable { query = recent }
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.History,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(14.dp)
-                            )
                             Text(
-                                text = "Recent:",
+                                text = recent,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                fontWeight = FontWeight.SemiBold,
+                                color = VakilOnGold,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                             )
-                            recentSearches.take(4).forEach { recent ->
-                                Surface(
-                                    shape = RoundedCornerShape(50),
-                                    color = LuxuryGold.copy(alpha = 0.16f),
-                                    modifier = Modifier.clickable { query = recent }
-                                ) {
-                                    Text(
-                                        text = recent,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = VakilOnGold,
-                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        TextButton(onClick = { isExpanded = false }) {
-                            Text("Close")
-                        }
-                        TextButton(onClick = onGoToServices) {
-                            Text("Browse Full Catalog →", fontWeight = FontWeight.Bold)
                         }
                     }
                 }
+            }
+
+            HorizontalDivider()
+
+            matchingServices.forEach { svc ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable {
+                            if (!recentSearches.contains(svc.shortTitle)) recentSearches.add(0, svc.shortTitle)
+                            onDismiss()
+                            onOpenService(svc)
+                        }
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(svc.title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = "${svc.turnaroundLabel} • Starts ${formatInr(svc.startingPriceInr)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = LuxurySuccess
+                        )
+                    }
+                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                }
+            }
+
+            TextButton(
+                onClick = {
+                    onDismiss()
+                    onGoToServices()
+                },
+                modifier = Modifier.align(Alignment.End)
+            ) {
+                Text("Browse All Services →", fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -1241,26 +1167,21 @@ fun ConsultationHeroBanner(
 ) {
     val rad = phase * 2f * PI.toFloat()
     val swayDeg = if (reducedMotion) 0f else sin(rad) * 3.8f
-    val floatY = if (reducedMotion) 0f else sin(rad + 0.8f) * 4.5f
+    val floatY = if (reducedMotion) 0f else sin(rad + 0.8f) * 3.5f
 
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         color = LuxuryNavyPrimary,
         border = BorderStroke(
-            width = 1.8.dp,
+            width = 1.6.dp,
             brush = Brush.linearGradient(
-                colors = listOf(
-                    LuxuryGoldLight,
-                    LuxuryGold,
-                    LuxuryGoldDeep,
-                    LuxuryGoldLight.copy(alpha = 0.7f)
-                )
+                colors = listOf(LuxuryGoldLight, LuxuryGold, LuxuryGoldDeep, LuxuryGoldLight.copy(alpha = 0.7f))
             )
         ),
-        shadowElevation = 12.dp,
+        shadowElevation = 8.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = 14.dp)
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
             Image(
@@ -1276,8 +1197,8 @@ fun ConsultationHeroBanner(
                         Brush.horizontalGradient(
                             colors = listOf(
                                 LuxuryNavyPrimary.copy(alpha = 0.96f),
-                                LuxuryNavySecondary.copy(alpha = 0.85f),
-                                LuxuryNavyPrimary.copy(alpha = 0.60f)
+                                LuxuryNavySecondary.copy(alpha = 0.86f),
+                                LuxuryNavyPrimary.copy(alpha = 0.62f)
                             )
                         )
                     )
@@ -1288,121 +1209,106 @@ fun ConsultationHeroBanner(
                 modifier = Modifier.matchParentSize()
             )
 
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = LuxuryNavySecondary.copy(alpha = 0.80f),
+                        border = BorderStroke(0.9.dp, LuxuryGold.copy(alpha = 0.65f))
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = LuxuryNavySecondary.copy(alpha = 0.75f),
-                            border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.65f))
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.VerifiedUser,
-                                    contentDescription = null,
-                                    tint = LuxuryGold,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Text(
-                                    text = "BAR & ICAI VERIFIED\nDESK",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = LuxuryGoldLight,
-                                    lineHeight = 12.sp
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Rounded.VerifiedUser,
+                                contentDescription = null,
+                                tint = LuxuryGold,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Text(
+                                text = "BAR & ICAI VERIFIED DESK",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                                fontWeight = FontWeight.ExtraBold,
+                                color = LuxuryGoldLight
+                            )
                         }
-
-                        Text(
-                            text = "Expert Legal\nSupport",
-                            style = MaterialTheme.typography.headlineLarge.copy(fontSize = 24.sp),
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color.White,
-                            lineHeight = 28.sp
-                        )
-
-                        Text(
-                            text = "Confidential ADV, CA & CS guidance",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.82f)
-                        )
                     }
 
-                    Box(
-                        modifier = Modifier
-                            .padding(start = 6.dp)
-                            .graphicsLayer { translationY = floatY },
-                        contentAlignment = Alignment.Center
+                    Text(
+                        text = "Expert Legal Support",
+                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp),
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color.White,
+                        maxLines = 1
+                    )
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        GoldenJusticeScales3D(
-                            modifier = Modifier.size(102.dp),
-                            swayAngleDeg = swayDeg,
-                            shieldGlowAlpha = 0.72f + 0.28f * pulse
-                        )
+                        Button(
+                            onClick = onGoToConsult,
+                            colors = ButtonDefaults.buttonColors(containerColor = LuxuryGold, contentColor = VakilOnGold),
+                            shape = RoundedCornerShape(50),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            modifier = Modifier
+                                .height(34.dp)
+                                .testTag("hero_audio_call_button")
+                        ) {
+                            Icon(Icons.Rounded.Call, contentDescription = null, modifier = Modifier.size(13.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "Audio ${formatInr(pricingConfig.audioCallFeeInr)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1
+                            )
+                        }
+
+                        OutlinedButton(
+                            onClick = onGoToConsult,
+                            border = BorderStroke(1.dp, LuxuryGoldLight.copy(alpha = 0.72f)),
+                            shape = RoundedCornerShape(50),
+                            contentPadding = PaddingValues(horizontal = 11.dp, vertical = 6.dp),
+                            modifier = Modifier
+                                .height(34.dp)
+                                .testTag("hero_video_call_button")
+                        ) {
+                            Icon(Icons.Rounded.Videocam, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "Video ${formatInr(pricingConfig.videoCallFeeInr)}",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                Box(
+                    modifier = Modifier
+                        .padding(start = 6.dp)
+                        .graphicsLayer { translationY = floatY },
+                    contentAlignment = Alignment.Center
                 ) {
-                    Button(
-                        onClick = onGoToConsult,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = LuxuryGold,
-                            contentColor = VakilOnGold
-                        ),
-                        shape = RoundedCornerShape(50),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                        modifier = Modifier
-                            .weight(1.1f)
-                            .testTag("hero_audio_call_button")
-                    ) {
-                        Icon(Icons.Rounded.Call, contentDescription = null, modifier = Modifier.size(15.dp))
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text(
-                            text = "Audio ${formatInr(pricingConfig.audioCallFeeInr)}",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1
-                        )
-                    }
-
-                    OutlinedButton(
-                        onClick = onGoToConsult,
-                        border = BorderStroke(1.2.dp, LuxuryGoldLight.copy(alpha = 0.7f)),
-                        shape = RoundedCornerShape(50),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("hero_video_call_button")
-                    ) {
-                        Icon(Icons.Rounded.Videocam, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text(
-                            text = "Video ${formatInr(pricingConfig.videoCallFeeInr)}",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                            maxLines = 1
-                        )
-                    }
+                    GoldenJusticeScales3D(
+                        modifier = Modifier.size(72.dp),
+                        swayAngleDeg = swayDeg,
+                        shieldGlowAlpha = 0.75f + 0.25f * pulse
+                    )
                 }
             }
         }
