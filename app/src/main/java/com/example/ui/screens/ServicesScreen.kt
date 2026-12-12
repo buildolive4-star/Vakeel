@@ -77,14 +77,15 @@ import com.example.ui.theme.VakilOnGold
 
 @Composable
 fun ServicesScreen(
+    services: List<LegalServiceItem>,
     selectedCategory: ServiceCategory?,
     onSelectCategory: (ServiceCategory?) -> Unit,
     onSelectService: (LegalServiceItem) -> Unit
 ) {
     var searchQuery by remember { mutableStateOf("") }
 
-    val filteredServices = remember(selectedCategory, searchQuery) {
-        VakilsearchCatalog.services.filter { item ->
+    val filteredServices = remember(services, selectedCategory, searchQuery) {
+        services.filter { item ->
             val catMatch = selectedCategory == null || item.category == selectedCategory
             val q = searchQuery.trim().lowercase()
             val textMatch = q.isEmpty() ||
@@ -109,11 +110,11 @@ fun ServicesScreen(
         ) {
             Column {
                 Text(
-                    text = "Legal & Tax Services",
+                    text = "VakeelDesk Services",
                     style = MaterialTheme.typography.headlineLarge
                 )
                 Text(
-                    text = "${VakilsearchCatalog.services.size} transparent fixed-fee filings handled by verified CA/CS/Lawyers",
+                    text = "${services.size} fixed-fee legal, court & tax services by verified ADV/CA/CS",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -121,7 +122,7 @@ fun ServicesScreen(
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it.take(60) },
-                placeholder = { Text("Search GST, Pvt Ltd, Trademark, FSSAI...") },
+                placeholder = { Text("Search Court Marriage, Rent, Challan, GST...") },
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
@@ -148,7 +149,7 @@ fun ServicesScreen(
                 FilterChip(
                     selected = selectedCategory == null,
                     onClick = { onSelectCategory(null) },
-                    label = { Text("All (${VakilsearchCatalog.services.size})") },
+                    label = { Text("All (${services.size})") },
                     modifier = Modifier.testTag("filter_cat_all")
                 )
             }

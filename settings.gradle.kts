@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Vakilsearch"
+rootProject.name = "VakeelDesk"
 
 include(":app")

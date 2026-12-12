@@ -61,6 +61,7 @@ fun formatInr(amount: Long): String {
 }
 
 fun categoryIcon(category: ServiceCategory): ImageVector = when (category) {
+    ServiceCategory.COURT_PERSONAL -> Icons.Rounded.Gavel
     ServiceCategory.BUSINESS_SETUP -> Icons.Rounded.Business
     ServiceCategory.TAX_GST -> Icons.AutoMirrored.Rounded.ReceiptLong
     ServiceCategory.TRADEMARK_IP -> Icons.Rounded.WorkspacePremium
@@ -86,33 +87,33 @@ fun VakilBrandLogo(
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Image(
-            painter = painterResource(id = R.drawable.ic_vakil_icon_fg_1796998584877),
-            contentDescription = "Vakilsearch emblem",
+            painter = painterResource(id = R.drawable.ic_vakeeldesk_icon_fg_1797079365582),
+            contentDescription = "VakeelDesk crest logo",
             contentScale = ContentScale.Crop,
             modifier = Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .border(1.dp, VakilGold.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
+                .size(38.dp)
+                .clip(RoundedCornerShape(11.dp))
+                .border(1.2.dp, VakilGold.copy(alpha = 0.65f), RoundedCornerShape(11.dp))
         )
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "Vakil",
+                    text = "Vakeel",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.ExtraBold,
                     color = if (lightOnDark) Color.White else MaterialTheme.colorScheme.onBackground
                 )
                 Text(
-                    text = "search",
+                    text = "Desk",
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.ExtraBold,
                     color = if (lightOnDark) VakilGold else VakilSapphire
                 )
             }
             Text(
-                text = "BY ZOLVIT • LEGAL & TAX",
+                text = "LEGAL • TAX • COURT DESK",
                 style = MaterialTheme.typography.labelSmall,
-                color = if (lightOnDark) Color.White.copy(alpha = 0.72f) else MaterialTheme.colorScheme.onSurfaceVariant
+                color = if (lightOnDark) Color.White.copy(alpha = 0.75f) else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -169,9 +170,9 @@ fun StatusPill(
     modifier: Modifier = Modifier
 ) {
     val (bg, fg) = when (statusKey) {
-        "COMPLETED", "LOW" -> VakilEmeraldSoft to VakilEmerald
-        "CANCELLED", "HIGH" -> VakilCrimsonSoft to VakilCrimson
-        "DOCS_VERIFICATION", "MEDIUM" -> VakilAmberSoft to VakilAmber
+        "COMPLETED", "APPROVED", "LOW" -> VakilEmeraldSoft to VakilEmerald
+        "CANCELLED", "REJECTED", "HIGH" -> VakilCrimsonSoft to VakilCrimson
+        "DOCS_VERIFICATION", "PENDING", "MEDIUM" -> VakilAmberSoft to VakilAmber
         "GOVT_FILING", "SCHEDULED" -> VakilSapphireSoft to VakilSapphire
         else -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
     }
@@ -234,7 +235,7 @@ fun AvatarMonogram(
         .filter { it.isNotBlank() }
         .take(2)
         .joinToString("") { it.first().uppercase() }
-        .ifEmpty { "VS" }
+        .ifEmpty { "VD" }
 
     Box(
         modifier = modifier

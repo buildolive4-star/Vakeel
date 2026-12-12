@@ -1,0 +1,671 @@
+package com.example.ui.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Api
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DirectionsCar
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.HomeWork
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
+import com.example.data.VakilsearchCatalog
+import com.example.ui.theme.VakilEmerald
+import com.example.ui.theme.VakilGold
+import com.example.ui.theme.VakilNavy
+import com.example.ui.theme.VakilOnGold
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun CourtMarriageSheet(
+    startingPriceInr: Long,
+    defaultPhone: String,
+    isBusy: Boolean,
+    onDismiss: () -> Unit,
+    onSubmit: (
+        brideName: String,
+        groomName: String,
+        marriageType: String,
+        preferredDate: String,
+        city: String,
+        state: String,
+        phone: String,
+        notes: String?,
+        feeInr: Long
+    ) -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var marriageType by remember { mutableStateOf("Arya Samaj + Court (1–2 Days)") }
+    var groomName by remember { mutableStateOf("") }
+    var brideName by remember { mutableStateOf("") }
+    var preferredDate by remember { mutableStateOf("18 Dec 2026") }
+    var city by remember { mutableStateOf("New Delhi") }
+    var state by remember { mutableStateOf("Delhi NCR") }
+    var phone by remember { mutableStateOf(defaultPhone) }
+    var notes by remember { mutableStateOf("") }
+    var errorText by remember { mutableStateOf<String?>(null) }
+
+    val fee = if (marriageType.contains("Tatkal")) startingPriceInr + 5000L else startingPriceInr
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .navigationBarsPadding()
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Rounded.Favorite, contentDescription = null, tint = VakilNavy, modifier = Modifier.size(26.dp))
+                    Column {
+                        Text("Court Marriage Desk", style = MaterialTheme.typography.headlineSmall)
+                        Text(
+                            "100% Legal • Registrar Certificate & Advocate Support",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Rounded.Close, contentDescription = "Close")
+                }
+            }
+
+            Text("Select Registration Procedure", style = MaterialTheme.typography.titleSmall)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                listOf(
+                    "Arya Samaj + Court (1–2 Days)",
+                    "Special Marriage Act (30 Days)",
+                    "Tatkal Same-Day Court Marriage"
+                ).forEach { opt ->
+                    FilterChip(
+                        selected = marriageType == opt,
+                        onClick = { marriageType = opt },
+                        label = { Text(opt) }
+                    )
+                }
+            }
+
+            OutlinedTextField(
+                value = groomName,
+                onValueChange = { groomName = it.take(80) },
+                label = { Text("Groom Full Name (21+ yrs) *") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("cm_groom_input")
+            )
+            OutlinedTextField(
+                value = brideName,
+                onValueChange = { brideName = it.take(80) },
+                label = { Text("Bride Full Name (18+ yrs) *") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("cm_bride_input")
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = preferredDate,
+                    onValueChange = { preferredDate = it.take(30) },
+                    label = { Text("Preferred Date") },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    value = city,
+                    onValueChange = { city = it.take(50) },
+                    label = { Text("City / Court") },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Text("State", style = MaterialTheme.typography.titleSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                VakilsearchCatalog.indianStates.take(6).forEach { st ->
+                    FilterChip(selected = state == st, onClick = { state = st }, label = { Text(st) })
+                }
+            }
+            OutlinedTextField(
+                value = phone,
+                onValueChange = { raw -> phone = raw.filter { it.isDigit() || it == '+' || it == ' ' }.take(20) },
+                label = { Text("WhatsApp / Mobile Number *") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("cm_phone_input")
+            )
+            OutlinedTextField(
+                value = notes,
+                onValueChange = { notes = it.take(300) },
+                label = { Text("Additional Details (Witness / Inter-religion / NRI)") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            if (errorText != null) {
+                Text(errorText ?: "", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+
+            Button(
+                onClick = {
+                    when {
+                        groomName.trim().isEmpty() || brideName.trim().isEmpty() ->
+                            errorText = "Please enter both Groom and Bride full names."
+                        phone.count { it.isDigit() } < 8 ->
+                            errorText = "Please enter a valid mobile number."
+                        else -> {
+                            errorText = null
+                            onSubmit(groomName, brideName, marriageType, preferredDate, city, state, phone, notes.ifBlank { null }, fee)
+                        }
+                    }
+                },
+                enabled = !isBusy,
+                colors = ButtonDefaults.buttonColors(containerColor = VakilGold, contentColor = VakilOnGold),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth().height(54.dp).testTag("cm_submit_button")
+            ) {
+                if (isBusy) {
+                    CircularProgressIndicator(modifier = Modifier.size(22.dp), color = VakilOnGold, strokeWidth = 2.dp)
+                } else {
+                    Text("Book Court Marriage • ${formatInr(fee)}", fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun RentAgreementSheet(
+    serviceFeeInr: Long,
+    adminApiUrl: String,
+    defaultPhone: String,
+    isBusy: Boolean,
+    onDismiss: () -> Unit,
+    onSubmit: (
+        landlordName: String,
+        tenantName: String,
+        propertyAddress: String,
+        city: String,
+        state: String,
+        monthlyRent: Long,
+        securityDeposit: Long,
+        tenureMonths: Int,
+        stampDuty: Long,
+        phone: String,
+        serviceFee: Long
+    ) -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var landlordName by remember { mutableStateOf("") }
+    var tenantName by remember { mutableStateOf("") }
+    var propertyAddress by remember { mutableStateOf("") }
+    var city by remember { mutableStateOf("Noida") }
+    var state by remember { mutableStateOf("Delhi NCR") }
+    var monthlyRentText by remember { mutableStateOf("18000") }
+    var depositText by remember { mutableStateOf("36000") }
+    var tenureMonths by remember { mutableIntStateOf(11) }
+    var phone by remember { mutableStateOf(defaultPhone) }
+    var errorText by remember { mutableStateOf<String?>(null) }
+
+    val monthlyRent = monthlyRentText.toLongOrNull() ?: 0L
+    val deposit = depositText.toLongOrNull() ?: 0L
+    val estimatedStampDuty = when (state) {
+        "Maharashtra" -> ((monthlyRent * tenureMonths + deposit * 0.1) * 0.0025).toLong().coerceAtLeast(300L)
+        "Karnataka" -> 500L
+        else -> 100L
+    }
+    val apiConfigured = adminApiUrl.isNotBlank() || com.example.data.RentAgreementApiClient.hasConfiguredBuildConfigUrl()
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .navigationBarsPadding()
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Rounded.HomeWork, contentDescription = null, tint = VakilNavy, modifier = Modifier.size(26.dp))
+                    Column {
+                        Text("Online Rent Agreement", style = MaterialTheme.typography.headlineSmall)
+                        Text(
+                            "Instant E-Stamp Draft • Ready for Rent Agreement API",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Rounded.Close, contentDescription = "Close")
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = if (apiConfigured) VakilEmerald.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant,
+                border = BorderStroke(1.dp, if (apiConfigured) VakilEmerald.copy(alpha = 0.4f) else MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = if (apiConfigured) Icons.Rounded.CheckCircle else Icons.Rounded.Api,
+                        contentDescription = null,
+                        tint = if (apiConfigured) VakilEmerald else VakilNavy,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = if (apiConfigured) {
+                            "Rent Agreement API Connected — live e-stamp sync active"
+                        } else {
+                            "API Bridge Ready — set Rent Agreement API URL in Admin Settings anytime"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+
+            OutlinedTextField(
+                value = landlordName,
+                onValueChange = { landlordName = it.take(80) },
+                label = { Text("Landlord / Owner Full Name *") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("ra_landlord_input")
+            )
+            OutlinedTextField(
+                value = tenantName,
+                onValueChange = { tenantName = it.take(80) },
+                label = { Text("Tenant Full Name *") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("ra_tenant_input")
+            )
+            OutlinedTextField(
+                value = propertyAddress,
+                onValueChange = { propertyAddress = it.take(220) },
+                label = { Text("Rented Property Complete Address *") },
+                minLines = 2,
+                maxLines = 3,
+                modifier = Modifier.fillMaxWidth().testTag("ra_address_input")
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = monthlyRentText,
+                    onValueChange = { raw -> monthlyRentText = raw.filter { it.isDigit() }.take(7) },
+                    label = { Text("Monthly Rent (₹) *") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    value = depositText,
+                    onValueChange = { raw -> depositText = raw.filter { it.isDigit() }.take(8) },
+                    label = { Text("Security Deposit (₹)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = city,
+                    onValueChange = { city = it.take(50) },
+                    label = { Text("City") },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    value = phone,
+                    onValueChange = { raw -> phone = raw.filter { it.isDigit() || it == '+' || it == ' ' }.take(20) },
+                    label = { Text("Mobile Number *") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    singleLine = true,
+                    modifier = Modifier.weight(1f).testTag("ra_phone_input")
+                )
+            }
+
+            Text("Agreement Tenure & State", style = MaterialTheme.typography.titleSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(11, 24, 36).forEach { mos ->
+                    FilterChip(
+                        selected = tenureMonths == mos,
+                        onClick = { tenureMonths = mos },
+                        label = { Text("$mos Months") }
+                    )
+                }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                VakilsearchCatalog.indianStates.take(6).forEach { st ->
+                    FilterChip(selected = state == st, onClick = { state = st }, label = { Text(st) })
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = VakilNavy,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text("Drafting Fee + Est. E-Stamp", style = MaterialTheme.typography.labelSmall, color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.78f))
+                        Text("${formatInr(serviceFeeInr)} + ${formatInr(estimatedStampDuty)} stamp", style = MaterialTheme.typography.bodySmall, color = androidx.compose.ui.graphics.Color.White)
+                    }
+                    Text(
+                        text = formatInr(serviceFeeInr + estimatedStampDuty),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = VakilGold
+                    )
+                }
+            }
+
+            if (errorText != null) {
+                Text(errorText ?: "", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+
+            Button(
+                onClick = {
+                    when {
+                        landlordName.trim().isEmpty() || tenantName.trim().isEmpty() ->
+                            errorText = "Enter both Landlord and Tenant names."
+                        propertyAddress.trim().isEmpty() ->
+                            errorText = "Enter the complete property address."
+                        monthlyRent <= 0L ->
+                            errorText = "Enter a valid monthly rent."
+                        phone.count { it.isDigit() } < 8 ->
+                            errorText = "Enter a valid mobile number."
+                        else -> {
+                            errorText = null
+                            onSubmit(
+                                landlordName, tenantName, propertyAddress, city, state,
+                                monthlyRent, deposit, tenureMonths, estimatedStampDuty, phone, serviceFeeInr
+                            )
+                        }
+                    }
+                },
+                enabled = !isBusy,
+                colors = ButtonDefaults.buttonColors(containerColor = VakilGold, contentColor = VakilOnGold),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth().height(54.dp).testTag("ra_submit_button")
+            ) {
+                if (isBusy) {
+                    CircularProgressIndicator(modifier = Modifier.size(22.dp), color = VakilOnGold, strokeWidth = 2.dp)
+                } else {
+                    Text("Generate Rent Agreement • ${formatInr(serviceFeeInr + estimatedStampDuty)}", fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun VehicleChallanSheet(
+    startingPriceInr: Long,
+    defaultName: String,
+    defaultPhone: String,
+    isBusy: Boolean,
+    onDismiss: () -> Unit,
+    onSubmit: (
+        vehicleNumber: String,
+        challanNumber: String?,
+        challanType: String,
+        estimatedFineInr: Long,
+        applicantName: String,
+        state: String,
+        phone: String,
+        notes: String?,
+        serviceFeeInr: Long
+    ) -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var vehicleNumber by remember { mutableStateOf("") }
+    var challanNumber by remember { mutableStateOf("") }
+    var challanType by remember { mutableStateOf("Court / Lok Adalat Settlement") }
+    var estimatedFineText by remember { mutableStateOf("2000") }
+    var applicantName by remember { mutableStateOf(defaultName) }
+    var state by remember { mutableStateOf("Delhi NCR") }
+    var phone by remember { mutableStateOf(defaultPhone) }
+    var notes by remember { mutableStateOf("") }
+    var errorText by remember { mutableStateOf<String?>(null) }
+
+    val serviceFee = if (challanType.contains("Court") || challanType.contains("Lok Adalat")) {
+        startingPriceInr + 500L
+    } else startingPriceInr
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .navigationBarsPadding()
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Rounded.DirectionsCar, contentDescription = null, tint = VakilNavy, modifier = Modifier.size(26.dp))
+                    Column {
+                        Text("Vehicle / Court Challan", style = MaterialTheme.typography.headlineSmall)
+                        Text(
+                            "Traffic e-Challan, Virtual Court & Lok Adalat Relief",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Rounded.Close, contentDescription = "Close")
+                }
+            }
+
+            Text("Challan Settlement Type", style = MaterialTheme.typography.titleSmall)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                listOf(
+                    "Regular Traffic E-Challan",
+                    "Court / Lok Adalat Settlement",
+                    "Virtual Court Notice Disposal",
+                    "RC / DL Seizure Release"
+                ).forEach { opt ->
+                    FilterChip(selected = challanType == opt, onClick = { challanType = opt }, label = { Text(opt) })
+                }
+            }
+
+            OutlinedTextField(
+                value = vehicleNumber,
+                onValueChange = { vehicleNumber = it.uppercase().filter { ch -> ch.isLetterOrDigit() }.take(14) },
+                label = { Text("Vehicle Registration Number *") },
+                placeholder = { Text("e.g., DL01AB1234 / UP16CD5678") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("ch_vehicle_input")
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = challanNumber,
+                    onValueChange = { challanNumber = it.uppercase().take(24) },
+                    label = { Text("Challan No. (Optional)") },
+                    singleLine = true,
+                    modifier = Modifier.weight(1.2f)
+                )
+                OutlinedTextField(
+                    value = estimatedFineText,
+                    onValueChange = { raw -> estimatedFineText = raw.filter { it.isDigit() }.take(6) },
+                    label = { Text("Est. Fine (₹)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.weight(0.8f)
+                )
+            }
+
+            OutlinedTextField(
+                value = applicantName,
+                onValueChange = { applicantName = it.take(80) },
+                label = { Text("Vehicle Owner / Applicant Name *") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("ch_applicant_input")
+            )
+
+            OutlinedTextField(
+                value = phone,
+                onValueChange = { raw -> phone = raw.filter { it.isDigit() || it == '+' || it == ' ' }.take(20) },
+                label = { Text("Mobile Number (WhatsApp Receipt) *") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("ch_phone_input")
+            )
+
+            Text("State / RTO Jurisdiction", style = MaterialTheme.typography.titleSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                VakilsearchCatalog.indianStates.take(6).forEach { st ->
+                    FilterChip(selected = state == st, onClick = { state = st }, label = { Text(st) })
+                }
+            }
+
+            OutlinedTextField(
+                value = notes,
+                onValueChange = { notes = it.take(300) },
+                label = { Text("Offense / Court Notice Notes (Optional)") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            if (errorText != null) {
+                Text(errorText ?: "", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+
+            Button(
+                onClick = {
+                    when {
+                        vehicleNumber.trim().length < 6 ->
+                            errorText = "Enter a valid vehicle number (e.g., DL01AB1234)."
+                        applicantName.trim().isEmpty() ->
+                            errorText = "Enter vehicle owner or applicant name."
+                        phone.count { it.isDigit() } < 8 ->
+                            errorText = "Enter a valid mobile number."
+                        else -> {
+                            errorText = null
+                            onSubmit(
+                                vehicleNumber,
+                                challanNumber.ifBlank { null },
+                                challanType,
+                                estimatedFineText.toLongOrNull() ?: 0L,
+                                applicantName,
+                                state,
+                                phone,
+                                notes.ifBlank { null },
+                                serviceFee
+                            )
+                        }
+                    }
+                },
+                enabled = !isBusy,
+                colors = ButtonDefaults.buttonColors(containerColor = VakilGold, contentColor = VakilOnGold),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth().height(54.dp).testTag("ch_submit_button")
+            ) {
+                if (isBusy) {
+                    CircularProgressIndicator(modifier = Modifier.size(22.dp), color = VakilOnGold, strokeWidth = 2.dp)
+                } else {
+                    Text("Submit Challan Request • ${formatInr(serviceFee)}", fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}

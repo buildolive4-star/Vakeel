@@ -69,6 +69,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.AppPricingConfig
 import com.example.data.ExpertConsultation
 import com.example.data.ExpertRole
 import com.example.data.ExpertSpecialist
@@ -86,6 +87,8 @@ import com.example.ui.theme.VakilOnGold
 
 @Composable
 fun ConsultScreen(
+    experts: List<ExpertSpecialist>,
+    pricingConfig: AppPricingConfig,
     consultations: List<ExpertConsultation>,
     isBusy: Boolean,
     onBookConsultation: (
@@ -102,11 +105,11 @@ fun ConsultScreen(
     onRescheduleConsultation: (String, String, String) -> Unit
 ) {
     var selectedRole by remember { mutableStateOf<ExpertRole?>(null) }
-    var bookingExpert by remember { mutableStateOf<ExpertSpecialist?>(null) }
+    var bookingTarget by remember { mutableStateOf<Pair<ExpertSpecialist, String>?>(null) }
     var reschedulingItem by remember { mutableStateOf<ExpertConsultation?>(null) }
 
-    val filteredExperts = remember(selectedRole) {
-        VakilsearchCatalog.experts.filter { selectedRole == null || it.role == selectedRole }
+    val filteredExperts = remember(experts, selectedRole) {
+        experts.filter { selectedRole == null || it.role == selectedRole }
     }
 
     LazyColumn(
@@ -116,7 +119,7 @@ fun ConsultScreen(
         contentPadding = PaddingValues(bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // 1. Editorial Consultation Banner
+        // 1. Consultation Fee & Trust Banner
         item {
             Box(
                 modifier = Modifier
@@ -127,7 +130,7 @@ fun ConsultScreen(
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.img_expert_consult_1796998587760),
-                    contentDescription = "Verified legal consultation banner",
+                    contentDescription = "Verified VakeelDesk consultation banner",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.matchParentSize()
                 )
@@ -137,43 +140,84 @@ fun ConsultScreen(
                         .background(
                             Brush.horizontalGradient(
                                 colors = listOf(
-                                    VakilNavyDark.copy(alpha = 0.94f),
-                                    VakilNavy.copy(alpha = 0.78f),
-                                    VakilNavyDark.copy(alpha = 0.40f)
+                                    VakilNavyDark.copy(alpha = 0.95f),
+                                    VakilNavy.copy(alpha = 0.80f),
+                                    VakilNavyDark.copy(alpha = 0.45f)
                                 )
                             )
                         )
                 )
                 Column(
                     modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "TALK TO AN EXPERT",
+                        text = "VakeelDesk INSTANT CONSULTATION",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = VakilGold
                     )
                     Text(
-                        text = "Verified Lawyers, CAs\n& CS On Demand",
+                        text = "Verified ADV, CA &\nCS On Demand",
                         style = MaterialTheme.typography.headlineLarge,
                         color = Color.White
                     )
-                    Text(
-                        text = "100% attorney-client confidentiality • English, Hindi & regional languages.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.82f)
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = VakilGold,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(Icons.Rounded.Call, contentDescription = null, tint = VakilOnGold, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Audio • ${formatInr(pricingConfig.audioCallFeeInr)}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = VakilOnGold
+                                )
+                            }
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color.White.copy(alpha = 0.16f),
+                            border = BorderStroke(1.dp, VakilGold.copy(alpha = 0.65f)),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(Icons.Rounded.Videocam, contentDescription = null, tint = VakilGold, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Video • ${formatInr(pricingConfig.videoCallFeeInr)}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = Color.White
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
 
-        // 2. My Scheduled Consultations (Live Firestore)
+        // 2. My Booked Consultations
         if (consultations.isNotEmpty()) {
             item {
                 SectionHeader(
                     title = "My Booked Consultations",
-                    subtitle = "${consultations.size} consultation(s) synced to your account",
+                    subtitle = "${consultations.size} active/past session(s)",
                     modifier = Modifier.padding(horizontal = 20.dp)
                 )
             }
@@ -188,12 +232,12 @@ fun ConsultScreen(
             }
         }
 
-        // 3. Filter Specialists
+        // 3. Filter Verified Specialists
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionHeader(
-                    title = "Choose a Specialist",
-                    subtitle = "Bar Council, ICAI & ICSI verified professionals",
+                    title = "Verified ADV, CA & CS (${filteredExperts.size})",
+                    subtitle = "Admin-verified Bar Council, ICAI & ICSI professionals",
                     modifier = Modifier.padding(horizontal = 20.dp)
                 )
                 LazyRow(
@@ -204,7 +248,7 @@ fun ConsultScreen(
                         FilterChip(
                             selected = selectedRole == null,
                             onClick = { selectedRole = null },
-                            label = { Text("All Experts") },
+                            label = { Text("All Verified") },
                             modifier = Modifier.testTag("expert_filter_all")
                         )
                     }
@@ -224,27 +268,27 @@ fun ConsultScreen(
         items(filteredExperts, key = { it.id }) { expert ->
             ExpertSpecialistCard(
                 expert = expert,
-                onBookClick = { bookingExpert = expert },
+                onBookAudio = { bookingTarget = expert to "AUDIO" },
+                onBookVideo = { bookingTarget = expert to "VIDEO" },
                 modifier = Modifier.padding(horizontal = 20.dp)
             )
         }
     }
 
-    // Book Consultation Sheet
-    bookingExpert?.let { expert ->
+    bookingTarget?.let { (expert, initialMode) ->
         BookConsultationSheet(
             expert = expert,
+            initialMode = initialMode,
             isBusy = isBusy,
-            onDismiss = { bookingExpert = null },
+            onDismiss = { bookingTarget = null },
             onConfirm = { mode, date, slot, lang, topic ->
                 onBookConsultation(expert, mode, date, slot, lang, topic) {
-                    bookingExpert = null
+                    bookingTarget = null
                 }
             }
         )
     }
 
-    // Reschedule Sheet
     reschedulingItem?.let { booking ->
         RescheduleConsultationSheet(
             booking = booking,
@@ -260,7 +304,8 @@ fun ConsultScreen(
 @Composable
 private fun ExpertSpecialistCard(
     expert: ExpertSpecialist,
-    onBookClick: () -> Unit,
+    onBookAudio: () -> Unit,
+    onBookVideo: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -273,7 +318,7 @@ private fun ExpertSpecialistCard(
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(11.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.Top,
@@ -315,7 +360,7 @@ private fun ExpertSpecialistCard(
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "${expert.credentials} • ${expert.experienceYears} yrs exp • ${expert.city}",
+                        text = "${expert.credentials} • ${expert.experienceYears} yrs • ${expert.city}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -326,7 +371,7 @@ private fun ExpertSpecialistCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                VerifiedBadge(text = "${expert.consultationsDone} calls")
+                VerifiedBadge(text = "ID: ${expert.licenseNumber}")
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -347,48 +392,64 @@ private fun ExpertSpecialistCard(
                 }
             }
 
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Schedule,
+                    contentDescription = null,
+                    tint = VakilEmerald,
+                    modifier = Modifier.size(13.dp)
+                )
+                Text(
+                    text = "Next slot: ${expert.nextAvailable} • ${expert.consultationsDone} consultations",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = VakilEmerald
+                )
+            }
+
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
+            // Direct Audio ₹99 & Video ₹499 Action Buttons
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Column {
+                OutlinedButton(
+                    onClick = onBookAudio,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.2.dp, VakilNavy),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("book_audio_${expert.id}")
+                ) {
+                    Icon(Icons.Rounded.Call, contentDescription = null, tint = VakilNavy, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(5.dp))
                     Text(
-                        text = "${formatInr(expert.feeInr)} / 30 min",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.primary
+                        text = "Audio ${formatInr(expert.audioFeeInr)}",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = VakilNavy
                     )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Schedule,
-                            contentDescription = null,
-                            tint = VakilEmerald,
-                            modifier = Modifier.size(13.dp)
-                        )
-                        Text(
-                            text = "Next: ${expert.nextAvailable}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = VakilEmerald
-                        )
-                    }
                 }
                 Button(
-                    onClick = onBookClick,
+                    onClick = onBookVideo,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = VakilNavy,
                         contentColor = VakilGold
                     ),
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.testTag("book_expert_${expert.id}")
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("book_video_${expert.id}")
                 ) {
+                    Icon(Icons.Rounded.Videocam, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(5.dp))
                     Text(
-                        text = "Book Slot",
+                        text = "Video ${formatInr(expert.videoFeeInr)}",
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold
                     )
@@ -435,7 +496,7 @@ private fun BookedConsultationCard(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = booking.practiceArea,
+                        text = "${booking.practiceArea} • Paid ${formatInr(booking.feeInr)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -478,7 +539,7 @@ private fun BookedConsultationCard(
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
-                        text = booking.consultationMode,
+                        text = "${booking.consultationMode} CALL",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -526,17 +587,20 @@ private fun BookedConsultationCard(
 @Composable
 private fun BookConsultationSheet(
     expert: ExpertSpecialist,
+    initialMode: String,
     isBusy: Boolean,
     onDismiss: () -> Unit,
     onConfirm: (mode: String, date: String, slot: String, language: String, topicSummary: String) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var mode by remember { mutableStateOf("VIDEO") }
+    var mode by remember(expert.id, initialMode) { mutableStateOf(initialMode) }
     var selectedDate by remember { mutableStateOf(VakilsearchCatalog.consultationDates.first()) }
-    var selectedSlot by remember { mutableStateOf(VakilsearchCatalog.consultationSlots[1]) }
+    var selectedSlot by remember { mutableStateOf(VakilsearchCatalog.consultationSlots.first()) }
     var selectedLang by remember { mutableStateOf(expert.languages.first()) }
     var topicSummary by remember { mutableStateOf("") }
     var errorText by remember { mutableStateOf<String?>(null) }
+
+    val activeFee = if (mode == "AUDIO") expert.audioFeeInr else expert.videoFeeInr
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -566,7 +630,7 @@ private fun BookConsultationSheet(
                     Column {
                         Text(text = expert.name, style = MaterialTheme.typography.titleLarge)
                         Text(
-                            text = "${expert.practiceArea} • ${formatInr(expert.feeInr)}",
+                            text = "${expert.practiceArea} • ${expert.licenseNumber}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -577,33 +641,46 @@ private fun BookConsultationSheet(
                 }
             }
 
-            Text(text = "Consultation Mode", style = MaterialTheme.typography.titleSmall)
+            Text(text = "Select Consultation Mode & Fee", style = MaterialTheme.typography.titleSmall)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf("VIDEO" to "Video Call", "AUDIO" to "Phone Audio").forEach { (key, label) ->
+                listOf(
+                    Triple("AUDIO", "Audio Call", expert.audioFeeInr),
+                    Triple("VIDEO", "Video Call", expert.videoFeeInr)
+                ).forEach { (key, label, price) ->
                     val selected = mode == key
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(14.dp),
                         color = if (selected) VakilNavy else MaterialTheme.colorScheme.surfaceVariant,
+                        border = BorderStroke(
+                            width = if (selected) 2.dp else 1.dp,
+                            color = if (selected) VakilGold else MaterialTheme.colorScheme.outlineVariant
+                        ),
                         modifier = Modifier
                             .weight(1f)
                             .clickable { mode = key }
+                            .testTag("consult_mode_${key.lowercase()}")
                     ) {
-                        Row(
-                            modifier = Modifier.padding(vertical = 12.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
+                        Column(
+                            modifier = Modifier.padding(vertical = 12.dp, horizontal = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Icon(
                                 imageVector = if (key == "VIDEO") Icons.Rounded.Videocam else Icons.Rounded.Call,
                                 contentDescription = null,
                                 tint = if (selected) VakilGold else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(20.dp)
                             )
-                            Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.labelLarge,
-                                color = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = formatInr(price),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = if (selected) VakilGold else MaterialTheme.colorScheme.primary
                             )
                         }
                     }
@@ -649,8 +726,8 @@ private fun BookConsultationSheet(
             OutlinedTextField(
                 value = topicSummary,
                 onValueChange = { topicSummary = it.take(500) },
-                label = { Text("Brief Case or Tax Question *") },
-                placeholder = { Text("e.g., Need advice on GST notice DRC-01A or Founders Equity Agreement") },
+                label = { Text("Brief Legal, Court or Tax Question *") },
+                placeholder = { Text("e.g., Court Marriage process, Challan Lok Adalat, or GST notice") },
                 minLines = 3,
                 maxLines = 5,
                 modifier = Modifier
@@ -697,7 +774,7 @@ private fun BookConsultationSheet(
                     Icon(Icons.Rounded.CheckCircle, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Confirm Slot • ${formatInr(expert.feeInr)}",
+                        text = "Book ${if (mode == "AUDIO") "Audio" else "Video"} Call • ${formatInr(activeFee)}",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )

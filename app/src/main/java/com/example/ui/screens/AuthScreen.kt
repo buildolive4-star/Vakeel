@@ -1,0 +1,478 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AdminPanelSettings
+import androidx.compose.material.icons.rounded.Gavel
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.example.data.ExpertRole
+import com.example.ui.components.VakilBrandLogo
+import com.example.ui.theme.VakilGold
+import com.example.ui.theme.VakilNavy
+import com.example.ui.theme.VakilNavyDark
+import com.example.ui.theme.VakilOnGold
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun AuthScreen(
+    hasAdminAccount: Boolean,
+    isBusy: Boolean,
+    onLogin: (email: String, password: String, onError: (String) -> Unit) -> Unit,
+    onRegisterClient: (name: String, email: String, phone: String, password: String, onError: (String) -> Unit) -> Unit,
+    onRegisterProfessional: (
+        name: String,
+        email: String,
+        phone: String,
+        password: String,
+        role: ExpertRole,
+        licenseNo: String,
+        credentials: String,
+        expYears: Int,
+        practiceArea: String,
+        city: String,
+        languages: String,
+        onError: (String) -> Unit
+    ) -> Unit,
+    onClaimFirstAdmin: (name: String, email: String, phone: String, password: String, onError: (String) -> Unit) -> Unit,
+    onContinueAsGuest: () -> Unit
+) {
+    // 0 = Login, 1 = Client Sign Up, 2 = ADV/CA/CS Register, 3 = Admin Portal
+    var activeTab by remember { mutableIntStateOf(0) }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+    var showPassword by remember { mutableStateOf(false) }
+
+    // Shared form fields
+    var fullName by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+
+    // Professional-only fields
+    var selectedExpertRole by remember { mutableStateOf(ExpertRole.LAWYER) }
+    var licenseNumber by remember { mutableStateOf("") }
+    var credentials by remember { mutableStateOf("") }
+    var experienceYears by remember { mutableStateOf("5") }
+    var practiceArea by remember { mutableStateOf("") }
+    var city by remember { mutableStateOf("Delhi NCR") }
+    var languages by remember { mutableStateOf("English, Hindi") }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(VakilNavyDark, VakilNavy, MaterialTheme.colorScheme.background)
+                )
+            )
+            .windowInsetsPadding(WindowInsets.safeDrawing),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .widthIn(max = 560.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 18.dp)
+                .navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Brand Header
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                VakilBrandLogo(lightOnDark = true)
+                Text(
+                    text = "India's Unified Legal, Tax & Court Desk",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = Color.White
+                )
+                Text(
+                    text = "Court Marriage, Rent Agreements, Challan Settlement & ₹99/₹499 Verified ADV, CA & CS Calls.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.82f)
+                )
+            }
+
+            // Role / Auth Mode Switcher
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color.White.copy(alpha = 0.12f))
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                listOf("Login", "Client", "ADV/CA/CS", "Admin").forEachIndexed { idx, label ->
+                    val selected = activeTab == idx
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (selected) VakilGold else Color.Transparent)
+                            .clickable {
+                                activeTab = idx
+                                errorMsg = null
+                            }
+                            .padding(vertical = 10.dp)
+                            .testTag("auth_tab_${label.lowercase().replace("/", "_")}"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (selected) VakilOnGold else Color.White,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+
+            // Main Form Card
+            Card(
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(13.dp)
+                ) {
+                    val (title, subtitle) = when (activeTab) {
+                        0 -> "Sign In to VakeelDesk" to "Access your Client, ADV/CA/CS, or Admin account"
+                        1 -> "Create Client Account" to "Book Court Marriage, Rent Agreement, Challan & Expert Calls"
+                        2 -> "Register as ADV / CA / CS" to "Submit Bar Council / ICAI / ICSI credentials for Admin verification"
+                        else -> if (hasAdminAccount) {
+                            "Admin Panel Sign In" to "Manage service prices & approve ADV / CA / CS experts"
+                        } else {
+                            "Setup Admin Account" to "First-time setup: claim owner access for VakeelDesk Admin Panel"
+                        }
+                    }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(VakilNavy.copy(alpha = 0.10f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = when (activeTab) {
+                                    2 -> Icons.Rounded.Gavel
+                                    3 -> Icons.Rounded.AdminPanelSettings
+                                    else -> Icons.Rounded.Person
+                                },
+                                contentDescription = null,
+                                tint = VakilNavy
+                            )
+                        }
+                        Column {
+                            Text(text = title, style = MaterialTheme.typography.titleLarge)
+                            Text(
+                                text = subtitle,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    val showNameAndPhone = activeTab == 1 || activeTab == 2 || (activeTab == 3 && !hasAdminAccount)
+
+                    if (showNameAndPhone) {
+                        OutlinedTextField(
+                            value = fullName,
+                            onValueChange = { fullName = it.take(100) },
+                            label = { Text("Full Name *") },
+                            placeholder = {
+                                Text(
+                                    when (activeTab) {
+                                        2 -> "e.g., Rahul Sharma"
+                                        3 -> "e.g., VakeelDesk Admin"
+                                        else -> "e.g., Priya Verma"
+                                    }
+                                )
+                            },
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("auth_name_input")
+                        )
+                    }
+
+                    OutlinedTextField(
+                        value = email,
+                        onValueChange = { email = it.take(150) },
+                        label = { Text("Email Address *") },
+                        placeholder = { Text("you@example.com") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("auth_email_input")
+                    )
+
+                    if (showNameAndPhone) {
+                        OutlinedTextField(
+                            value = phone,
+                            onValueChange = { raw -> phone = raw.filter { it.isDigit() || it == '+' || it == ' ' }.take(20) },
+                            label = { Text("Mobile Number *") },
+                            placeholder = { Text("+91 98765 43210") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("auth_phone_input")
+                        )
+                    }
+
+                    if (activeTab == 2) {
+                        Text(text = "Select Professional Category *", style = MaterialTheme.typography.titleSmall)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            ExpertRole.entries.forEach { role ->
+                                FilterChip(
+                                    selected = selectedExpertRole == role,
+                                    onClick = { selectedExpertRole = role },
+                                    label = { Text(role.shortCode + " • " + role.label.substringBefore(" (")) }
+                                )
+                            }
+                        }
+
+                        OutlinedTextField(
+                            value = licenseNumber,
+                            onValueChange = { licenseNumber = it.uppercase().take(40) },
+                            label = { Text("Bar Council / ICAI / ICSI Reg. No. *") },
+                            placeholder = { Text("e.g., D/4821/2018 or ICAI-512304") },
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("auth_license_input")
+                        )
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            OutlinedTextField(
+                                value = experienceYears,
+                                onValueChange = { raw -> experienceYears = raw.filter { it.isDigit() }.take(2) },
+                                label = { Text("Exp (Yrs) *") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                modifier = Modifier.weight(0.38f)
+                            )
+                            OutlinedTextField(
+                                value = city,
+                                onValueChange = { city = it.take(60) },
+                                label = { Text("City *") },
+                                singleLine = true,
+                                modifier = Modifier.weight(0.62f)
+                            )
+                        }
+
+                        OutlinedTextField(
+                            value = practiceArea,
+                            onValueChange = { practiceArea = it.take(120) },
+                            label = { Text("Practice Area / Specialization *") },
+                            placeholder = { Text("e.g., Court Marriage, Challan, GST, Criminal Law") },
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("auth_practice_input")
+                        )
+
+                        OutlinedTextField(
+                            value = credentials,
+                            onValueChange = { credentials = it.take(100) },
+                            label = { Text("Degree & Council (Optional)") },
+                            placeholder = { Text("e.g., LL.B, Bar Council of Delhi / FCA") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        OutlinedTextField(
+                            value = languages,
+                            onValueChange = { languages = it.take(80) },
+                            label = { Text("Languages Spoken") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = { password = it.take(64) },
+                        label = { Text("Password *") },
+                        placeholder = { Text("Minimum 6 characters") },
+                        leadingIcon = { Icon(Icons.Rounded.Lock, contentDescription = null) },
+                        trailingIcon = {
+                            IconButton(onClick = { showPassword = !showPassword }) {
+                                Icon(
+                                    imageVector = if (showPassword) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                    contentDescription = if (showPassword) "Hide password" else "Show password"
+                                )
+                            }
+                        },
+                        visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("auth_password_input")
+                    )
+
+                    if (errorMsg != null) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.errorContainer,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = errorMsg ?: "",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.padding(12.dp)
+                            )
+                        }
+                    }
+
+                    Button(
+                        onClick = {
+                            errorMsg = null
+                            when (activeTab) {
+                                0 -> onLogin(email, password) { errorMsg = it }
+                                1 -> onRegisterClient(fullName, email, phone, password) { errorMsg = it }
+                                2 -> onRegisterProfessional(
+                                    fullName,
+                                    email,
+                                    phone,
+                                    password,
+                                    selectedExpertRole,
+                                    licenseNumber,
+                                    credentials,
+                                    experienceYears.toIntOrNull() ?: 1,
+                                    practiceArea,
+                                    city,
+                                    languages
+                                ) { errorMsg = it }
+                                else -> if (hasAdminAccount) {
+                                    onLogin(email, password) { errorMsg = it }
+                                } else {
+                                    onClaimFirstAdmin(fullName, email, phone, password) { errorMsg = it }
+                                }
+                            }
+                        },
+                        enabled = !isBusy,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = VakilGold,
+                            contentColor = VakilOnGold
+                        ),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(54.dp)
+                            .testTag("auth_submit_button")
+                    ) {
+                        if (isBusy) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(22.dp),
+                                color = VakilOnGold,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            val btnLabel = when (activeTab) {
+                                0 -> "Sign In"
+                                1 -> "Register as Client"
+                                2 -> "Submit ADV / CA / CS Verification"
+                                else -> if (hasAdminAccount) "Sign In to Admin Panel" else "Activate Admin Account"
+                            }
+                            Text(
+                                text = btnLabel,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Guest Preview Option
+            TextButton(
+                onClick = onContinueAsGuest,
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .testTag("auth_guest_button")
+            ) {
+                Text(
+                    text = "Continue as Guest (Explore VakeelDesk) →",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}

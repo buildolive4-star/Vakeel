@@ -1,9 +1,86 @@
 package com.example.data
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
 // --- ROOM LOCAL SQLITE ENTITIES ---
+
+@Entity(
+    tableName = "user_accounts",
+    indices = [Index(value = ["email"], unique = true)]
+)
+data class UserAccount(
+    @PrimaryKey val id: String,
+    val fullName: String,
+    val email: String,
+    val phone: String,
+    val role: String, // CLIENT, PROFESSIONAL, ADMIN
+    val passwordSalt: String,
+    val passwordHash: String,
+    val createdAtMillis: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "active_session")
+data class ActiveSession(
+    @PrimaryKey val id: Int = 1,
+    val accountId: String? = null,
+    val role: String = "GUEST", // GUEST, CLIENT, PROFESSIONAL, ADMIN
+    val displayName: String = "Guest",
+    val email: String = "",
+    val phone: String = "",
+    val updatedAtMillis: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "app_pricing_config")
+data class AppPricingConfig(
+    @PrimaryKey val id: Int = 1,
+    val audioCallFeeInr: Long = 99L,
+    val videoCallFeeInr: Long = 499L,
+    val rentAgreementApiBaseUrl: String = "",
+    val updatedAtMillis: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "managed_services")
+data class ManagedServiceEntity(
+    @PrimaryKey val id: String,
+    val title: String,
+    val shortTitle: String,
+    val subtitle: String,
+    val category: String,
+    val startingPriceInr: Long,
+    val standardPriceInr: Long,
+    val govtFeeNote: String,
+    val turnaroundLabel: String,
+    val rating: String = "4.9",
+    val popular: Boolean = false,
+    val featuredTop: Boolean = false,
+    val isActive: Boolean = true,
+    val updatedAtMillis: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "professionals")
+data class ProfessionalProfileEntity(
+    @PrimaryKey val id: String,
+    val accountId: String? = null,
+    val name: String,
+    val role: String, // LAWYER, CA, CS, IP_ATTORNEY
+    val credentials: String,
+    val licenseNumber: String,
+    val experienceYears: Int,
+    val practiceArea: String,
+    val languagesCsv: String,
+    val rating: String = "4.8",
+    val consultationsDone: String = "New",
+    val city: String,
+    val phone: String = "",
+    val email: String = "",
+    val verificationStatus: String = "PENDING", // PENDING, APPROVED, REJECTED
+    val rejectionReason: String? = null,
+    val nextAvailable: String = "Available Today",
+    val createdAtMillis: Long = System.currentTimeMillis(),
+    val updatedAtMillis: Long = System.currentTimeMillis()
+)
 
 @Entity(tableName = "user_profile")
 data class UserProfile(
@@ -43,7 +120,7 @@ data class ExpertConsultation(
     val expertType: String,
     val expertName: String,
     val practiceArea: String,
-    val consultationMode: String,
+    val consultationMode: String, // AUDIO, VIDEO
     val scheduledDate: String,
     val scheduledSlot: String,
     val feeInr: Long,
@@ -69,11 +146,35 @@ data class ComplianceTask(
 
 // --- DOMAIN & CATALOG MODELS ---
 
+enum class AccountRole(val key: String, val label: String) {
+    GUEST("GUEST", "Guest"),
+    CLIENT("CLIENT", "Client"),
+    PROFESSIONAL("PROFESSIONAL", "ADV / CA / CS"),
+    ADMIN("ADMIN", "Admin");
+
+    companion object {
+        fun fromKey(raw: String): AccountRole =
+            entries.firstOrNull { it.key == raw } ?: GUEST
+    }
+}
+
+enum class VerificationStatus(val key: String, val label: String) {
+    PENDING("PENDING", "Pending Review"),
+    APPROVED("APPROVED", "Verified & Live"),
+    REJECTED("REJECTED", "Rejected");
+
+    companion object {
+        fun fromKey(raw: String): VerificationStatus =
+            entries.firstOrNull { it.key == raw } ?: PENDING
+    }
+}
+
 enum class ServiceCategory(val key: String, val label: String, val shortLabel: String) {
+    COURT_PERSONAL("COURT_PERSONAL", "Court, Marriage & Challan", "Court & Docs"),
     BUSINESS_SETUP("BUSINESS_SETUP", "Business Setup", "Business"),
     TAX_GST("TAX_GST", "Tax & GST", "Tax & GST"),
     TRADEMARK_IP("TRADEMARK_IP", "Trademark & IP", "IP & TM"),
-    LEGAL_DOCS("LEGAL_DOCS", "Legal Docs", "Legal Docs"),
+    LEGAL_DOCS("LEGAL_DOCS", "Legal Docs & Agreements", "Agreements"),
     LICENSES("LICENSES", "Govt Licenses", "Licenses");
 
     companion object {
@@ -82,11 +183,11 @@ enum class ServiceCategory(val key: String, val label: String, val shortLabel: S
     }
 }
 
-enum class ExpertRole(val key: String, val label: String) {
-    LAWYER("LAWYER", "Lawyer"),
-    CA("CA", "Chartered Accountant"),
-    CS("CS", "Company Secretary"),
-    IP_ATTORNEY("IP_ATTORNEY", "IP Attorney");
+enum class ExpertRole(val key: String, val label: String, val shortCode: String) {
+    LAWYER("LAWYER", "Advocate (ADV)", "ADV"),
+    CA("CA", "Chartered Accountant (CA)", "CA"),
+    CS("CS", "Company Secretary (CS)", "CS"),
+    IP_ATTORNEY("IP_ATTORNEY", "IP Attorney", "IP");
 
     companion object {
         fun fromKey(raw: String): ExpertRole =
@@ -97,7 +198,7 @@ enum class ExpertRole(val key: String, val label: String) {
 enum class ApplicationStage(val key: String, val label: String, val stepIndex: Int) {
     SUBMITTED("SUBMITTED", "Submitted", 0),
     DOCS_VERIFICATION("DOCS_VERIFICATION", "Docs Verification", 1),
-    GOVT_FILING("GOVT_FILING", "Govt Filing", 2),
+    GOVT_FILING("GOVT_FILING", "Govt / Court Filing", 2),
     COMPLETED("COMPLETED", "Completed", 3),
     CANCELLED("CANCELLED", "Cancelled", -1);
 
@@ -109,7 +210,7 @@ enum class ApplicationStage(val key: String, val label: String, val stepIndex: I
 
 enum class EntityTypeOption(val key: String, val label: String) {
     STARTUP("STARTUP", "Startup"),
-    SOLO("SOLO", "Proprietorship"),
+    SOLO("SOLO", "Individual / Solo"),
     PARTNERSHIP("PARTNERSHIP", "Partnership"),
     LLP("LLP", "LLP"),
     OPC("OPC", "OPC"),
@@ -139,6 +240,8 @@ data class LegalServiceItem(
     val turnaroundLabel: String,
     val rating: String,
     val popular: Boolean = false,
+    val featuredTop: Boolean = false,
+    val isActive: Boolean = true,
     val requiredDocs: List<String>,
     val plans: List<ServicePlan>
 )
@@ -148,14 +251,17 @@ data class ExpertSpecialist(
     val name: String,
     val role: ExpertRole,
     val credentials: String,
+    val licenseNumber: String,
     val experienceYears: Int,
     val practiceArea: String,
     val languages: List<String>,
     val rating: String,
     val consultationsDone: String,
-    val feeInr: Long,
+    val audioFeeInr: Long,
+    val videoFeeInr: Long,
     val nextAvailable: String,
-    val city: String
+    val city: String,
+    val verificationStatus: VerificationStatus = VerificationStatus.APPROVED
 )
 
 data class CompliancePreset(

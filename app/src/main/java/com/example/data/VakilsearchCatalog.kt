@@ -3,17 +3,17 @@ package com.example.data
 object VakilsearchCatalog {
 
     val indianStates: List<String> = listOf(
-        "Maharashtra",
-        "Karnataka",
         "Delhi NCR",
+        "Maharashtra",
+        "Uttar Pradesh",
+        "Karnataka",
+        "Haryana",
         "Tamil Nadu",
         "Telangana",
         "Gujarat",
-        "Uttar Pradesh",
         "West Bengal",
         "Rajasthan",
         "Kerala",
-        "Haryana",
         "Madhya Pradesh",
         "Punjab",
         "Andhra Pradesh",
@@ -22,6 +22,125 @@ object VakilsearchCatalog {
     )
 
     val services: List<LegalServiceItem> = listOf(
+        LegalServiceItem(
+            id = "court_marriage",
+            title = "Court Marriage Registration",
+            shortTitle = "Court Marriage",
+            subtitle = "Same-day Arya Samaj / Special Marriage Act registration with valid Marriage Certificate.",
+            category = ServiceCategory.COURT_PERSONAL,
+            startingPriceInr = 7999L,
+            govtFeeNote = "Includes advocate, affidavits & registrar filing",
+            turnaroundLabel = "1–2 Days (Tatkal)",
+            rating = "4.9",
+            popular = true,
+            featuredTop = true,
+            requiredDocs = listOf(
+                "Aadhaar / Passport / Voter ID of Bride & Groom",
+                "Age Proof (10th Marksheet / Birth Certificate)",
+                "4 Passport Photos each + 2 Witnesses with ID",
+                "Affidavit of Marital Status (Drafted by Advocate)"
+            ),
+            plans = listOf(
+                ServicePlan(
+                    name = "Standard",
+                    priceInr = 7999L,
+                    highlights = listOf(
+                        "Complete Legal Consultation & Document Check",
+                        "Affidavit & Application Drafting",
+                        "Marriage Registrar Appointment & Filing"
+                    )
+                ),
+                ServicePlan(
+                    name = "Tatkal Express",
+                    priceInr = 12999L,
+                    badge = "Fastest",
+                    highlights = listOf(
+                        "Same-Day Solemnization & Court Registration",
+                        "Dedicated Senior Family Law Advocate",
+                        "Gazetted Verification & Digital Certificate"
+                    )
+                )
+            )
+        ),
+        LegalServiceItem(
+            id = "rent_agreement",
+            title = "Online Rent Agreement (E-Stamp)",
+            shortTitle = "Rent Agreement",
+            subtitle = "Legally valid 11-month / registered rent agreement with E-Stamp & doorstep/PDF delivery.",
+            category = ServiceCategory.LEGAL_DOCS,
+            startingPriceInr = 499L,
+            govtFeeNote = "+ State E-Stamp paper as applicable",
+            turnaroundLabel = "Instant / Same Day",
+            rating = "4.9",
+            popular = true,
+            featuredTop = true,
+            requiredDocs = listOf(
+                "Landlord & Tenant Name + Aadhaar/PAN details",
+                "Complete Rented Property Address",
+                "Monthly Rent, Security Deposit & Notice Period"
+            ),
+            plans = listOf(
+                ServicePlan(
+                    name = "Digital E-Stamp",
+                    priceInr = 499L,
+                    badge = "Instant API",
+                    highlights = listOf(
+                        "Lawyer-Approved Rent Agreement Draft",
+                        "State E-Stamp Integration & Instant PDF",
+                        "Zero-Brokerage Standard Clauses Included"
+                    )
+                ),
+                ServicePlan(
+                    name = "Notarized + Doorstep",
+                    priceInr = 999L,
+                    badge = "Most Popular",
+                    highlights = listOf(
+                        "Everything in Digital E-Stamp",
+                        "Notary Attestation & Physical Hardcopy",
+                        "Custom Lock-in & Maintenance Clauses"
+                    )
+                )
+            )
+        ),
+        LegalServiceItem(
+            id = "vehicle_challan",
+            title = "Vehicle & Court Challan Settlement",
+            shortTitle = "Vehicle / Court Challan",
+            subtitle = "Settle pending traffic e-Challans, Virtual Court notices & Lok Adalat rebates online.",
+            category = ServiceCategory.COURT_PERSONAL,
+            startingPriceInr = 299L,
+            govtFeeNote = "+ Actual court/challan fine amount",
+            turnaroundLabel = "24–72 Hours",
+            rating = "4.9",
+            popular = true,
+            featuredTop = true,
+            requiredDocs = listOf(
+                "Vehicle Registration Number (e.g., DL01AB1234)",
+                "Challan Number / Virtual Court Notice (if available)",
+                "RC Copy & Owner Mobile Number"
+            ),
+            plans = listOf(
+                ServicePlan(
+                    name = "Regular E-Challan",
+                    priceInr = 299L,
+                    highlights = listOf(
+                        "Pending Parivahan / Traffic Challan Check",
+                        "Online Disposal & Payment Receipt",
+                        "Zero Court Visit Required"
+                    )
+                ),
+                ServicePlan(
+                    name = "Court / Lok Adalat",
+                    priceInr = 799L,
+                    badge = "Up to 70% Relief",
+                    highlights = listOf(
+                        "Advocate Representation in Virtual / Traffic Court",
+                        "Lok Adalat Fine Reduction Filing",
+                        "Official Court Disposal Receipt & NOC"
+                    )
+                )
+            )
+        ),
         LegalServiceItem(
             id = "pvt_ltd",
             title = "Private Limited Company Registration",
@@ -58,17 +177,6 @@ object VakilsearchCatalog {
                         "MoA & AoA Custom Drafting",
                         "Current Bank Account Opening Assistance",
                         "INC-20A Commencement Filing"
-                    )
-                ),
-                ServicePlan(
-                    name = "Premium",
-                    priceInr = 18999L,
-                    badge = "Founder Suite",
-                    highlights = listOf(
-                        "Everything in Standard",
-                        "GST Registration + MSME Udyam",
-                        "1st Year Auditor Appointment (ADT-1)",
-                        "Dedicated CS Consultation"
                     )
                 )
             )
@@ -162,7 +270,7 @@ object VakilsearchCatalog {
             govtFeeNote = "+ Govt fees based on capital",
             turnaroundLabel = "8–12 Days",
             rating = "4.8",
-            popular = true,
+            popular = false,
             requiredDocs = listOf(
                 "PAN & Aadhaar of Designated Partners",
                 "Address Proof of Partners",
@@ -267,34 +375,6 @@ object VakilsearchCatalog {
             )
         ),
         LegalServiceItem(
-            id = "opc_reg",
-            title = "One Person Company (OPC)",
-            shortTitle = "OPC Setup",
-            subtitle = "Limited liability corporate status tailored for solo entrepreneurs.",
-            category = ServiceCategory.BUSINESS_SETUP,
-            startingPriceInr = 5499L,
-            govtFeeNote = "+ Govt fees as applicable",
-            turnaroundLabel = "7–10 Days",
-            rating = "4.8",
-            requiredDocs = listOf(
-                "PAN & Aadhaar of Sole Director & Nominee",
-                "Nominee Consent (INC-3)",
-                "Office Address Proof & NOC"
-            ),
-            plans = listOf(
-                ServicePlan(
-                    name = "Standard",
-                    priceInr = 5499L,
-                    badge = "Solo Founder",
-                    highlights = listOf(
-                        "1 DSC & 1 DIN + Nominee Filing",
-                        "Name Approval, MoA & AoA",
-                        "COI, PAN & TAN"
-                    )
-                )
-            )
-        ),
-        LegalServiceItem(
             id = "msme_udyam",
             title = "Sole Proprietorship & Udyam MSME",
             shortTitle = "MSME Udyam",
@@ -317,61 +397,6 @@ object VakilsearchCatalog {
                         "Udyam MSME Certificate",
                         "NIC Business Activity Selection",
                         "Lifetime Validity Guidance"
-                    )
-                )
-            )
-        ),
-        LegalServiceItem(
-            id = "tm_objection",
-            title = "Trademark Objection Reply",
-            shortTitle = "TM Objection",
-            subtitle = "Drafting & filing legal reply under Section 9/11 by Senior IP Attorneys.",
-            category = ServiceCategory.TRADEMARK_IP,
-            startingPriceInr = 2499L,
-            govtFeeNote = "Includes case law citations",
-            turnaroundLabel = "2–3 Days",
-            rating = "4.8",
-            requiredDocs = listOf(
-                "Trademark Application Number",
-                "Examination Report PDF",
-                "Invoices / Social Media usage proof"
-            ),
-            plans = listOf(
-                ServicePlan(
-                    name = "Attorney Reply",
-                    priceInr = 2499L,
-                    badge = "High Approval",
-                    highlights = listOf(
-                        "Detailed Section 9 / 11 Legal Rebuttal",
-                        "Online Registry Submission",
-                        "Status Tracking until Accepted"
-                    )
-                )
-            )
-        ),
-        LegalServiceItem(
-            id = "copyright_reg",
-            title = "Copyright Registration",
-            shortTitle = "Copyright",
-            subtitle = "Secure legal ownership over software code, books, music, videos & designs.",
-            category = ServiceCategory.TRADEMARK_IP,
-            startingPriceInr = 3499L,
-            govtFeeNote = "+ Statutory filing fee",
-            turnaroundLabel = "3–5 Days Filing",
-            rating = "4.7",
-            requiredDocs = listOf(
-                "2 copies of creative work / source code",
-                "Applicant PAN & ID Proof",
-                "NOC from author if applicant differs"
-            ),
-            plans = listOf(
-                ServicePlan(
-                    name = "Standard",
-                    priceInr = 3499L,
-                    highlights = listOf(
-                        "Diary Number Generation",
-                        "Filing under Literary / Software / Artistic",
-                        "Attorney Compliance Review"
                     )
                 )
             )
@@ -441,38 +466,10 @@ object VakilsearchCatalog {
             )
         ),
         LegalServiceItem(
-            id = "founders_agmt",
-            title = "Founders & Shareholders Agreement",
-            shortTitle = "Founders Agmt",
-            subtitle = "Investor-ready equity split, vesting schedule, IP assignment & exit clauses.",
-            category = ServiceCategory.LEGAL_DOCS,
-            startingPriceInr = 2999L,
-            govtFeeNote = "Drafted by Corporate Lawyers",
-            turnaroundLabel = "3–4 Days",
-            rating = "4.9",
-            requiredDocs = listOf(
-                "Co-founder details & equity percentages",
-                "Vesting & cliff preferences",
-                "Roles & IP ownership scope"
-            ),
-            plans = listOf(
-                ServicePlan(
-                    name = "Custom Draft",
-                    priceInr = 2999L,
-                    badge = "Startup Ready",
-                    highlights = listOf(
-                        "30-Min Lawyer Briefing Call",
-                        "Bespoke Equity & Vesting Clauses",
-                        "2 Rounds of Revisions (Word + PDF)"
-                    )
-                )
-            )
-        ),
-        LegalServiceItem(
             id = "legal_notice",
             title = "Legal Notice Drafting & Dispatch",
             shortTitle = "Legal Notice",
-            subtitle = "Formal advocate-signed legal notice for payment recovery, breach or tenant disputes.",
+            subtitle = "Formal advocate-signed legal notice for payment recovery, cheque bounce or tenant disputes.",
             category = ServiceCategory.LEGAL_DOCS,
             startingPriceInr = 1999L,
             govtFeeNote = "Sent via Registered Post AD",
@@ -494,93 +491,256 @@ object VakilsearchCatalog {
                     )
                 )
             )
+        ),
+        LegalServiceItem(
+            id = "bail_criminal",
+            title = "Anticipatory Bail & Police Notice Support",
+            shortTitle = "Bail & FIR Help",
+            subtitle = "Urgent criminal & cyber law representation across District & High Courts (BNS/BNSS).",
+            category = ServiceCategory.COURT_PERSONAL,
+            startingPriceInr = 4999L,
+            govtFeeNote = "Confidential Advocate assignment",
+            turnaroundLabel = "Same Day Urgent",
+            rating = "4.9",
+            requiredDocs = listOf(
+                "FIR Copy / Police Notice (if received)",
+                "Applicant ID Proof & Brief Fact Timeline",
+                "Relevant Court / Police Station Jurisdiction"
+            ),
+            plans = listOf(
+                ServicePlan(
+                    name = "Legal Strategy & Drafting",
+                    priceInr = 4999L,
+                    highlights = listOf(
+                        "Senior Criminal Advocate Case Review",
+                        "Bail Application / Reply Drafting",
+                        "Court Filing Guidance"
+                    )
+                ),
+                ServicePlan(
+                    name = "Full Court Appearance",
+                    priceInr = 14999L,
+                    badge = "Priority",
+                    highlights = listOf(
+                        "Complete Drafting & Court Filing",
+                        "Advocate Representation at Hearing",
+                        "Certified Order Copy Support"
+                    )
+                )
+            )
         )
     )
 
-    val experts: List<ExpertSpecialist> = listOf(
-        ExpertSpecialist(
+    fun defaultManagedServiceEntities(): List<ManagedServiceEntity> = services.map { s ->
+        val stdPrice = s.plans.getOrNull(1)?.priceInr ?: (s.startingPriceInr + 1500L)
+        ManagedServiceEntity(
+            id = s.id,
+            title = s.title,
+            shortTitle = s.shortTitle,
+            subtitle = s.subtitle,
+            category = s.category.key,
+            startingPriceInr = s.startingPriceInr,
+            standardPriceInr = stdPrice,
+            govtFeeNote = s.govtFeeNote,
+            turnaroundLabel = s.turnaroundLabel,
+            rating = s.rating,
+            popular = s.popular,
+            featuredTop = s.featuredTop,
+            isActive = true
+        )
+    }
+
+    fun mergeManagedEntity(entity: ManagedServiceEntity): LegalServiceItem {
+        val base = services.firstOrNull { it.id == entity.id }
+        val updatedPlans = if (base != null && base.plans.isNotEmpty()) {
+            base.plans.mapIndexed { idx, plan ->
+                when (idx) {
+                    0 -> plan.copy(priceInr = entity.startingPriceInr)
+                    1 -> plan.copy(priceInr = entity.standardPriceInr)
+                    else -> plan
+                }
+            }
+        } else {
+            listOf(
+                ServicePlan(
+                    name = "Standard",
+                    priceInr = entity.startingPriceInr,
+                    highlights = listOf(
+                        "Verified VakeelDesk Advocate / CA Handling",
+                        "Document Preparation & Filing",
+                        "Live Tracking & Digital Delivery"
+                    )
+                ),
+                ServicePlan(
+                    name = "Priority Express",
+                    priceInr = entity.standardPriceInr,
+                    badge = "Recommended",
+                    highlights = listOf(
+                        "Everything in Standard",
+                        "Priority Senior Expert Assignment",
+                        "Dedicated WhatsApp & Call Updates"
+                    )
+                )
+            )
+        }
+        return LegalServiceItem(
+            id = entity.id,
+            title = entity.title,
+            shortTitle = entity.shortTitle,
+            subtitle = entity.subtitle,
+            category = ServiceCategory.fromKey(entity.category),
+            startingPriceInr = entity.startingPriceInr,
+            govtFeeNote = entity.govtFeeNote,
+            turnaroundLabel = entity.turnaroundLabel,
+            rating = entity.rating,
+            popular = entity.popular,
+            featuredTop = entity.featuredTop,
+            isActive = entity.isActive,
+            requiredDocs = base?.requiredDocs ?: listOf(
+                "Aadhaar & PAN Card of Applicant",
+                "Supporting Case / Property / Business Documents"
+            ),
+            plans = updatedPlans
+        )
+    }
+
+    fun defaultProfessionals(): List<ProfessionalProfileEntity> = listOf(
+        ProfessionalProfileEntity(
             id = "exp_meera",
             name = "Adv. Meera Nair",
-            role = ExpertRole.LAWYER,
-            credentials = "LL.M, Bar Council of Karnataka",
+            role = ExpertRole.LAWYER.key,
+            credentials = "LL.M, Bar Council of Delhi",
+            licenseNumber = "D/4821/2015",
             experienceYears = 11,
-            practiceArea = "Startup & Corporate Law",
-            languages = listOf("English", "Hindi", "Malayalam"),
+            practiceArea = "Court Marriage, Family & Corporate Law",
+            languagesCsv = "English,Hindi,Malayalam",
             rating = "4.9",
             consultationsDone = "1,420+",
-            feeInr = 599L,
-            nextAvailable = "Today, 4:00 PM",
-            city = "Bengaluru"
+            city = "Delhi NCR",
+            phone = "+91 98110 22301",
+            email = "meera.nair@vakeeldesk.in",
+            verificationStatus = VerificationStatus.APPROVED.key,
+            nextAvailable = "Available Now"
         ),
-        ExpertSpecialist(
+        ProfessionalProfileEntity(
             id = "exp_rohan",
             name = "CA Rohan Deshmukh",
-            role = ExpertRole.CA,
+            role = ExpertRole.CA.key,
             credentials = "FCA, ICAI Member",
+            licenseNumber = "ICAI-149280",
             experienceYears = 14,
-            practiceArea = "GST Notices, ITR & Tax Planning",
-            languages = listOf("English", "Hindi", "Marathi"),
+            practiceArea = "GST Notices, ITR & Tax Advisory",
+            languagesCsv = "English,Hindi,Marathi",
             rating = "4.9",
             consultationsDone = "2,180+",
-            feeInr = 499L,
-            nextAvailable = "Today, 3:30 PM",
-            city = "Mumbai"
+            city = "Mumbai",
+            phone = "+91 98201 33412",
+            email = "rohan.ca@vakeeldesk.in",
+            verificationStatus = VerificationStatus.APPROVED.key,
+            nextAvailable = "Today, 3:30 PM"
         ),
-        ExpertSpecialist(
-            id = "exp_ananya",
-            name = "Adv. Ananya Verma",
-            role = ExpertRole.IP_ATTORNEY,
-            credentials = "Registered Trademark & Patent Agent",
-            experienceYears = 9,
-            practiceArea = "Trademark Objections & Brand IP",
-            languages = listOf("English", "Hindi"),
-            rating = "4.8",
-            consultationsDone = "980+",
-            feeInr = 549L,
-            nextAvailable = "Today, 5:00 PM",
-            city = "New Delhi"
-        ),
-        ExpertSpecialist(
-            id = "exp_vikram",
-            name = "CS Vikramaditya Iyer",
-            role = ExpertRole.CS,
-            credentials = "ACS, ICSI Fellow",
-            experienceYears = 12,
-            practiceArea = "MCA, ROC Filings & FEMA",
-            languages = listOf("English", "Tamil", "Hindi"),
-            rating = "4.9",
-            consultationsDone = "1,310+",
-            feeInr = 599L,
-            nextAvailable = "Tomorrow, 10:30 AM",
-            city = "Chennai"
-        ),
-        ExpertSpecialist(
+        ProfessionalProfileEntity(
             id = "exp_rajesh",
             name = "Adv. Rajeshwari Kulkarni",
-            role = ExpertRole.LAWYER,
+            role = ExpertRole.LAWYER.key,
             credentials = "B.A. LL.B, High Court Advocate",
+            licenseNumber = "MAH/3910/2010",
             experienceYears = 16,
-            practiceArea = "Property, Civil & Cheque Bounce",
-            languages = listOf("English", "Hindi", "Marathi"),
-            rating = "4.8",
+            practiceArea = "Traffic Challan, Property & Rent Disputes",
+            languagesCsv = "English,Hindi,Marathi",
+            rating = "4.9",
             consultationsDone = "1,850+",
-            feeInr = 449L,
-            nextAvailable = "Today, 6:00 PM",
-            city = "Pune"
+            city = "Pune",
+            phone = "+91 98230 77814",
+            email = "rajeshwari.adv@vakeeldesk.in",
+            verificationStatus = VerificationStatus.APPROVED.key,
+            nextAvailable = "Available Now"
         ),
-        ExpertSpecialist(
+        ProfessionalProfileEntity(
+            id = "exp_vikram",
+            name = "CS Vikramaditya Iyer",
+            role = ExpertRole.CS.key,
+            credentials = "ACS, ICSI Fellow",
+            licenseNumber = "ICSI-A41209",
+            experienceYears = 12,
+            practiceArea = "MCA, ROC Filings & Company Setup",
+            languagesCsv = "English,Tamil,Hindi",
+            rating = "4.9",
+            consultationsDone = "1,310+",
+            city = "Chennai",
+            phone = "+91 98400 55102",
+            email = "vikram.cs@vakeeldesk.in",
+            verificationStatus = VerificationStatus.APPROVED.key,
+            nextAvailable = "Today, 5:00 PM"
+        ),
+        ProfessionalProfileEntity(
+            id = "exp_ananya",
+            name = "Adv. Ananya Verma",
+            role = ExpertRole.IP_ATTORNEY.key,
+            credentials = "Registered Trademark & Patent Agent",
+            licenseNumber = "IN/PA-3319",
+            experienceYears = 9,
+            practiceArea = "Trademark Objections & Brand IP",
+            languagesCsv = "English,Hindi",
+            rating = "4.8",
+            consultationsDone = "980+",
+            city = "New Delhi",
+            phone = "+91 98102 88940",
+            email = "ananya.ip@vakeeldesk.in",
+            verificationStatus = VerificationStatus.APPROVED.key,
+            nextAvailable = "Today, 4:30 PM"
+        ),
+        ProfessionalProfileEntity(
             id = "exp_siddharth",
             name = "CA Siddharth Bansal",
-            role = ExpertRole.CA,
+            role = ExpertRole.CA.key,
             credentials = "ACA, Startup Valuation & Audit",
+            licenseNumber = "ICAI-529104",
             experienceYears = 8,
-            practiceArea = "Virtual CFO, Fundraising & TDS",
-            languages = listOf("English", "Hindi"),
+            practiceArea = "Virtual CFO, GST & TDS Compliance",
+            languagesCsv = "English,Hindi",
             rating = "4.8",
             consultationsDone = "790+",
-            feeInr = 699L,
-            nextAvailable = "Tomorrow, 11:00 AM",
-            city = "Gurugram"
+            city = "Gurugram",
+            phone = "+91 98180 61209",
+            email = "siddharth.ca@vakeeldesk.in",
+            verificationStatus = VerificationStatus.APPROVED.key,
+            nextAvailable = "Tomorrow, 11:00 AM"
+        ),
+        // Two sample pending verification profiles so Admin can test Verify & Approve immediately
+        ProfessionalProfileEntity(
+            id = "pending_adv_kabir",
+            name = "Adv. Kabir Malhotra",
+            role = ExpertRole.LAWYER.key,
+            credentials = "LL.B, Bar Council of Punjab & Haryana",
+            licenseNumber = "P/2194/2018",
+            experienceYears = 7,
+            practiceArea = "Court Marriage, Bail & Traffic Challan",
+            languagesCsv = "Hindi,English,Punjabi",
+            rating = "4.8",
+            consultationsDone = "New",
+            city = "Chandigarh",
+            phone = "+91 98765 44120",
+            email = "kabir.adv@example.in",
+            verificationStatus = VerificationStatus.PENDING.key,
+            nextAvailable = "Upon Approval"
+        ),
+        ProfessionalProfileEntity(
+            id = "pending_cs_neha",
+            name = "CS Neha Agarwal",
+            role = ExpertRole.CS.key,
+            credentials = "ACS, ICSI Member",
+            licenseNumber = "ICSI-A60842",
+            experienceYears = 6,
+            practiceArea = "Pvt Ltd Setup, Secretarial Audit & FEMA",
+            languagesCsv = "English,Hindi",
+            rating = "4.8",
+            consultationsDone = "New",
+            city = "Noida",
+            phone = "+91 98114 90231",
+            email = "neha.cs@example.in",
+            verificationStatus = VerificationStatus.PENDING.key,
+            nextAvailable = "Upon Approval"
         )
     )
 
@@ -621,26 +781,26 @@ object VakilsearchCatalog {
             notes = "File audited financial statements and annual return on MCA V3."
         ),
         CompliancePreset(
-            title = "PF & ESIC Monthly Contribution",
+            title = "Rent Agreement 11-Month Renewal",
             category = "LABOR_PF",
             dueDateLabel = "15 Jan 2027",
             priority = "LOW",
-            notes = "Generate ECR challan and remit employee/employer share."
+            notes = "Renew office/residential lease with fresh E-Stamp before expiry."
         )
     )
 
     val consultationSlots: List<String> = listOf(
-        "10:30 AM",
+        "Instant (Next 10m)",
         "11:30 AM",
         "02:00 PM",
         "04:00 PM",
-        "05:30 PM",
-        "07:00 PM"
+        "06:00 PM",
+        "08:00 PM"
     )
 
     val consultationDates: List<String> = listOf(
-        "12 Dec 2026",
-        "13 Dec 2026",
+        "Today",
+        "Tomorrow",
         "14 Dec 2026",
         "15 Dec 2026",
         "16 Dec 2026"

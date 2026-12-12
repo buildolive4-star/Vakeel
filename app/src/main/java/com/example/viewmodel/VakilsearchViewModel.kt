@@ -2,16 +2,24 @@ package com.example.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.ActiveSession
+import com.example.data.AppPricingConfig
 import com.example.data.ComplianceTask
 import com.example.data.ExpertConsultation
+import com.example.data.ExpertRole
 import com.example.data.ExpertSpecialist
 import com.example.data.LegalServiceItem
+import com.example.data.ManagedServiceEntity
+import com.example.data.ProfessionalProfileEntity
 import com.example.data.ServiceApplication
+import com.example.data.ServiceCategory
 import com.example.data.ServicePlan
 import com.example.data.UiState
 import com.example.data.UserProfile
 import com.example.data.VakilsearchRepository
+import com.example.data.VerificationStatus
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -20,10 +28,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class VakilsearchViewModel(
     private val repository: VakilsearchRepository
 ) : ViewModel() {
@@ -31,8 +42,91 @@ class VakilsearchViewModel(
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
 
-    private val _feedback = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    private val _feedback = MutableSharedFlow<String>(extraBufferCapacity = 6)
     val feedback: SharedFlow<String> = _feedback.asSharedFlow()
+
+    init {
+        viewModelScope.launch {
+            repository.ensureSeeded()
+        }
+    }
+
+    val activeSessionState: StateFlow<UiState<ActiveSession?>> =
+        repository.observeActiveSession()
+            .map<ActiveSession?, UiState<ActiveSession?>> { UiState.Success(it) }
+            .catch { error ->
+                if (error is CancellationException) throw error
+                emit(UiState.Error(error.localizedMessage ?: "Failed to load session"))
+            }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                initialValue = UiState.Loading
+            )
+
+    val hasAdminAccount: StateFlow<Boolean> =
+        repository.observeHasAdminAccount()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                initialValue = false
+            )
+
+    val pricingConfig: StateFlow<AppPricingConfig> =
+        repository.observePricingConfig()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                initialValue = AppPricingConfig()
+            )
+
+    val activeServices: StateFlow<List<LegalServiceItem>> =
+        repository.observeActiveServices()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                initialValue = emptyList()
+            )
+
+    val allManagedServices: StateFlow<List<ManagedServiceEntity>> =
+        repository.observeAllManagedServiceEntities()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                initialValue = emptyList()
+            )
+
+    val approvedExperts: StateFlow<List<ExpertSpecialist>> =
+        repository.observeApprovedExperts()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                initialValue = emptyList()
+            )
+
+    val allProfessionals: StateFlow<List<ProfessionalProfileEntity>> =
+        repository.observeAllProfessionals()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                initialValue = emptyList()
+            )
+
+    val currentProfessionalProfile: StateFlow<ProfessionalProfileEntity?> =
+        repository.observeActiveSession()
+            .flatMapLatest { session ->
+                val accId = session?.accountId
+                if (accId != null && session.role == "PROFESSIONAL") {
+                    repository.observeProfessionalForAccount(accId)
+                } else {
+                    flowOf(null)
+                }
+            }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                initialValue = null
+            )
 
     val userProfileState: StateFlow<UiState<UserProfile?>> =
         repository.observeUserProfile()
@@ -86,6 +180,312 @@ class VakilsearchViewModel(
                 initialValue = UiState.Loading
             )
 
+    // --- AUTH ACTIONS ---
+    fun login(email: String, password: String, onError: (String) -> Unit = {}) {
+        viewModelScope.launch {
+            _busy.value = true
+            val result = repository.login(email, password)
+            _busy.value = false
+            result.fold(
+                onSuccess = { session ->
+                    _feedback.tryEmit("Welcome back, ${session.displayName}")
+                },
+                onFailure = { err ->
+                    onError(err.message ?: "Sign in failed")
+                }
+            )
+        }
+    }
+
+    fun registerClient(
+        fullName: String,
+        email: String,
+        phone: String,
+        password: String,
+        onError: (String) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            _busy.value = true
+            val result = repository.registerClient(fullName, email, phone, password)
+            _busy.value = false
+            result.fold(
+                onSuccess = { session ->
+                    _feedback.tryEmit("VakeelDesk account created for ${session.displayName}")
+                },
+                onFailure = { err -> onError(err.message ?: "Registration failed") }
+            )
+        }
+    }
+
+    fun registerProfessional(
+        fullName: String,
+        email: String,
+        phone: String,
+        password: String,
+        expertRole: ExpertRole,
+        licenseNumber: String,
+        credentials: String,
+        experienceYears: Int,
+        practiceArea: String,
+        city: String,
+        languages: String,
+        onError: (String) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            _busy.value = true
+            val result = repository.registerProfessional(
+                fullName = fullName,
+                email = email,
+                phone = phone,
+                password = password,
+                expertRole = expertRole,
+                licenseNumber = licenseNumber,
+                credentials = credentials,
+                experienceYears = experienceYears,
+                practiceArea = practiceArea,
+                city = city,
+                languages = languages
+            )
+            _busy.value = false
+            result.fold(
+                onSuccess = {
+                    _feedback.tryEmit("Registered! Your ADV/CA/CS profile is submitted for Admin verification.")
+                },
+                onFailure = { err -> onError(err.message ?: "Registration failed") }
+            )
+        }
+    }
+
+    fun claimFirstAdmin(
+        fullName: String,
+        email: String,
+        phone: String,
+        password: String,
+        onError: (String) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            _busy.value = true
+            val result = repository.claimFirstAdmin(fullName, email, phone, password)
+            _busy.value = false
+            result.fold(
+                onSuccess = {
+                    _feedback.tryEmit("Admin portal activated! You can now manage prices & verify experts.")
+                },
+                onFailure = { err -> onError(err.message ?: "Admin setup failed") }
+            )
+        }
+    }
+
+    fun continueAsGuest() {
+        viewModelScope.launch {
+            repository.continueAsGuest()
+        }
+    }
+
+    fun logout() {
+        viewModelScope.launch {
+            repository.logout()
+            _feedback.tryEmit("Signed out of VakeelDesk")
+        }
+    }
+
+    // --- ADMIN ACTIONS ---
+    fun adminUpdateService(
+        id: String,
+        title: String,
+        startingPriceInr: Long,
+        standardPriceInr: Long,
+        turnaroundLabel: String,
+        isActive: Boolean,
+        onDone: () -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            _busy.value = true
+            val result = repository.adminUpdateService(
+                id = id,
+                title = title,
+                startingPriceInr = startingPriceInr,
+                standardPriceInr = standardPriceInr,
+                turnaroundLabel = turnaroundLabel,
+                isActive = isActive
+            )
+            _busy.value = false
+            result.fold(
+                onSuccess = {
+                    _feedback.tryEmit("Service pricing updated live!")
+                    onDone()
+                },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Update failed") }
+            )
+        }
+    }
+
+    fun adminAddService(
+        title: String,
+        subtitle: String,
+        category: ServiceCategory,
+        startingPriceInr: Long,
+        standardPriceInr: Long,
+        govtFeeNote: String,
+        turnaroundLabel: String,
+        onDone: () -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            _busy.value = true
+            val result = repository.adminAddService(
+                title = title,
+                subtitle = subtitle,
+                category = category,
+                startingPriceInr = startingPriceInr,
+                standardPriceInr = standardPriceInr,
+                govtFeeNote = govtFeeNote,
+                turnaroundLabel = turnaroundLabel
+            )
+            _busy.value = false
+            result.fold(
+                onSuccess = {
+                    _feedback.tryEmit("New service published to VakeelDesk!")
+                    onDone()
+                },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Could not add service") }
+            )
+        }
+    }
+
+    fun adminUpdatePricingConfig(
+        audioCallFeeInr: Long,
+        videoCallFeeInr: Long,
+        rentAgreementApiBaseUrl: String
+    ) {
+        viewModelScope.launch {
+            _busy.value = true
+            val result = repository.adminUpdatePricingConfig(
+                audioCallFeeInr = audioCallFeeInr,
+                videoCallFeeInr = videoCallFeeInr,
+                rentAgreementApiBaseUrl = rentAgreementApiBaseUrl
+            )
+            _busy.value = false
+            result.fold(
+                onSuccess = {
+                    _feedback.tryEmit("Call fees (Audio ₹$audioCallFeeInr / Video ₹$videoCallFeeInr) & API saved!")
+                },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Save failed") }
+            )
+        }
+    }
+
+    fun adminSetProfessionalVerification(
+        professionalId: String,
+        status: VerificationStatus,
+        reason: String? = null
+    ) {
+        viewModelScope.launch {
+            val result = repository.adminUpdateProfessionalVerification(professionalId, status, reason)
+            result.fold(
+                onSuccess = {
+                    val label = when (status) {
+                        VerificationStatus.APPROVED -> "Verified & approved — now live in Consult!"
+                        VerificationStatus.REJECTED -> "Professional application rejected"
+                        VerificationStatus.PENDING -> "Moved back to pending review"
+                    }
+                    _feedback.tryEmit(label)
+                },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Action failed") }
+            )
+        }
+    }
+
+    // --- TOP 3 FEATURED SUBMISSIONS ---
+    fun submitCourtMarriage(
+        brideName: String,
+        groomName: String,
+        marriageType: String,
+        preferredDate: String,
+        city: String,
+        state: String,
+        phone: String,
+        notes: String?,
+        feeInr: Long,
+        onSuccess: () -> Unit
+    ) {
+        viewModelScope.launch {
+            _busy.value = true
+            val result = repository.submitCourtMarriage(
+                brideName, groomName, marriageType, preferredDate, city, state, phone, notes, feeInr
+            )
+            _busy.value = false
+            result.fold(
+                onSuccess = { srn ->
+                    _feedback.tryEmit("Court Marriage request booked! Tracking ID: $srn")
+                    onSuccess()
+                },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Booking failed") }
+            )
+        }
+    }
+
+    fun submitRentAgreement(
+        landlordName: String,
+        tenantName: String,
+        propertyAddress: String,
+        city: String,
+        state: String,
+        monthlyRentInr: Long,
+        securityDepositInr: Long,
+        tenureMonths: Int,
+        stampDutyInr: Long,
+        phone: String,
+        serviceFeeInr: Long,
+        onSuccess: () -> Unit
+    ) {
+        viewModelScope.launch {
+            _busy.value = true
+            val result = repository.submitRentAgreement(
+                landlordName, tenantName, propertyAddress, city, state,
+                monthlyRentInr, securityDepositInr, tenureMonths, stampDutyInr, phone, serviceFeeInr
+            )
+            _busy.value = false
+            result.fold(
+                onSuccess = { (srn, sync) ->
+                    val statusTag = if (sync.syncedWithApi) "API Synced" else "Draft Saved"
+                    _feedback.tryEmit("Rent Agreement $statusTag • ID: $srn")
+                    onSuccess()
+                },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Submission failed") }
+            )
+        }
+    }
+
+    fun submitVehicleChallan(
+        vehicleNumber: String,
+        challanNumber: String?,
+        challanType: String,
+        estimatedFineInr: Long,
+        applicantName: String,
+        state: String,
+        phone: String,
+        notes: String?,
+        serviceFeeInr: Long,
+        onSuccess: () -> Unit
+    ) {
+        viewModelScope.launch {
+            _busy.value = true
+            val result = repository.submitVehicleChallan(
+                vehicleNumber, challanNumber, challanType, estimatedFineInr,
+                applicantName, state, phone, notes, serviceFeeInr
+            )
+            _busy.value = false
+            result.fold(
+                onSuccess = { srn ->
+                    _feedback.tryEmit("Challan request submitted! Tracking ID: $srn")
+                    onSuccess()
+                },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Submission failed") }
+            )
+        }
+    }
+
+    // --- STANDARD SERVICE, CONSULTATION & COMPLIANCE ACTIONS ---
     fun submitServiceApplication(
         service: LegalServiceItem,
         plan: ServicePlan,
@@ -178,7 +578,8 @@ class VakilsearchViewModel(
             _busy.value = false
             result.fold(
                 onSuccess = {
-                    _feedback.tryEmit("Consultation booked with ${expert.name}")
+                    val fee = if (mode == "AUDIO") expert.audioFeeInr else expert.videoFeeInr
+                    _feedback.tryEmit("${if (mode == "AUDIO") "Audio" else "Video"} Call (₹$fee) booked with ${expert.name}")
                     onSuccess()
                 },
                 onFailure = { err ->
@@ -274,7 +675,7 @@ class VakilsearchViewModel(
             )
             _busy.value = false
             result.fold(
-                onSuccess = { _feedback.tryEmit("Business profile saved") },
+                onSuccess = { _feedback.tryEmit("Profile saved") },
                 onFailure = { err -> _feedback.tryEmit(err.message ?: "Could not save profile") }
             )
         }

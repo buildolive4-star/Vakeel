@@ -124,7 +124,7 @@ fun NameAndTrademarkCheckerSheet(
                 value = brandQuery,
                 onValueChange = { brandQuery = it.take(60) },
                 label = { Text("Proposed Company or Brand Name") },
-                placeholder = { Text("e.g., Zolvit Pay or Aarav Botanics") },
+                placeholder = { Text("e.g., VakeelDesk Pay or Aarav Botanics") },
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                 singleLine = true,
                 modifier = Modifier
@@ -464,7 +464,7 @@ fun StartupAndGstCalculatorSheet(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        CalcLine("Vakilsearch Professional Fee", formatInr(profFee), light = false)
+                        CalcLine("VakeelDesk Professional Fee", formatInr(profFee), light = false)
                         CalcLine("DSC Tokens ($directorsCount × ₹1,200)", formatInr(dscExtra), light = false)
                         CalcLine("Estimated MCA / Stamp Duty", formatInr(govtEst), light = false)
                         HorizontalDivider()

@@ -7,12 +7,17 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [
+        UserAccount::class,
+        ActiveSession::class,
+        AppPricingConfig::class,
+        ManagedServiceEntity::class,
+        ProfessionalProfileEntity::class,
         UserProfile::class,
         ServiceApplication::class,
         ExpertConsultation::class,
         ComplianceTask::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class VakilsearchDatabase : RoomDatabase() {
@@ -27,8 +32,11 @@ abstract class VakilsearchDatabase : RoomDatabase() {
                 INSTANCE ?: Room.databaseBuilder(
                     context.applicationContext,
                     VakilsearchDatabase::class.java,
-                    "vakilsearch_local.db"
-                ).build().also { INSTANCE = it }
+                    "vakeeldesk_local.db"
+                )
+                    .fallbackToDestructiveMigration(dropAllTables = true)
+                    .build()
+                    .also { INSTANCE = it }
             }
         }
     }

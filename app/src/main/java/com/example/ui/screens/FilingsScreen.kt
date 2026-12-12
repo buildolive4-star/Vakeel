@@ -82,8 +82,11 @@ import com.example.ui.theme.VakilGold
 import com.example.ui.theme.VakilNavy
 import com.example.ui.theme.VakilOnGold
 
+import com.example.data.ActiveSession
+
 @Composable
 fun FilingsScreen(
+    session: ActiveSession?,
     profileState: UiState<UserProfile?>,
     applicationsState: UiState<List<ServiceApplication>>,
     compliancesState: UiState<List<ComplianceTask>>,
@@ -104,6 +107,7 @@ fun FilingsScreen(
         state: String?,
         gstin: String?
     ) -> Unit,
+    onLogout: () -> Unit,
     onClearLocalData: () -> Unit
 ) {
     var activeSegment by remember { mutableIntStateOf(0) }
@@ -180,9 +184,11 @@ fun FilingsScreen(
                 onDelete = onDeleteCompliance
             )
             else -> ProfileTab(
+                session = session,
                 profileState = profileState,
                 isBusy = isBusy,
                 onSaveProfile = onSaveProfile,
+                onLogout = onLogout,
                 onClearLocalData = onClearLocalData
             )
         }
@@ -664,6 +670,7 @@ private fun ComplianceTab(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ProfileTab(
+    session: ActiveSession?,
     profileState: UiState<UserProfile?>,
     isBusy: Boolean,
     onSaveProfile: (
@@ -675,6 +682,7 @@ private fun ProfileTab(
         state: String?,
         gstin: String?
     ) -> Unit,
+    onLogout: () -> Unit,
     onClearLocalData: () -> Unit
 ) {
     val profile = (profileState as? UiState.Success)?.data
@@ -719,13 +727,13 @@ private fun ProfileTab(
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     AvatarMonogram(
-                        name = fullName.ifBlank { "Vakilsearch" },
+                        name = fullName.ifBlank { session?.displayName ?: "VakeelDesk" },
                         containerColor = VakilGold,
                         contentColor = VakilOnGold
                     )
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            text = fullName.ifBlank { "Vakilsearch Founder" },
+                            text = fullName.ifBlank { session?.displayName ?: "VakeelDesk Member" },
                             style = MaterialTheme.typography.titleLarge,
                             color = Color.White
                         )
@@ -740,9 +748,9 @@ private fun ProfileTab(
                                 modifier = Modifier.size(14.dp)
                             )
                             Text(
-                                text = "100% Private On-Device Storage",
+                                text = "Role: ${session?.role ?: "GUEST"} • VakeelDesk Account",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color.White.copy(alpha = 0.80f)
+                                color = Color.White.copy(alpha = 0.82f)
                             )
                         }
                     }
@@ -863,6 +871,21 @@ private fun ProfileTab(
 
         item {
             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+            Button(
+                onClick = onLogout,
+                colors = ButtonDefaults.buttonColors(containerColor = VakilNavy, contentColor = VakilGold),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+                    .testTag("switch_account_logout_button")
+            ) {
+                Text(
+                    text = if (session?.role == "GUEST") "Sign In / Register / Admin Portal" else "Switch Account / Sign Out",
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Spacer(modifier = Modifier.height(10.dp))
             OutlinedButton(
                 onClick = { showResetDialog = true },
                 shape = RoundedCornerShape(14.dp),

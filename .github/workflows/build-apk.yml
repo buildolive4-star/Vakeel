@@ -1,4 +1,4 @@
-name: Build Vakilsearch Android APK
+name: Build VakeelDesk Android APK
 
 on:
   push:
@@ -70,13 +70,13 @@ jobs:
       - name: Prepare downloadable Debug APK
         run: |
           mkdir -p release-artifacts
-          cp app/build/outputs/apk/debug/app-debug.apk release-artifacts/Vakilsearch-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk release-artifacts/VakeelDesk-debug.apk
 
       - name: Upload Debug APK Artifact (Downloadable)
         uses: actions/upload-artifact@v4
         with:
-          name: Vakilsearch-Debug-APK
-          path: release-artifacts/Vakilsearch-debug.apk
+          name: VakeelDesk-Debug-APK
+          path: release-artifacts/VakeelDesk-debug.apk
           retention-days: 30
           if-no-files-found: error
 
@@ -90,8 +90,8 @@ jobs:
           if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
             echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
             gradle :app:assembleRelease :app:bundleRelease --no-daemon
-            cp app/build/outputs/apk/release/app-release.apk release-artifacts/Vakilsearch-release.apk
-            cp app/build/outputs/bundle/release/app-release.aab release-artifacts/Vakilsearch-release.aab
+            cp app/build/outputs/apk/release/app-release.apk release-artifacts/VakeelDesk-release.apk
+            cp app/build/outputs/bundle/release/app-release.aab release-artifacts/VakeelDesk-release.aab
             echo "has_release=true" >> "$GITHUB_OUTPUT"
           else
             echo "Release signing secrets not set; skipping signed release build."
@@ -102,10 +102,10 @@ jobs:
         if: steps.release_build.outputs.has_release == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: Vakilsearch-Release-Bundle
+          name: VakeelDesk-Release-Bundle
           path: |
-            release-artifacts/Vakilsearch-release.apk
-            release-artifacts/Vakilsearch-release.aab
+            release-artifacts/VakeelDesk-release.apk
+            release-artifacts/VakeelDesk-release.aab
           retention-days: 30
 
       - name: Publish GitHub Release on Version Tag

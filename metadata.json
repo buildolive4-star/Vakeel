@@ -1,6 +1,6 @@
 {
-  "name": "Vakilsearch",
-  "description": "India's legal, tax, business registration, trademark, and expert lawyer & CA consultation app.",
+  "name": "VakeelDesk",
+  "description": "VakeelDesk: Court Marriage, Rent Agreement, Vehicle & Court Challan, ₹99/₹499 Adv/CA/CS consultation, legal filings, and Admin management.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

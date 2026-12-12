@@ -15,14 +15,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.BusinessCenter
 import androidx.compose.material.icons.filled.FolderCopy
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.BusinessCenter
 import androidx.compose.material.icons.outlined.FolderCopy
 import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -49,14 +52,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.data.AccountRole
 import com.example.data.LegalServiceItem
 import com.example.data.ServiceCategory
 import com.example.data.UiState
-import com.example.data.VakilsearchCatalog
 import com.example.data.VakilsearchDatabase
 import com.example.data.VakilsearchRepository
+import com.example.data.VerificationStatus
+import com.example.ui.components.CourtMarriageSheet
 import com.example.ui.components.NameAndTrademarkCheckerSheet
+import com.example.ui.components.RentAgreementSheet
 import com.example.ui.components.StartupAndGstCalculatorSheet
+import com.example.ui.components.VehicleChallanSheet
+import com.example.ui.screens.AdminPanelScreen
+import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.ConsultScreen
 import com.example.ui.screens.FilingsScreen
 import com.example.ui.screens.HomeScreen
@@ -71,7 +80,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             VakilsearchTheme {
-                VakilsearchMainShell()
+                VakeelDeskAppRoot()
             }
         }
     }
@@ -86,11 +95,12 @@ private enum class MainTab(
     HOME("home", "Home", Icons.Filled.Home, Icons.Outlined.Home),
     SERVICES("services", "Services", Icons.Filled.BusinessCenter, Icons.Outlined.BusinessCenter),
     CONSULT("consult", "Consult", Icons.Filled.Gavel, Icons.Outlined.Gavel),
-    FILINGS("filings", "Workspace", Icons.Filled.FolderCopy, Icons.Outlined.FolderCopy)
+    FILINGS("filings", "Workspace", Icons.Filled.FolderCopy, Icons.Outlined.FolderCopy),
+    ADMIN("admin", "Admin", Icons.Filled.AdminPanelSettings, Icons.Outlined.AdminPanelSettings)
 }
 
 @Composable
-private fun VakilsearchMainShell() {
+private fun VakeelDeskAppRoot() {
     val viewModel: VakilsearchViewModel = viewModel(
         factory = viewModelFactory {
             initializer {
@@ -105,24 +115,20 @@ private fun VakilsearchMainShell() {
 
     val snackbarHostState = remember { SnackbarHostState() }
 
+    val sessionState by viewModel.activeSessionState.collectAsStateWithLifecycle()
+    val hasAdminAccount by viewModel.hasAdminAccount.collectAsStateWithLifecycle()
+    val pricingConfig by viewModel.pricingConfig.collectAsStateWithLifecycle()
+    val activeServices by viewModel.activeServices.collectAsStateWithLifecycle()
+    val allManagedServices by viewModel.allManagedServices.collectAsStateWithLifecycle()
+    val approvedExperts by viewModel.approvedExperts.collectAsStateWithLifecycle()
+    val allProfessionals by viewModel.allProfessionals.collectAsStateWithLifecycle()
+    val currentProProfile by viewModel.currentProfessionalProfile.collectAsStateWithLifecycle()
+
     val profileState by viewModel.userProfileState.collectAsStateWithLifecycle()
     val applicationsState by viewModel.applicationsState.collectAsStateWithLifecycle()
     val consultationsState by viewModel.consultationsState.collectAsStateWithLifecycle()
     val compliancesState by viewModel.compliancesState.collectAsStateWithLifecycle()
     val isBusy by viewModel.busy.collectAsStateWithLifecycle()
-
-    val userProfile = (profileState as? UiState.Success)?.data
-    val applications = (applicationsState as? UiState.Success)?.data.orEmpty()
-    val consultations = (consultationsState as? UiState.Success)?.data.orEmpty()
-    val compliances = (compliancesState as? UiState.Success)?.data.orEmpty()
-    val displayName = userProfile?.fullName?.takeIf { it.isNotBlank() } ?: "Founder"
-
-    var currentTab by remember { mutableStateOf(MainTab.HOME) }
-    var selectedCategory by remember { mutableStateOf<ServiceCategory?>(null) }
-    var activeServiceForSheet by remember { mutableStateOf<LegalServiceItem?>(null) }
-    var prefillBrandName by remember { mutableStateOf("") }
-    var showNameChecker by remember { mutableStateOf(false) }
-    var showCalculator by remember { mutableStateOf(false) }
 
     LaunchedEffect(viewModel) {
         viewModel.feedback.collect { message ->
@@ -130,216 +136,413 @@ private fun VakilsearchMainShell() {
         }
     }
 
-    BackHandler(enabled = currentTab != MainTab.HOME) {
-        currentTab = MainTab.HOME
-    }
-
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val useNavRail = maxWidth >= 700.dp
-
-        Scaffold(
-            contentWindowInsets = WindowInsets.safeDrawing,
-            snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-            containerColor = MaterialTheme.colorScheme.background,
-            bottomBar = {
-                if (!useNavRail) {
-                    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                        MainTab.entries.forEach { tab ->
-                            val selected = currentTab == tab
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { currentTab = tab },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = tab.label
-                                    )
-                                },
-                                label = { Text(tab.label) },
-                                modifier = Modifier.testTag("nav_${tab.route}")
-                            )
-                        }
-                    }
-                }
+    when (val sState = sessionState) {
+        is UiState.Loading -> {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
             }
-        ) { innerPadding ->
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-            ) {
-                if (useNavRail) {
-                    NavigationRail(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        modifier = Modifier.fillMaxHeight()
-                    ) {
-                        MainTab.entries.forEach { tab ->
-                            val selected = currentTab == tab
-                            NavigationRailItem(
-                                selected = selected,
-                                onClick = { currentTab = tab },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = tab.label
+            return
+        }
+        is UiState.Error -> {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text(sState.message, color = MaterialTheme.colorScheme.error)
+            }
+            return
+        }
+        is UiState.Success -> {
+            val activeSession = sState.data
+            if (activeSession == null) {
+                AuthScreen(
+                    hasAdminAccount = hasAdminAccount,
+                    isBusy = isBusy,
+                    onLogin = { email, pwd, onErr -> viewModel.login(email, pwd, onErr) },
+                    onRegisterClient = { name, email, phone, pwd, onErr ->
+                        viewModel.registerClient(name, email, phone, pwd, onErr)
+                    },
+                    onRegisterProfessional = { name, email, phone, pwd, role, lic, cred, exp, area, city, langs, onErr ->
+                        viewModel.registerProfessional(
+                            name, email, phone, pwd, role, lic, cred, exp, area, city, langs, onErr
+                        )
+                    },
+                    onClaimFirstAdmin = { name, email, phone, pwd, onErr ->
+                        viewModel.claimFirstAdmin(name, email, phone, pwd, onErr)
+                    },
+                    onContinueAsGuest = { viewModel.continueAsGuest() }
+                )
+                return
+            }
+
+            val isAdmin = activeSession.role == AccountRole.ADMIN.key
+            val visibleTabs = remember(isAdmin) {
+                if (isAdmin) MainTab.entries
+                else MainTab.entries.filter { it != MainTab.ADMIN }
+            }
+
+            val userProfile = (profileState as? UiState.Success)?.data
+            val applications = (applicationsState as? UiState.Success)?.data.orEmpty()
+            val consultations = (consultationsState as? UiState.Success)?.data.orEmpty()
+            val compliances = (compliancesState as? UiState.Success)?.data.orEmpty()
+
+            var currentTab by remember(isAdmin) {
+                mutableStateOf(if (isAdmin) MainTab.ADMIN else MainTab.HOME)
+            }
+            var selectedCategory by remember { mutableStateOf<ServiceCategory?>(null) }
+            var activeServiceForSheet by remember { mutableStateOf<LegalServiceItem?>(null) }
+            var prefillBrandName by remember { mutableStateOf("") }
+            var showCourtMarriageSheet by remember { mutableStateOf(false) }
+            var showRentAgreementSheet by remember { mutableStateOf(false) }
+            var showVehicleChallanSheet by remember { mutableStateOf(false) }
+            var showNameChecker by remember { mutableStateOf(false) }
+            var showCalculator by remember { mutableStateOf(false) }
+
+            BackHandler(enabled = currentTab != MainTab.HOME) {
+                currentTab = MainTab.HOME
+            }
+
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val useNavRail = maxWidth >= 700.dp
+
+                Scaffold(
+                    contentWindowInsets = WindowInsets.safeDrawing,
+                    snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+                    containerColor = MaterialTheme.colorScheme.background,
+                    bottomBar = {
+                        if (!useNavRail) {
+                            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                                visibleTabs.forEach { tab ->
+                                    val selected = currentTab == tab
+                                    NavigationBarItem(
+                                        selected = selected,
+                                        onClick = { currentTab = tab },
+                                        icon = {
+                                            Icon(
+                                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                                contentDescription = tab.label
+                                            )
+                                        },
+                                        label = { Text(tab.label) },
+                                        modifier = Modifier.testTag("nav_${tab.route}")
                                     )
-                                },
-                                label = { Text(tab.label) },
-                                modifier = Modifier.testTag("nav_rail_${tab.route}")
-                            )
+                                }
+                            }
                         }
                     }
-                }
-
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                    contentAlignment = Alignment.TopCenter
-                ) {
-                    Box(
+                ) { innerPadding ->
+                    Row(
                         modifier = Modifier
                             .fillMaxSize()
-                            .widthIn(max = 860.dp)
+                            .padding(innerPadding)
                     ) {
-                        when (currentTab) {
-                            MainTab.HOME -> HomeScreen(
-                                userDisplayName = displayName,
-                                userProfile = userProfile,
-                                applications = applications,
-                                consultations = consultations,
-                                compliances = compliances,
-                                onExploreCategory = { category ->
-                                    selectedCategory = category
-                                    currentTab = MainTab.SERVICES
-                                },
-                                onOpenService = { service ->
-                                    prefillBrandName = ""
-                                    activeServiceForSheet = service
-                                },
-                                onGoToServices = {
-                                    selectedCategory = null
-                                    currentTab = MainTab.SERVICES
-                                },
-                                onGoToConsult = { currentTab = MainTab.CONSULT },
-                                onGoToFilings = { currentTab = MainTab.FILINGS },
-                                onOpenNameChecker = { showNameChecker = true },
-                                onOpenCalculator = { showCalculator = true }
-                            )
-
-                            MainTab.SERVICES -> ServicesScreen(
-                                selectedCategory = selectedCategory,
-                                onSelectCategory = { selectedCategory = it },
-                                onSelectService = { service ->
-                                    prefillBrandName = ""
-                                    activeServiceForSheet = service
-                                }
-                            )
-
-                            MainTab.CONSULT -> ConsultScreen(
-                                consultations = consultations,
-                                isBusy = isBusy,
-                                onBookConsultation = { expert, mode, date, slot, lang, topic, onDone ->
-                                    viewModel.bookExpertConsultation(
-                                        expert = expert,
-                                        mode = mode,
-                                        scheduledDate = date,
-                                        scheduledSlot = slot,
-                                        language = lang,
-                                        topicSummary = topic,
-                                        onSuccess = onDone
+                        if (useNavRail) {
+                            NavigationRail(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                modifier = Modifier.fillMaxHeight()
+                            ) {
+                                visibleTabs.forEach { tab ->
+                                    val selected = currentTab == tab
+                                    NavigationRailItem(
+                                        selected = selected,
+                                        onClick = { currentTab = tab },
+                                        icon = {
+                                            Icon(
+                                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                                contentDescription = tab.label
+                                            )
+                                        },
+                                        label = { Text(tab.label) },
+                                        modifier = Modifier.testTag("nav_rail_${tab.route}")
                                     )
-                                },
-                                onMarkCompleted = { id ->
-                                    viewModel.updateConsultationStatus(id, "COMPLETED")
-                                },
-                                onCancelConsultation = { id ->
-                                    viewModel.updateConsultationStatus(id, "CANCELLED")
-                                },
-                                onRescheduleConsultation = { id, newDate, newSlot ->
-                                    viewModel.rescheduleConsultation(id, newDate, newSlot)
                                 }
-                            )
+                            }
+                        }
 
-                            MainTab.FILINGS -> FilingsScreen(
-                                profileState = profileState,
-                                applicationsState = applicationsState,
-                                compliancesState = compliancesState,
-                                isBusy = isBusy,
-                                onExploreServices = { currentTab = MainTab.SERVICES },
-                                onAdvanceApplication = { app -> viewModel.advanceApplicationStage(app) },
-                                onCancelApplication = { id -> viewModel.cancelApplication(id) },
-                                onDeleteApplication = { id -> viewModel.deleteApplication(id) },
-                                onAddCompliance = { title, cat, due, prio, notes ->
-                                    viewModel.addComplianceTask(title, cat, due, prio, notes)
-                                },
-                                onToggleCompliance = { task -> viewModel.toggleComplianceTask(task) },
-                                onDeleteCompliance = { id -> viewModel.deleteComplianceTask(id) },
-                                onSaveProfile = { name, email, phone, company, entity, st, gstin ->
-                                    viewModel.saveBusinessProfile(
-                                        fullName = name,
-                                        email = email,
-                                        phone = phone,
-                                        companyName = company,
-                                        entityType = entity,
-                                        state = st,
-                                        gstin = gstin
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                            contentAlignment = Alignment.TopCenter
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .widthIn(max = 860.dp)
+                            ) {
+                                when (currentTab) {
+                                    MainTab.HOME -> HomeScreen(
+                                        session = activeSession,
+                                        professionalProfile = currentProProfile,
+                                        pricingConfig = pricingConfig,
+                                        services = activeServices,
+                                        applications = applications,
+                                        consultations = consultations,
+                                        compliances = compliances,
+                                        onOpenCourtMarriage = { showCourtMarriageSheet = true },
+                                        onOpenRentAgreement = { showRentAgreementSheet = true },
+                                        onOpenVehicleChallan = { showVehicleChallanSheet = true },
+                                        onExploreCategory = { category ->
+                                            selectedCategory = category
+                                            currentTab = MainTab.SERVICES
+                                        },
+                                        onOpenService = { service ->
+                                            when (service.id) {
+                                                "court_marriage" -> showCourtMarriageSheet = true
+                                                "rent_agreement" -> showRentAgreementSheet = true
+                                                "vehicle_challan" -> showVehicleChallanSheet = true
+                                                else -> {
+                                                    prefillBrandName = ""
+                                                    activeServiceForSheet = service
+                                                }
+                                            }
+                                        },
+                                        onGoToServices = {
+                                            selectedCategory = null
+                                            currentTab = MainTab.SERVICES
+                                        },
+                                        onGoToConsult = { currentTab = MainTab.CONSULT },
+                                        onGoToFilings = { currentTab = MainTab.FILINGS },
+                                        onOpenAuthSwitch = { viewModel.logout() },
+                                        onOpenNameChecker = { showNameChecker = true },
+                                        onOpenCalculator = { showCalculator = true }
                                     )
-                                },
-                                onClearLocalData = { viewModel.clearAllLocalData() }
-                            )
+
+                                    MainTab.SERVICES -> ServicesScreen(
+                                        services = activeServices,
+                                        selectedCategory = selectedCategory,
+                                        onSelectCategory = { selectedCategory = it },
+                                        onSelectService = { service ->
+                                            when (service.id) {
+                                                "court_marriage" -> showCourtMarriageSheet = true
+                                                "rent_agreement" -> showRentAgreementSheet = true
+                                                "vehicle_challan" -> showVehicleChallanSheet = true
+                                                else -> {
+                                                    prefillBrandName = ""
+                                                    activeServiceForSheet = service
+                                                }
+                                            }
+                                        }
+                                    )
+
+                                    MainTab.CONSULT -> ConsultScreen(
+                                        experts = approvedExperts,
+                                        pricingConfig = pricingConfig,
+                                        consultations = consultations,
+                                        isBusy = isBusy,
+                                        onBookConsultation = { expert, mode, date, slot, lang, topic, onDone ->
+                                            viewModel.bookExpertConsultation(
+                                                expert = expert,
+                                                mode = mode,
+                                                scheduledDate = date,
+                                                scheduledSlot = slot,
+                                                language = lang,
+                                                topicSummary = topic,
+                                                onSuccess = onDone
+                                            )
+                                        },
+                                        onMarkCompleted = { id ->
+                                            viewModel.updateConsultationStatus(id, "COMPLETED")
+                                        },
+                                        onCancelConsultation = { id ->
+                                            viewModel.updateConsultationStatus(id, "CANCELLED")
+                                        },
+                                        onRescheduleConsultation = { id, newDate, newSlot ->
+                                            viewModel.rescheduleConsultation(id, newDate, newSlot)
+                                        }
+                                    )
+
+                                    MainTab.FILINGS -> FilingsScreen(
+                                        session = activeSession,
+                                        profileState = profileState,
+                                        applicationsState = applicationsState,
+                                        compliancesState = compliancesState,
+                                        isBusy = isBusy,
+                                        onExploreServices = { currentTab = MainTab.SERVICES },
+                                        onAdvanceApplication = { app -> viewModel.advanceApplicationStage(app) },
+                                        onCancelApplication = { id -> viewModel.cancelApplication(id) },
+                                        onDeleteApplication = { id -> viewModel.deleteApplication(id) },
+                                        onAddCompliance = { title, cat, due, prio, notes ->
+                                            viewModel.addComplianceTask(title, cat, due, prio, notes)
+                                        },
+                                        onToggleCompliance = { task -> viewModel.toggleComplianceTask(task) },
+                                        onDeleteCompliance = { id -> viewModel.deleteComplianceTask(id) },
+                                        onSaveProfile = { name, email, phone, company, entity, st, gstin ->
+                                            viewModel.saveBusinessProfile(
+                                                fullName = name,
+                                                email = email,
+                                                phone = phone,
+                                                companyName = company,
+                                                entityType = entity,
+                                                state = st,
+                                                gstin = gstin
+                                            )
+                                        },
+                                        onLogout = { viewModel.logout() },
+                                        onClearLocalData = { viewModel.clearAllLocalData() }
+                                    )
+
+                                    MainTab.ADMIN -> AdminPanelScreen(
+                                        pricingConfig = pricingConfig,
+                                        managedServices = allManagedServices,
+                                        professionals = allProfessionals,
+                                        applications = applications,
+                                        consultations = consultations,
+                                        isBusy = isBusy,
+                                        onUpdatePricingConfig = { audio, video, url ->
+                                            viewModel.adminUpdatePricingConfig(audio, video, url)
+                                        },
+                                        onUpdateService = { id, title, start, std, turnaround, active ->
+                                            viewModel.adminUpdateService(id, title, start, std, turnaround, active)
+                                        },
+                                        onAddService = { title, sub, cat, start, std, note, turnaround ->
+                                            viewModel.adminAddService(title, sub, cat, start, std, note, turnaround)
+                                        },
+                                        onApproveProfessional = { proId ->
+                                            viewModel.adminSetProfessionalVerification(proId, VerificationStatus.APPROVED)
+                                        },
+                                        onRejectProfessional = { proId, reason ->
+                                            viewModel.adminSetProfessionalVerification(proId, VerificationStatus.REJECTED, reason)
+                                        },
+                                        onAdvanceApplication = { app -> viewModel.advanceApplicationStage(app) }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
-        }
-    }
 
-    activeServiceForSheet?.let { service ->
-        ServiceApplicationSheet(
-            service = service,
-            defaultBusinessName = prefillBrandName,
-            userProfile = userProfile,
-            userDisplayName = userProfile?.fullName.orEmpty(),
-            isBusy = isBusy,
-            onDismiss = { activeServiceForSheet = null },
-            onSubmit = { plan, bizName, applicant, phone, state, notes ->
-                viewModel.submitServiceApplication(
-                    service = service,
-                    plan = plan,
-                    businessName = bizName,
-                    applicantName = applicant,
-                    phone = phone,
-                    state = state,
-                    notes = notes,
-                    onSuccess = {
-                        activeServiceForSheet = null
-                        currentTab = MainTab.FILINGS
+            // Top 3 Flagship Feature Sheets
+            if (showCourtMarriageSheet) {
+                val cmPrice = activeServices.firstOrNull { it.id == "court_marriage" }?.startingPriceInr ?: 7999L
+                CourtMarriageSheet(
+                    startingPriceInr = cmPrice,
+                    defaultPhone = activeSession.phone.ifBlank { userProfile?.phone.orEmpty() },
+                    isBusy = isBusy,
+                    onDismiss = { showCourtMarriageSheet = false },
+                    onSubmit = { groom, bride, type, date, city, st, phone, notes, fee ->
+                        viewModel.submitCourtMarriage(
+                            brideName = bride,
+                            groomName = groom,
+                            marriageType = type,
+                            preferredDate = date,
+                            city = city,
+                            state = st,
+                            phone = phone,
+                            notes = notes,
+                            feeInr = fee,
+                            onSuccess = {
+                                showCourtMarriageSheet = false
+                                currentTab = MainTab.FILINGS
+                            }
+                        )
                     }
                 )
             }
-        )
-    }
 
-    if (showNameChecker) {
-        NameAndTrademarkCheckerSheet(
-            onDismiss = { showNameChecker = false },
-            onApplyTrademark = { checkedName ->
-                showNameChecker = false
-                prefillBrandName = checkedName
-                activeServiceForSheet = VakilsearchCatalog.services.firstOrNull { it.id == "trademark_reg" }
+            if (showRentAgreementSheet) {
+                val raPrice = activeServices.firstOrNull { it.id == "rent_agreement" }?.startingPriceInr ?: 499L
+                RentAgreementSheet(
+                    serviceFeeInr = raPrice,
+                    adminApiUrl = pricingConfig.rentAgreementApiBaseUrl,
+                    defaultPhone = activeSession.phone.ifBlank { userProfile?.phone.orEmpty() },
+                    isBusy = isBusy,
+                    onDismiss = { showRentAgreementSheet = false },
+                    onSubmit = { landlord, tenant, addr, city, st, rent, dep, tenure, stamp, phone, fee ->
+                        viewModel.submitRentAgreement(
+                            landlordName = landlord,
+                            tenantName = tenant,
+                            propertyAddress = addr,
+                            city = city,
+                            state = st,
+                            monthlyRentInr = rent,
+                            securityDepositInr = dep,
+                            tenureMonths = tenure,
+                            stampDutyInr = stamp,
+                            phone = phone,
+                            serviceFeeInr = fee,
+                            onSuccess = {
+                                showRentAgreementSheet = false
+                                currentTab = MainTab.FILINGS
+                            }
+                        )
+                    }
+                )
             }
-        )
-    }
 
-    if (showCalculator) {
-        StartupAndGstCalculatorSheet(
-            onDismiss = { showCalculator = false },
-            onStartRegistration = {
-                showCalculator = false
-                selectedCategory = null
-                currentTab = MainTab.SERVICES
+            if (showVehicleChallanSheet) {
+                val chPrice = activeServices.firstOrNull { it.id == "vehicle_challan" }?.startingPriceInr ?: 299L
+                VehicleChallanSheet(
+                    startingPriceInr = chPrice,
+                    defaultName = activeSession.displayName.takeIf { it != "Guest User" } ?: userProfile?.fullName.orEmpty(),
+                    defaultPhone = activeSession.phone.ifBlank { userProfile?.phone.orEmpty() },
+                    isBusy = isBusy,
+                    onDismiss = { showVehicleChallanSheet = false },
+                    onSubmit = { veh, chNo, type, fine, name, st, phone, notes, fee ->
+                        viewModel.submitVehicleChallan(
+                            vehicleNumber = veh,
+                            challanNumber = chNo,
+                            challanType = type,
+                            estimatedFineInr = fine,
+                            applicantName = name,
+                            state = st,
+                            phone = phone,
+                            notes = notes,
+                            serviceFeeInr = fee,
+                            onSuccess = {
+                                showVehicleChallanSheet = false
+                                currentTab = MainTab.FILINGS
+                            }
+                        )
+                    }
+                )
             }
-        )
+
+            activeServiceForSheet?.let { service ->
+                ServiceApplicationSheet(
+                    service = service,
+                    defaultBusinessName = prefillBrandName,
+                    userProfile = userProfile,
+                    userDisplayName = activeSession.displayName.takeIf { it != "Guest User" } ?: userProfile?.fullName.orEmpty(),
+                    isBusy = isBusy,
+                    onDismiss = { activeServiceForSheet = null },
+                    onSubmit = { plan, bizName, applicant, phone, state, notes ->
+                        viewModel.submitServiceApplication(
+                            service = service,
+                            plan = plan,
+                            businessName = bizName,
+                            applicantName = applicant,
+                            phone = phone,
+                            state = state,
+                            notes = notes,
+                            onSuccess = {
+                                activeServiceForSheet = null
+                                currentTab = MainTab.FILINGS
+                            }
+                        )
+                    }
+                )
+            }
+
+            if (showNameChecker) {
+                NameAndTrademarkCheckerSheet(
+                    onDismiss = { showNameChecker = false },
+                    onApplyTrademark = { checkedName ->
+                        showNameChecker = false
+                        prefillBrandName = checkedName
+                        activeServiceForSheet = activeServices.firstOrNull { it.id == "trademark_reg" }
+                    }
+                )
+            }
+
+            if (showCalculator) {
+                StartupAndGstCalculatorSheet(
+                    onDismiss = { showCalculator = false },
+                    onStartRegistration = {
+                        showCalculator = false
+                        selectedCategory = null
+                        currentTab = MainTab.SERVICES
+                    }
+                )
+            }
+        }
     }
 }
