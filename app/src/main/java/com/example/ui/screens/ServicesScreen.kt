@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Description
@@ -63,6 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.data.CaCsServiceItem
 import com.example.data.LegalServiceItem
 import com.example.data.ServiceCategory
 import com.example.data.ServicePlan
@@ -75,14 +77,39 @@ import com.example.ui.theme.VakilGold
 import com.example.ui.theme.VakilNavy
 import com.example.ui.theme.VakilOnGold
 
+private val caCsCategories = listOf(
+    "All",
+    "Company & LLP",
+    "GST",
+    "ITR & Balance Sheet",
+    "Trademark & ISO",
+    "FSSAI & Licenses",
+    "ROC, DSC & NGO"
+)
+
 @Composable
 fun ServicesScreen(
     services: List<LegalServiceItem>,
+    caCsCatalog: List<CaCsServiceItem>,
     selectedCategory: ServiceCategory?,
+    showCaCsMode: Boolean,
+    defaultUserName: String,
+    defaultPhone: String,
+    isBusy: Boolean,
+    onToggleCaCsMode: (Boolean) -> Unit,
     onSelectCategory: (ServiceCategory?) -> Unit,
-    onSelectService: (LegalServiceItem) -> Unit
+    onSelectService: (LegalServiceItem) -> Unit,
+    onBookCaCsService: (
+        item: CaCsServiceItem,
+        clientName: String,
+        phone: String,
+        city: String,
+        onDone: () -> Unit
+    ) -> Unit
 ) {
     var searchQuery by remember { mutableStateOf("") }
+    var selectedCaCsCat by remember { mutableStateOf("All") }
+    var selectedCaCsItem by remember { mutableStateOf<CaCsServiceItem?>(null) }
 
     val filteredServices = remember(services, selectedCategory, searchQuery) {
         services.filter { item ->
@@ -96,12 +123,23 @@ fun ServicesScreen(
         }
     }
 
+    val filteredCaCs = remember(caCsCatalog, selectedCaCsCat, searchQuery) {
+        val q = searchQuery.trim().lowercase()
+        caCsCatalog.filter { item ->
+            val catMatch = selectedCaCsCat == "All" || item.category == selectedCaCsCat
+            val textMatch = q.isEmpty() ||
+                item.name.lowercase().contains(q) ||
+                item.category.lowercase().contains(q)
+            catMatch && textMatch
+        }
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .testTag("services_screen")
     ) {
-        // Header + Search
+        // Header + Mode Switcher + Search
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -114,15 +152,60 @@ fun ServicesScreen(
                     style = MaterialTheme.typography.headlineLarge
                 )
                 Text(
-                    text = "${services.size} fixed-fee legal, court & tax services by verified ADV/CA/CS",
+                    text = if (showCaCsMode) {
+                        "${caCsCatalog.size} CA & CS filings with transparent Govt + Service fee"
+                    } else {
+                        "${services.size} flagship legal, court & compliance services"
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+
+            // Segmented Switcher: Featured Services vs CA/CS 239 Catalog
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                listOf(
+                    false to "Featured (${services.size})",
+                    true to "CA / CS Catalog (${caCsCatalog.size})"
+                ).forEach { (isCaCs, label) ->
+                    val selected = showCaCsMode == isCaCs
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (selected) VakilNavy else Color.Transparent)
+                            .clickable { onToggleCaCsMode(isCaCs) }
+                            .padding(vertical = 10.dp)
+                            .testTag(if (isCaCs) "tab_cacs_catalog" else "tab_featured_services"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (selected) VakilGold else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it.take(60) },
-                placeholder = { Text("Search Court Marriage, Rent, Challan, GST...") },
+                placeholder = {
+                    Text(
+                        if (showCaCsMode) "Search GST, ITR, Pvt Ltd, FSSAI, ISO, Uttar Pradesh..."
+                        else "Search Court Marriage, Rent, Challan, GST..."
+                    )
+                },
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
@@ -139,71 +222,401 @@ fun ServicesScreen(
             )
         }
 
-        // Category Filter Chips
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(bottom = 12.dp)
-        ) {
-            item {
-                FilterChip(
-                    selected = selectedCategory == null,
-                    onClick = { onSelectCategory(null) },
-                    label = { Text("All (${services.size})") },
-                    modifier = Modifier.testTag("filter_cat_all")
-                )
+        if (showCaCsMode) {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(bottom = 12.dp)
+            ) {
+                items(caCsCategories) { cat ->
+                    FilterChip(
+                        selected = selectedCaCsCat == cat,
+                        onClick = { selectedCaCsCat = cat },
+                        label = { Text(cat) },
+                        modifier = Modifier.testTag("cacs_cat_${cat.lowercase().replace(" ", "_")}")
+                    )
+                }
             }
-            items(ServiceCategory.entries) { cat ->
-                FilterChip(
-                    selected = selectedCategory == cat,
-                    onClick = { onSelectCategory(if (selectedCategory == cat) null else cat) },
-                    label = { Text(cat.shortLabel) },
-                    modifier = Modifier.testTag("filter_cat_${cat.key.lowercase()}")
+
+            if (filteredCaCs.isEmpty()) {
+                EmptyServicesState(
+                    message = "No matching CA / CS services found for \"$searchQuery\"."
                 )
+            } else {
+                LazyColumn(
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    item {
+                        Text(
+                            text = "Showing ${filteredCaCs.size} CA & CS compliance items",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    items(filteredCaCs, key = { "${it.sr}_${it.name}" }) { item ->
+                        CaCsServiceCard(
+                            item = item,
+                            onBookClick = { selectedCaCsItem = item }
+                        )
+                    }
+                    item { Spacer(modifier = Modifier.height(20.dp)) }
+                }
+            }
+        } else {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(bottom = 12.dp)
+            ) {
+                item {
+                    FilterChip(
+                        selected = selectedCategory == null,
+                        onClick = { onSelectCategory(null) },
+                        label = { Text("All (${services.size})") },
+                        modifier = Modifier.testTag("filter_cat_all")
+                    )
+                }
+                items(ServiceCategory.entries) { cat ->
+                    FilterChip(
+                        selected = selectedCategory == cat,
+                        onClick = { onSelectCategory(if (selectedCategory == cat) null else cat) },
+                        label = { Text(cat.shortLabel) },
+                        modifier = Modifier.testTag("filter_cat_${cat.key.lowercase()}")
+                    )
+                }
+            }
+
+            if (filteredServices.isEmpty()) {
+                EmptyServicesState("Try clearing your search or choosing another category.")
+            } else {
+                LazyColumn(
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    items(filteredServices, key = { it.id }) { service ->
+                        ServiceCatalogCard(
+                            service = service,
+                            onClick = { onSelectService(service) }
+                        )
+                    }
+                    item { Spacer(modifier = Modifier.height(20.dp)) }
+                }
             }
         }
+    }
 
-        if (filteredServices.isEmpty()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(32.dp),
-                contentAlignment = Alignment.Center
+    selectedCaCsItem?.let { item ->
+        CaCsBookingSheet(
+            item = item,
+            defaultName = defaultUserName,
+            defaultPhone = defaultPhone,
+            isBusy = isBusy,
+            onDismiss = { selectedCaCsItem = null },
+            onSubmit = { clientName, phone, city ->
+                onBookCaCsService(item, clientName, phone, city) {
+                    selectedCaCsItem = null
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun EmptyServicesState(message: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(32.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Search,
+                contentDescription = null,
+                modifier = Modifier.size(48.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = "No matching services found",
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun CaCsServiceCard(
+    item: CaCsServiceItem,
+    onBookClick: () -> Unit
+) {
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onBookClick() }
+            .testTag("cacs_card_${item.sr}")
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(VakilNavy.copy(alpha = 0.09f)),
+                    contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Search,
+                        imageVector = Icons.Rounded.AccountBalance,
                         contentDescription = null,
-                        modifier = Modifier.size(48.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = VakilNavy,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "#${item.sr}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer
+                        ) {
+                            Text(
+                                text = item.category,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                    Text(
+                        text = item.name,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "Govt: ${formatInr(item.govtFeeInr)} • Service: ${formatInr(item.serviceFeeInr)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "No matching services found",
-                        style = MaterialTheme.typography.titleMedium
+                        text = "Total ${formatInr(item.totalFeeInr)}",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = VakilNavy
+                ) {
+                    Text(
+                        text = "Book Now",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = VakilGold,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CaCsBookingSheet(
+    item: CaCsServiceItem,
+    defaultName: String,
+    defaultPhone: String,
+    isBusy: Boolean,
+    onDismiss: () -> Unit,
+    onSubmit: (clientName: String, phone: String, city: String) -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var clientName by remember { mutableStateOf(defaultName) }
+    var phone by remember { mutableStateOf(defaultPhone) }
+    var city by remember { mutableStateOf("Delhi NCR") }
+    var errorText by remember { mutableStateOf<String?>(null) }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .navigationBarsPadding()
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(
+                        text = item.category.uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.tertiary
                     )
                     Text(
-                        text = "Try clearing your search or choosing another category.",
+                        text = item.name,
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+                }
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Rounded.Close, contentDescription = "Close CA/CS booking")
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = VakilNavy,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            text = "Govt Fee: ${formatInr(item.govtFeeInr)}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color.White.copy(alpha = 0.85f)
+                        )
+                        Text(
+                            text = "Professional Fee: ${formatInr(item.serviceFeeInr)}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Color.White.copy(alpha = 0.85f)
+                        )
+                    }
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text("TOTAL", style = MaterialTheme.typography.labelSmall, color = VakilGold)
+                        Text(
+                            text = formatInr(item.totalFeeInr),
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = VakilGold
+                        )
+                    }
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Icons.Rounded.Description, contentDescription = null, tint = VakilNavy, modifier = Modifier.size(16.dp))
+                        Text("Key Documents Needed", style = MaterialTheme.typography.titleSmall)
+                    }
+                    Text(
+                        text = item.docsHint,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
-        } else {
-            LazyColumn(
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxSize()
+
+            OutlinedTextField(
+                value = clientName,
+                onValueChange = { clientName = it.take(80) },
+                label = { Text("Applicant / Business Name *") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("cacs_name_input")
+            )
+            OutlinedTextField(
+                value = phone,
+                onValueChange = { raw -> phone = raw.filter { it.isDigit() || it == '+' || it == ' ' }.take(20) },
+                label = { Text("Mobile / WhatsApp Number *") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("cacs_phone_input")
+            )
+            OutlinedTextField(
+                value = city,
+                onValueChange = { city = it.take(50) },
+                label = { Text("City / State") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            if (errorText != null) {
+                Text(errorText ?: "", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+
+            Button(
+                onClick = {
+                    when {
+                        clientName.trim().isEmpty() -> errorText = "Please enter your name or business name."
+                        phone.count { it.isDigit() } < 8 -> errorText = "Please enter a valid mobile number."
+                        else -> {
+                            errorText = null
+                            onSubmit(clientName.trim(), phone.trim(), city.trim())
+                        }
+                    }
+                },
+                enabled = !isBusy,
+                colors = ButtonDefaults.buttonColors(containerColor = VakilGold, contentColor = VakilOnGold),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
+                    .testTag("cacs_submit_button")
             ) {
-                items(filteredServices, key = { it.id }) { service ->
-                    ServiceCatalogCard(
-                        service = service,
-                        onClick = { onSelectService(service) }
-                    )
+                if (isBusy) {
+                    CircularProgressIndicator(modifier = Modifier.size(22.dp), color = VakilOnGold, strokeWidth = 2.dp)
+                } else {
+                    Text("Confirm Filing • ${formatInr(item.totalFeeInr)}", fontWeight = FontWeight.Bold)
                 }
-                item { Spacer(modifier = Modifier.height(20.dp)) }
             }
         }
     }
@@ -407,7 +820,6 @@ fun ServiceApplicationSheet(
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Sheet Title
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -435,7 +847,6 @@ fun ServiceApplicationSheet(
                 }
             }
 
-            // Plan Selector
             Text(text = "Choose Your Package", style = MaterialTheme.typography.titleMedium)
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 service.plans.forEachIndexed { idx, plan ->
@@ -515,7 +926,6 @@ fun ServiceApplicationSheet(
                 }
             }
 
-            // Documents Required
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
@@ -552,7 +962,6 @@ fun ServiceApplicationSheet(
 
             HorizontalDivider()
 
-            // Application Form
             Text(text = "Applicant & Filing Details", style = MaterialTheme.typography.titleMedium)
 
             OutlinedTextField(

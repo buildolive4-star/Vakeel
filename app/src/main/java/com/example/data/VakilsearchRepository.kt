@@ -27,10 +27,18 @@ class VakilsearchRepository(
         if (dao.getProfessionalsCount() == 0) {
             dao.insertProfessionalsIgnore(VakilsearchCatalog.defaultProfessionals())
         }
+        if (dao.getReviewsCount() == 0) {
+            dao.insertReviewsIgnore(VakilsearchCatalog.defaultReviews())
+        }
+        if (dao.getApplicationsCount() == 0) {
+            dao.insertApplicationsIgnore(VakilsearchCatalog.defaultSampleLeads())
+        }
     }
 
     // --- OBSERVERS ---
     fun observeActiveSession(): Flow<ActiveSession?> = dao.observeActiveSession()
+
+    fun observeGoogleAccounts(): Flow<List<UserAccount>> = dao.observeGoogleAccounts()
 
     fun observeHasAdminAccount(): Flow<Boolean> =
         dao.observeAdminAccountCount().map { it > 0 }
@@ -82,6 +90,8 @@ class VakilsearchRepository(
     fun observeUserProfile(): Flow<UserProfile?> = dao.observeUserProfile()
 
     fun observeApplications(): Flow<List<ServiceApplication>> = dao.observeApplications()
+
+    fun observeReviews(): Flow<List<ClientReview>> = dao.observeReviews()
 
     fun observeConsultations(): Flow<List<ExpertConsultation>> = dao.observeConsultations()
 
@@ -275,6 +285,9 @@ class VakilsearchRepository(
         require(cleanEmail.isNotEmpty() && password.isNotEmpty()) { "Email and password are required." }
         val account = dao.getAccountByEmail(cleanEmail)
             ?: throw IllegalArgumentException("No account found with that email.")
+        require(account.authProvider != "GOOGLE") {
+            "This email is linked with Google Sign-In. Please tap Continue with Google."
+        }
         val valid = AuthSecurity.verifyPassword(password, account.passwordSalt, account.passwordHash)
         require(valid) { "Incorrect password. Please try again." }
 
@@ -284,7 +297,117 @@ class VakilsearchRepository(
             role = account.role,
             displayName = account.fullName,
             email = account.email,
-            phone = account.phone
+            phone = account.phone,
+            authProvider = account.authProvider
+        )
+        dao.upsertActiveSession(session)
+        Result.success(session)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun signInWithGoogleAccount(
+        fullName: String,
+        email: String,
+        preferredRole: AccountRole = AccountRole.CLIENT,
+        phone: String = "",
+        expertRole: ExpertRole = ExpertRole.LAWYER,
+        licenseNumber: String = "",
+        city: String = "Delhi NCR"
+    ): Result<ActiveSession> = try {
+        val cleanEmail = email.trim().lowercase().take(150)
+        val cleanName = fullName.trim().take(100).ifEmpty {
+            cleanEmail.substringBefore("@").replaceFirstChar { it.uppercase() }
+        }
+        val cleanPhone = phone.trim().take(20)
+        require(cleanEmail.contains("@") && cleanEmail.contains(".")) { "Enter a valid Google email address." }
+
+        val existing = dao.getAccountByEmail(cleanEmail)
+        if (existing != null) {
+            val session = ActiveSession(
+                id = 1,
+                accountId = existing.id,
+                role = existing.role,
+                displayName = existing.fullName,
+                email = existing.email,
+                phone = existing.phone,
+                authProvider = "GOOGLE"
+            )
+            dao.upsertActiveSession(session)
+            return Result.success(session)
+        }
+
+        val targetRole = if (preferredRole == AccountRole.PROFESSIONAL) AccountRole.PROFESSIONAL else AccountRole.CLIENT
+        val formattedName = if (targetRole == AccountRole.PROFESSIONAL) {
+            val prefix = when (expertRole) {
+                ExpertRole.LAWYER, ExpertRole.IP_ATTORNEY -> if (cleanName.startsWith("Adv.", ignoreCase = true)) "" else "Adv. "
+                ExpertRole.CA -> if (cleanName.startsWith("CA ", ignoreCase = true)) "" else "CA "
+                ExpertRole.CS -> if (cleanName.startsWith("CS ", ignoreCase = true)) "" else "CS "
+            }
+            "$prefix$cleanName".trim()
+        } else cleanName
+
+        val randomSalt = AuthSecurity.generateSalt()
+        val unguessableHash = AuthSecurity.hashPassword(UUID.randomUUID().toString() + randomSalt, randomSalt)
+        val accountId = UUID.randomUUID().toString()
+        dao.insertAccount(
+            UserAccount(
+                id = accountId,
+                fullName = formattedName,
+                email = cleanEmail,
+                phone = cleanPhone,
+                role = targetRole.key,
+                passwordSalt = randomSalt,
+                passwordHash = unguessableHash,
+                authProvider = "GOOGLE"
+            )
+        )
+
+        if (targetRole == AccountRole.PROFESSIONAL) {
+            val cleanLicense = licenseNumber.trim().uppercase().take(40)
+                .ifEmpty { "BAR-GOOGLE-${Random.nextInt(1000, 9999)}" }
+            val cleanCity = city.trim().take(60).ifEmpty { "Delhi NCR" }
+            dao.upsertProfessional(
+                ProfessionalProfileEntity(
+                    id = "pro_${UUID.randomUUID().toString().take(8)}",
+                    accountId = accountId,
+                    name = formattedName,
+                    role = expertRole.key,
+                    credentials = "${expertRole.label} (Google Verified)",
+                    licenseNumber = cleanLicense,
+                    experienceYears = 5,
+                    practiceArea = "Court, Civil & Advisory",
+                    languagesCsv = "English,Hindi",
+                    rating = "4.8",
+                    consultationsDone = "New",
+                    city = cleanCity,
+                    phone = cleanPhone,
+                    email = cleanEmail,
+                    verificationStatus = VerificationStatus.PENDING.key,
+                    nextAvailable = "Upon Approval"
+                )
+            )
+        } else {
+            dao.upsertUserProfile(
+                UserProfile(
+                    id = 1,
+                    fullName = formattedName,
+                    email = cleanEmail,
+                    phone = cleanPhone.ifBlank { null }
+                )
+            )
+        }
+
+        val session = ActiveSession(
+            id = 1,
+            accountId = accountId,
+            role = targetRole.key,
+            displayName = formattedName,
+            email = cleanEmail,
+            phone = cleanPhone,
+            authProvider = "GOOGLE"
         )
         dao.upsertActiveSession(session)
         Result.success(session)
@@ -826,6 +949,187 @@ class VakilsearchRepository(
 
     suspend fun deleteComplianceTask(taskId: String): Result<Unit> = try {
         dao.deleteComplianceById(taskId)
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun findApplicationByReference(referenceCode: String): ServiceApplication? {
+        val clean = referenceCode.trim().uppercase()
+        if (clean.isEmpty()) return null
+        return dao.getApplicationByReference(clean)
+    }
+
+    suspend fun acceptApplicationLead(applicationId: String, advocateName: String): Result<Unit> = try {
+        val session = dao.getActiveSession()
+        require(session?.role == AccountRole.PROFESSIONAL.key || session?.role == AccountRole.ADMIN.key) {
+            "Advocate or Admin sign-in required to accept leads."
+        }
+        dao.acceptApplicationLead(
+            id = applicationId,
+            advocateName = advocateName.trim().ifEmpty { session?.displayName ?: "VakeelDesk Advocate" },
+            status = ApplicationStage.DOCS_VERIFICATION.key,
+            updatedAt = System.currentTimeMillis()
+        )
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun submitCaCsBooking(
+        service: CaCsServiceItem,
+        clientName: String,
+        phone: String,
+        city: String
+    ): Result<String> = try {
+        val cleanClient = clientName.trim().take(100)
+        val cleanPhone = phone.trim().take(20)
+        val cleanCity = city.trim().ifEmpty { "India" }.take(60)
+        require(cleanClient.isNotEmpty()) { "Full name or business name is required." }
+        require(cleanPhone.count { it.isDigit() } >= 8) { "Enter a valid mobile number." }
+
+        val srn = "VD-${Random.nextInt(2000, 9999)}"
+        val now = System.currentTimeMillis()
+        dao.insertApplication(
+            ServiceApplication(
+                id = UUID.randomUUID().toString(),
+                serviceId = "cacs_${service.sr}",
+                serviceTitle = service.name,
+                category = ServiceCategory.TAX_GST.key,
+                planName = "${service.category} (Govt ₹${service.govtFeeInr} + Fee ₹${service.serviceFeeInr})",
+                amountInr = service.totalFeeInr,
+                businessName = cleanClient,
+                applicantName = cleanClient,
+                phone = cleanPhone,
+                state = cleanCity,
+                notes = "CA/CS Filing • Docs: ${service.docsHint}".take(500),
+                status = ApplicationStage.SUBMITTED.key,
+                referenceCode = srn,
+                createdAtMillis = now,
+                updatedAtMillis = now
+            )
+        )
+        Result.success(srn)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun submitMatchEnquiry(
+        fullName: String,
+        phone: String,
+        city: String,
+        category: String,
+        mode: String,
+        urgency: String,
+        description: String
+    ): Result<String> = try {
+        val cleanName = fullName.trim().take(100)
+        val cleanPhone = phone.trim().take(20)
+        val cleanCity = city.trim().ifEmpty { "India" }.take(60)
+        val cleanDesc = description.trim().take(400)
+        require(cleanName.isNotEmpty()) { "Your full name is required." }
+        require(cleanPhone.count { it.isDigit() } >= 8) { "Enter a valid mobile number." }
+        require(cleanDesc.isNotEmpty()) { "Please briefly describe your legal matter." }
+
+        val srn = "VD-${Random.nextInt(2000, 9999)}"
+        val config = dao.getPricingConfig() ?: AppPricingConfig()
+        val estFee = if (mode.contains("Video", ignoreCase = true)) config.videoCallFeeInr else config.audioCallFeeInr
+        val now = System.currentTimeMillis()
+        dao.insertApplication(
+            ServiceApplication(
+                id = UUID.randomUUID().toString(),
+                serviceId = "match_enquiry",
+                serviceTitle = category,
+                category = ServiceCategory.COURT_PERSONAL.key,
+                planName = "$mode • $urgency",
+                amountInr = estFee,
+                businessName = "$cleanName ($mode)",
+                applicantName = cleanName,
+                phone = cleanPhone,
+                state = cleanCity,
+                notes = "10-Min Match • $cleanDesc".take(500),
+                status = ApplicationStage.SUBMITTED.key,
+                referenceCode = srn,
+                createdAtMillis = now,
+                updatedAtMillis = now
+            )
+        )
+        Result.success(srn)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun bookDirectoryAdvocateConsultation(
+        advocate: DirectoryAdvocate,
+        mode: String,
+        clientName: String,
+        phone: String,
+        topicSummary: String
+    ): Result<String> = try {
+        val cleanClient = clientName.trim().take(100)
+        val cleanPhone = phone.trim().take(20)
+        val cleanSummary = topicSummary.trim().take(400)
+        require(cleanClient.isNotEmpty()) { "Your name is required." }
+        require(cleanPhone.count { it.isDigit() } >= 8) { "Enter a valid mobile number." }
+        require(cleanSummary.isNotEmpty()) { "Please enter your legal query." }
+
+        val config = dao.getPricingConfig() ?: AppPricingConfig()
+        val normalizedMode = if (mode == "VIDEO") "VIDEO" else "AUDIO"
+        val feeInr = if (normalizedMode == "AUDIO") config.audioCallFeeInr else config.videoCallFeeInr
+        val now = System.currentTimeMillis()
+        dao.insertConsultation(
+            ExpertConsultation(
+                id = UUID.randomUUID().toString(),
+                expertType = ExpertRole.LAWYER.key,
+                expertName = advocate.name,
+                practiceArea = "${advocate.practiceArea} • ${advocate.barCouncil}",
+                consultationMode = normalizedMode,
+                scheduledDate = "Today",
+                scheduledSlot = "Callback in 15 Mins",
+                feeInr = feeInr,
+                topicSummary = "[$cleanClient • $cleanPhone] $cleanSummary (Enroll: ${advocate.enrollmentNo})".take(500),
+                language = "Hindi / English",
+                status = "SCHEDULED",
+                createdAtMillis = now,
+                updatedAtMillis = now
+            )
+        )
+        Result.success("Callback requested with ${advocate.name}")
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun submitReview(
+        reviewerName: String,
+        city: String,
+        stars: Int,
+        reviewText: String
+    ): Result<Unit> = try {
+        val cleanName = reviewerName.trim().take(80)
+        val cleanCity = city.trim().ifEmpty { "India" }.take(50)
+        val cleanText = reviewText.trim().take(400)
+        require(cleanName.isNotEmpty()) { "Please enter your name." }
+        require(cleanText.isNotEmpty()) { "Please write a brief review." }
+        dao.insertReview(
+            ClientReview(
+                id = UUID.randomUUID().toString(),
+                reviewerName = cleanName,
+                city = cleanCity,
+                stars = stars.coerceIn(1, 5),
+                reviewText = cleanText,
+                createdAtMillis = System.currentTimeMillis()
+            )
+        )
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e

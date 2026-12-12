@@ -81,41 +81,24 @@ fun VakilBrandLogo(
     modifier: Modifier = Modifier,
     lightOnDark: Boolean = false
 ) {
-    Row(
+    androidx.compose.material3.Surface(
         modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        shape = RoundedCornerShape(14.dp),
+        color = Color.White,
+        border = androidx.compose.foundation.BorderStroke(
+            width = 1.2.dp,
+            color = if (lightOnDark) VakilGold.copy(alpha = 0.85f) else VakilGold.copy(alpha = 0.65f)
+        ),
+        shadowElevation = if (lightOnDark) 4.dp else 2.dp
     ) {
         Image(
-            painter = painterResource(id = R.drawable.ic_vakeeldesk_icon_fg_1797079365582),
-            contentDescription = "VakeelDesk crest logo",
-            contentScale = ContentScale.Crop,
+            painter = painterResource(id = R.drawable.vakeeldesk_brand_logo),
+            contentDescription = "VakeelDesk Legal Services Simplified logo",
+            contentScale = ContentScale.Fit,
             modifier = Modifier
-                .size(38.dp)
-                .clip(RoundedCornerShape(11.dp))
-                .border(1.2.dp, VakilGold.copy(alpha = 0.65f), RoundedCornerShape(11.dp))
+                .padding(horizontal = 10.dp, vertical = 5.dp)
+                .size(width = 136.dp, height = 34.dp)
         )
-        Column {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "Vakeel",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = if (lightOnDark) Color.White else MaterialTheme.colorScheme.onBackground
-                )
-                Text(
-                    text = "Desk",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = if (lightOnDark) VakilGold else VakilSapphire
-                )
-            }
-            Text(
-                text = "LEGAL • TAX • COURT DESK",
-                style = MaterialTheme.typography.labelSmall,
-                color = if (lightOnDark) Color.White.copy(alpha = 0.75f) else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
     }
 }
 

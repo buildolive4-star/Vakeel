@@ -597,6 +597,14 @@ private fun AdminOrdersOverviewTab(
                             StatusPill(label = app.status.replace('_', ' '), statusKey = app.status)
                         }
                         Text("${app.businessName} • ${app.phone} • ${formatInr(app.amountInr)}", style = MaterialTheme.typography.bodySmall)
+                        if (!app.assignedAdvocateName.isNullOrBlank()) {
+                            Text(
+                                text = "Assigned Expert: ${app.assignedAdvocateName}",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = VakilEmerald
+                            )
+                        }
                         if (!app.notes.isNullOrBlank()) {
                             Text(app.notes, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }

@@ -145,6 +145,33 @@ fun CourtMarriageSheet(
                 }
             }
 
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = if (marriageType.contains("Special")) {
+                            "Special Marriage Act: 30-day statutory notice, inter-faith/civil registration."
+                        } else {
+                            "Hindu Marriage Act / Arya Samaj: 1–2 working days solemnization & SDM certificate."
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = VakilNavy
+                    )
+                    Text(
+                        text = "Docs: 1) Aadhaar/Passport/Voter ID  2) 10th Marksheet/Birth Proof  3) 4 Photos + 2 Witnesses  4) Advocate Affidavit",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
             OutlinedTextField(
                 value = groomName,
                 onValueChange = { groomName = it.take(80) },
@@ -416,6 +443,7 @@ fun RentAgreementSheet(
                 }
             }
 
+            val totalLeaseValue = monthlyRent * tenureMonths
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 color = VakilNavy,
@@ -426,9 +454,18 @@ fun RentAgreementSheet(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
-                        Text("Drafting Fee + Est. E-Stamp", style = MaterialTheme.typography.labelSmall, color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.78f))
-                        Text("${formatInr(serviceFeeInr)} + ${formatInr(estimatedStampDuty)} stamp", style = MaterialTheme.typography.bodySmall, color = androidx.compose.ui.graphics.Color.White)
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "Total Lease Value: ${formatInr(totalLeaseValue)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = VakilGold,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Drafting ${formatInr(serviceFeeInr)} + Est. e-Stamp ${formatInr(estimatedStampDuty)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = androidx.compose.ui.graphics.Color.White
+                        )
                     }
                     Text(
                         text = formatInr(serviceFeeInr + estimatedStampDuty),
@@ -565,6 +602,20 @@ fun VehicleChallanSheet(
                 ).forEach { opt ->
                     FilterChip(selected = challanType == opt, onClick = { challanType = opt }, label = { Text(opt) })
                 }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "Supports Virtual Court Contest • Lok Adalat Up to 70% Rebate • District Court NOC & Receipt",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = VakilNavy,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                )
             }
 
             OutlinedTextField(

@@ -817,4 +817,235 @@ object VakilsearchCatalog {
         "Class 44" to "Healthcare, Clinics, Wellness & Beauty Services",
         "Class 45" to "Legal Services, Compliance & Security"
     )
+
+    val practiceAreaSolutions: List<PracticeAreaSolution> = listOf(
+        PracticeAreaSolution(
+            id = "criminal_bail",
+            title = "Criminal & Bail Matters",
+            matchCategory = "Criminal Defence & Urgent Bail",
+            description = "FIR quashing, anticipatory/regular bail, police station assistance & BNS defence.",
+            accentHex = 0xFFE11D48L
+        ),
+        PracticeAreaSolution(
+            id = "divorce_family",
+            title = "Divorce & Family Law",
+            matchCategory = "Divorce & Family Law",
+            description = "Mutual consent divorce, child custody, alimony, maintenance & domestic disputes.",
+            accentHex = 0xFFD97706L
+        ),
+        PracticeAreaSolution(
+            id = "property_real_estate",
+            title = "Property & Real Estate",
+            matchCategory = "Property Disputes & Title Check",
+            description = "Sale deed verification, RERA builder delays, partition suits & tenant eviction.",
+            accentHex = 0xFF0284C7L
+        ),
+        PracticeAreaSolution(
+            id = "cheque_bounce",
+            title = "Cheque Bounce & Recovery",
+            matchCategory = "Cheque Bounce & Recovery",
+            description = "Section 138 NI Act legal notices, commercial payment recovery & summary suits.",
+            accentHex = 0xFF059669L
+        ),
+        PracticeAreaSolution(
+            id = "cyber_crime",
+            title = "Cyber Crime & Bank Freeze",
+            matchCategory = "Cyber Crime & Online Fraud",
+            description = "Cyber cell complaints, bank account unfreeze petitions & digital fraud recovery.",
+            accentHex = 0xFF4F46E5L
+        ),
+        PracticeAreaSolution(
+            id = "consumer_court",
+            title = "Consumer Court Claims",
+            matchCategory = "Consumer Court & Refunds",
+            description = "Defective products, insurance claim rejections, airline & e-commerce refunds.",
+            accentHex = 0xFF7C3AEDL
+        ),
+        PracticeAreaSolution(
+            id = "startup_dpiit",
+            title = "Startup & DPIIT Desk",
+            matchCategory = "Startup India DPIIT & Business",
+            description = "Startup India certificate (₹1,499), founder agreements, ESOPs & compliance.",
+            accentHex = 0xFF0F766EL
+        ),
+        PracticeAreaSolution(
+            id = "legal_notices",
+            title = "Legal Notices & Contracts",
+            matchCategory = "Legal Notice & Contract Drafting",
+            description = "Advocate-signed legal notices, NDA, employment contracts & vendor agreements.",
+            accentHex = 0xFFEA580CL
+        )
+    )
+
+    val matchCategories: List<String> = listOf(
+        "General Legal Consultation",
+        "Court Marriage",
+        "Rent Agreement",
+        "Vehicle/Court Challan",
+        "Criminal Defence & Urgent Bail",
+        "Divorce & Family Law",
+        "Property Disputes & Title Check",
+        "Cheque Bounce & Recovery",
+        "Cyber Crime & Online Fraud",
+        "Consumer Court & Refunds",
+        "Startup India DPIIT & Business",
+        "Legal Notice & Contract Drafting"
+    )
+
+    val faqItems: List<FaqItem> = listOf(
+        FaqItem(
+            question = "How fast is a Court Marriage registration completed?",
+            answer = "Under the Hindu Marriage Act, Arya Samaj solemnization and Sub-Registrar registration typically complete within 1–2 working days. Under the Special Marriage Act (inter-faith/civil), a mandatory 30-day statutory notice period applies."
+        ),
+        FaqItem(
+            question = "How does the 10-minute CA / CS & Advocate expert assignment work?",
+            answer = "Once you submit your request, VakeelDesk generates a tracking ID (e.g. VD-1042) and routes your matter to an available Bar-verified Advocate or ICAI/ICSI expert within 10 minutes for document review and filing."
+        ),
+        FaqItem(
+            question = "Can pending Vehicle / Traffic Court Challans be settled in Lok Adalat?",
+            answer = "Yes. Eligible compoundable traffic challans pending in Virtual Court or District Court can be taken up in Lok Adalat or disposed of online through an enrolled advocate with an official court receipt."
+        ),
+        FaqItem(
+            question = "Are Rent Agreements with E-Stamp & Notary legally valid?",
+            answer = "Yes. 11-month residential and commercial rent agreements drafted by an advocate on state-approved e-Stamp paper and notarized are legally valid for HRA, passport, police verification, and GST proof."
+        )
+    )
+
+    val partnerMembershipPlans: List<PartnerPlan> = listOf(
+        PartnerPlan(
+            id = "starter",
+            name = "Starter Listing",
+            priceLabel = "Free",
+            subtitle = "Basic Bar-verified profile in VakeelDesk Directory.",
+            highlights = listOf(
+                "Verified Advocate / CA / CS Badge",
+                "Court & Practice Area Listing",
+                "Standard Client Enquiries"
+            )
+        ),
+        PartnerPlan(
+            id = "growth",
+            name = "Growth Partner",
+            priceLabel = "₹999 / month",
+            subtitle = "Priority directory placement & direct client leads.",
+            badge = "MOST POPULAR",
+            highlights = listOf(
+                "Priority City & Practice Listing",
+                "Instant Dashboard & Lead Alerts",
+                "15+ Qualified Monthly Case Leads"
+            )
+        ),
+        PartnerPlan(
+            id = "premier",
+            name = "Premier Chamber",
+            priceLabel = "₹2,499 / month",
+            subtitle = "Dedicated lead flow for law firms & senior chambers.",
+            badge = "CHAMBERS",
+            highlights = listOf(
+                "Top Featured Banner in Directory",
+                "Unlimited Case Enquiries & Team Seats",
+                "Dedicated Account & Filing Support"
+            )
+        )
+    )
+
+    val barCouncilStates: List<String> = listOf(
+        "All",
+        "Delhi",
+        "Uttar Pradesh",
+        "Punjab & Haryana",
+        "Maharashtra & Goa",
+        "Madhya Pradesh",
+        "Andhra Pradesh",
+        "Bihar",
+        "Karnataka",
+        "Tamil Nadu",
+        "Odisha",
+        "Rajasthan",
+        "Jharkhand",
+        "West Bengal",
+        "Gujarat",
+        "Chhattisgarh",
+        "Telangana",
+        "Jammu & Kashmir",
+        "Kerala",
+        "Himachal Pradesh",
+        "Uttarakhand"
+    )
+
+    fun defaultReviews(): List<ClientReview> = listOf(
+        ClientReview(
+            id = "rev_1",
+            reviewerName = "Siddharth & Kavya",
+            city = "Ghaziabad",
+            stars = 5,
+            reviewText = "Got our Court Marriage registration done smoothly in 2 days with zero hassle. Advocate guided us at every step.",
+            createdAtMillis = System.currentTimeMillis() - 86_400_000L
+        ),
+        ClientReview(
+            id = "rev_2",
+            reviewerName = "Manish Agarwal",
+            city = "Noida",
+            stars = 5,
+            reviewText = "Booked GST registration and 11-month Rent Agreement through VakeelDesk. Expert was assigned within 10 minutes!",
+            createdAtMillis = System.currentTimeMillis() - 172_800_000L
+        )
+    )
+
+    fun defaultSampleLeads(): List<ServiceApplication> {
+        val now = System.currentTimeMillis()
+        return listOf(
+            ServiceApplication(
+                id = "lead_1042",
+                serviceId = "court_marriage",
+                serviceTitle = "Court Marriage Registration",
+                category = ServiceCategory.COURT_PERSONAL.key,
+                planName = "Hindu Marriage Act (1–2 Days)",
+                amountInr = 7999L,
+                businessName = "Rohan & Neha",
+                applicantName = "Rohan Sharma",
+                phone = "+91 98110 44210",
+                state = "Uttar Pradesh",
+                notes = "City: Ghaziabad • Sub-Registrar registration & witness check",
+                status = ApplicationStage.SUBMITTED.key,
+                referenceCode = "VD-1042",
+                createdAtMillis = now - 3_600_000L,
+                updatedAtMillis = now - 3_600_000L
+            ),
+            ServiceApplication(
+                id = "lead_1043",
+                serviceId = "rent_agreement",
+                serviceTitle = "Online Rent Agreement (E-Stamp)",
+                category = ServiceCategory.LEGAL_DOCS.key,
+                planName = "Digital E-Stamp",
+                amountInr = 599L,
+                businessName = "Amitabh Singh ↔ Verma Properties",
+                applicantName = "Amitabh Singh",
+                phone = "+91 98180 77312",
+                state = "Uttar Pradesh",
+                notes = "City: Indirapuram • 11 Months • ₹15,000/mo + ₹100 e-Stamp",
+                status = ApplicationStage.SUBMITTED.key,
+                referenceCode = "VD-1043",
+                createdAtMillis = now - 7_200_000L,
+                updatedAtMillis = now - 7_200_000L
+            ),
+            ServiceApplication(
+                id = "lead_1044",
+                serviceId = "vehicle_challan",
+                serviceTitle = "Vehicle & Court Challan Settlement",
+                category = ServiceCategory.COURT_PERSONAL.key,
+                planName = "Lok Adalat Settlement",
+                amountInr = 799L,
+                businessName = "UP14DQ8821",
+                applicantName = "Vikas Yadav",
+                phone = "+91 98991 12045",
+                state = "Delhi NCR",
+                notes = "Virtual Court / Lok Adalat traffic challan disposal",
+                status = ApplicationStage.SUBMITTED.key,
+                referenceCode = "VD-1044",
+                createdAtMillis = now - 10_800_000L,
+                updatedAtMillis = now - 10_800_000L
+            )
+        )
+    }
 }

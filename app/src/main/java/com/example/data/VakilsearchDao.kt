@@ -22,6 +22,9 @@ interface VakilsearchDao {
     @Query("SELECT COUNT(*) FROM user_accounts WHERE role = 'ADMIN'")
     suspend fun getAdminAccountCount(): Int
 
+    @Query("SELECT * FROM user_accounts WHERE authProvider = 'GOOGLE' ORDER BY createdAtMillis DESC")
+    fun observeGoogleAccounts(): Flow<List<UserAccount>>
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertAccount(account: UserAccount)
 
@@ -109,14 +112,39 @@ interface VakilsearchDao {
     @Query("SELECT * FROM service_applications ORDER BY createdAtMillis DESC")
     fun observeApplications(): Flow<List<ServiceApplication>>
 
+    @Query("SELECT COUNT(*) FROM service_applications")
+    suspend fun getApplicationsCount(): Int
+
+    @Query("SELECT * FROM service_applications WHERE UPPER(referenceCode) = UPPER(:refCode) LIMIT 1")
+    suspend fun getApplicationByReference(refCode: String): ServiceApplication?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertApplication(application: ServiceApplication)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertApplicationsIgnore(applications: List<ServiceApplication>)
 
     @Query("UPDATE service_applications SET status = :status, updatedAtMillis = :updatedAt WHERE id = :id")
     suspend fun updateApplicationStatus(id: String, status: String, updatedAt: Long)
 
+    @Query("UPDATE service_applications SET status = :status, assignedAdvocateName = :advocateName, updatedAtMillis = :updatedAt WHERE id = :id")
+    suspend fun acceptApplicationLead(id: String, advocateName: String, status: String, updatedAt: Long)
+
     @Query("DELETE FROM service_applications WHERE id = :id")
     suspend fun deleteApplicationById(id: String)
+
+    // --- CLIENT REVIEWS ---
+    @Query("SELECT * FROM client_reviews ORDER BY createdAtMillis DESC")
+    fun observeReviews(): Flow<List<ClientReview>>
+
+    @Query("SELECT COUNT(*) FROM client_reviews")
+    suspend fun getReviewsCount(): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertReview(review: ClientReview)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertReviewsIgnore(reviews: List<ClientReview>)
 
     // --- EXPERT CONSULTATIONS ---
     @Query("SELECT * FROM expert_consultations ORDER BY createdAtMillis DESC")

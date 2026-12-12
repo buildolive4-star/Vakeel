@@ -18,6 +18,7 @@ data class UserAccount(
     val role: String, // CLIENT, PROFESSIONAL, ADMIN
     val passwordSalt: String,
     val passwordHash: String,
+    val authProvider: String = "LOCAL", // LOCAL, GOOGLE
     val createdAtMillis: Long = System.currentTimeMillis()
 )
 
@@ -29,6 +30,7 @@ data class ActiveSession(
     val displayName: String = "Guest",
     val email: String = "",
     val phone: String = "",
+    val authProvider: String = "LOCAL", // LOCAL, GOOGLE
     val updatedAtMillis: Long = System.currentTimeMillis()
 )
 
@@ -110,8 +112,19 @@ data class ServiceApplication(
     val notes: String? = null,
     val status: String = "SUBMITTED",
     val referenceCode: String,
+    val assignedAdvocateName: String? = null,
     val createdAtMillis: Long = System.currentTimeMillis(),
     val updatedAtMillis: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "client_reviews")
+data class ClientReview(
+    @PrimaryKey val id: String,
+    val reviewerName: String,
+    val city: String,
+    val stars: Int,
+    val reviewText: String,
+    val createdAtMillis: Long = System.currentTimeMillis()
 )
 
 @Entity(tableName = "expert_consultations")
@@ -262,6 +275,48 @@ data class ExpertSpecialist(
     val nextAvailable: String,
     val city: String,
     val verificationStatus: VerificationStatus = VerificationStatus.APPROVED
+)
+
+data class CaCsServiceItem(
+    val sr: Int,
+    val name: String,
+    val govtFeeInr: Long,
+    val serviceFeeInr: Long,
+    val category: String,
+    val docsHint: String
+) {
+    val totalFeeInr: Long get() = govtFeeInr + serviceFeeInr
+}
+
+data class DirectoryAdvocate(
+    val name: String,
+    val enrollmentNo: String,
+    val barRef: String,
+    val barCouncil: String,
+    val practiceArea: String,
+    val courts: String
+)
+
+data class PracticeAreaSolution(
+    val id: String,
+    val title: String,
+    val matchCategory: String,
+    val description: String,
+    val accentHex: Long
+)
+
+data class FaqItem(
+    val question: String,
+    val answer: String
+)
+
+data class PartnerPlan(
+    val id: String,
+    val name: String,
+    val priceLabel: String,
+    val subtitle: String,
+    val highlights: List<String>,
+    val badge: String? = null
 )
 
 data class CompliancePreset(

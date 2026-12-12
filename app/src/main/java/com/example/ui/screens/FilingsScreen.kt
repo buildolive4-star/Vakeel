@@ -747,8 +747,9 @@ private fun ProfileTab(
                                 tint = VakilGold,
                                 modifier = Modifier.size(14.dp)
                             )
+                            val providerLabel = if (session?.authProvider == "GOOGLE") "Google Verified" else "Local Account"
                             Text(
-                                text = "Role: ${session?.role ?: "GUEST"} • VakeelDesk Account",
+                                text = "Role: ${session?.role ?: "GUEST"} • $providerLabel",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color.White.copy(alpha = 0.82f)
                             )

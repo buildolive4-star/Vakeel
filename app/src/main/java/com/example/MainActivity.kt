@@ -59,11 +59,15 @@ import com.example.data.UiState
 import com.example.data.VakilsearchDatabase
 import com.example.data.VakilsearchRepository
 import com.example.data.VerificationStatus
+import com.example.ui.components.AdvocatePartnerLeadsSheet
 import com.example.ui.components.CourtMarriageSheet
+import com.example.ui.components.MatchEnquirySheet
 import com.example.ui.components.NameAndTrademarkCheckerSheet
 import com.example.ui.components.RentAgreementSheet
 import com.example.ui.components.StartupAndGstCalculatorSheet
+import com.example.ui.components.TrackRequestSheet
 import com.example.ui.components.VehicleChallanSheet
+import com.example.ui.components.WriteReviewDialog
 import com.example.ui.screens.AdminPanelScreen
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.ConsultScreen
@@ -108,7 +112,7 @@ private fun VakeelDeskAppRoot() {
                     "APPLICATION_KEY missing from CreationExtras"
                 }
                 val db = VakilsearchDatabase.getInstance(app)
-                VakilsearchViewModel(VakilsearchRepository(db.vakilsearchDao()))
+                VakilsearchViewModel(VakilsearchRepository(db.vakilsearchDao()), app)
             }
         }
     )
@@ -117,12 +121,16 @@ private fun VakeelDeskAppRoot() {
 
     val sessionState by viewModel.activeSessionState.collectAsStateWithLifecycle()
     val hasAdminAccount by viewModel.hasAdminAccount.collectAsStateWithLifecycle()
+    val savedGoogleAccounts by viewModel.savedGoogleAccounts.collectAsStateWithLifecycle()
     val pricingConfig by viewModel.pricingConfig.collectAsStateWithLifecycle()
     val activeServices by viewModel.activeServices.collectAsStateWithLifecycle()
     val allManagedServices by viewModel.allManagedServices.collectAsStateWithLifecycle()
     val approvedExperts by viewModel.approvedExperts.collectAsStateWithLifecycle()
     val allProfessionals by viewModel.allProfessionals.collectAsStateWithLifecycle()
     val currentProProfile by viewModel.currentProfessionalProfile.collectAsStateWithLifecycle()
+    val caCsCatalog by viewModel.caCsCatalog.collectAsStateWithLifecycle()
+    val directoryAdvocates by viewModel.directoryAdvocates.collectAsStateWithLifecycle()
+    val reviews by viewModel.reviews.collectAsStateWithLifecycle()
 
     val profileState by viewModel.userProfileState.collectAsStateWithLifecycle()
     val applicationsState by viewModel.applicationsState.collectAsStateWithLifecycle()
@@ -154,8 +162,12 @@ private fun VakeelDeskAppRoot() {
             if (activeSession == null) {
                 AuthScreen(
                     hasAdminAccount = hasAdminAccount,
+                    savedGoogleAccounts = savedGoogleAccounts,
                     isBusy = isBusy,
                     onLogin = { email, pwd, onErr -> viewModel.login(email, pwd, onErr) },
+                    onGoogleSignIn = { name, email, role, phone, expRole, lic, city, onErr ->
+                        viewModel.signInWithGoogle(name, email, role, phone, expRole, lic, city, onErr)
+                    },
                     onRegisterClient = { name, email, phone, pwd, onErr ->
                         viewModel.registerClient(name, email, phone, pwd, onErr)
                     },
@@ -183,10 +195,16 @@ private fun VakeelDeskAppRoot() {
             val consultations = (consultationsState as? UiState.Success)?.data.orEmpty()
             val compliances = (compliancesState as? UiState.Success)?.data.orEmpty()
 
+            val defaultUserName = activeSession.displayName.takeIf { it != "Guest User" }
+                ?: userProfile?.fullName.orEmpty()
+            val defaultUserPhone = activeSession.phone.ifBlank { userProfile?.phone.orEmpty() }
+
             var currentTab by remember(isAdmin) {
                 mutableStateOf(if (isAdmin) MainTab.ADMIN else MainTab.HOME)
             }
             var selectedCategory by remember { mutableStateOf<ServiceCategory?>(null) }
+            var showCaCsCatalogMode by remember { mutableStateOf(false) }
+            var showDirectoryMode by remember { mutableStateOf(false) }
             var activeServiceForSheet by remember { mutableStateOf<LegalServiceItem?>(null) }
             var prefillBrandName by remember { mutableStateOf("") }
             var showCourtMarriageSheet by remember { mutableStateOf(false) }
@@ -194,6 +212,11 @@ private fun VakeelDeskAppRoot() {
             var showVehicleChallanSheet by remember { mutableStateOf(false) }
             var showNameChecker by remember { mutableStateOf(false) }
             var showCalculator by remember { mutableStateOf(false) }
+            var showTrackSheet by remember { mutableStateOf(false) }
+            var trackDefaultRef by remember { mutableStateOf("VD-1042") }
+            var matchCategoryToOpen by remember { mutableStateOf<String?>(null) }
+            var showWriteReviewDialog by remember { mutableStateOf(false) }
+            var showPartnerLeadsSheet by remember { mutableStateOf(false) }
 
             BackHandler(enabled = currentTab != MainTab.HOME) {
                 currentTab = MainTab.HOME
@@ -273,13 +296,28 @@ private fun VakeelDeskAppRoot() {
                                         professionalProfile = currentProProfile,
                                         pricingConfig = pricingConfig,
                                         services = activeServices,
+                                        caCsCatalogCount = caCsCatalog.size,
+                                        directoryAdvocatesCount = directoryAdvocates.size,
                                         applications = applications,
                                         consultations = consultations,
                                         compliances = compliances,
+                                        reviews = reviews,
                                         onOpenCourtMarriage = { showCourtMarriageSheet = true },
                                         onOpenRentAgreement = { showRentAgreementSheet = true },
                                         onOpenVehicleChallan = { showVehicleChallanSheet = true },
+                                        onOpenCaCsCatalog = {
+                                            showCaCsCatalogMode = true
+                                            currentTab = MainTab.SERVICES
+                                        },
+                                        onOpenTrackRequest = {
+                                            trackDefaultRef = applications.firstOrNull()?.referenceCode ?: "VD-1042"
+                                            showTrackSheet = true
+                                        },
+                                        onOpenMatchEnquiry = { cat -> matchCategoryToOpen = cat },
+                                        onOpenPartnerLeads = { showPartnerLeadsSheet = true },
+                                        onOpenWriteReview = { showWriteReviewDialog = true },
                                         onExploreCategory = { category ->
+                                            showCaCsCatalogMode = false
                                             selectedCategory = category
                                             currentTab = MainTab.SERVICES
                                         },
@@ -295,10 +333,18 @@ private fun VakeelDeskAppRoot() {
                                             }
                                         },
                                         onGoToServices = {
+                                            showCaCsCatalogMode = false
                                             selectedCategory = null
                                             currentTab = MainTab.SERVICES
                                         },
-                                        onGoToConsult = { currentTab = MainTab.CONSULT },
+                                        onGoToConsult = {
+                                            showDirectoryMode = false
+                                            currentTab = MainTab.CONSULT
+                                        },
+                                        onGoToDirectory = {
+                                            showDirectoryMode = true
+                                            currentTab = MainTab.CONSULT
+                                        },
                                         onGoToFilings = { currentTab = MainTab.FILINGS },
                                         onOpenAuthSwitch = { viewModel.logout() },
                                         onOpenNameChecker = { showNameChecker = true },
@@ -307,7 +353,13 @@ private fun VakeelDeskAppRoot() {
 
                                     MainTab.SERVICES -> ServicesScreen(
                                         services = activeServices,
+                                        caCsCatalog = caCsCatalog,
                                         selectedCategory = selectedCategory,
+                                        showCaCsMode = showCaCsCatalogMode,
+                                        defaultUserName = defaultUserName,
+                                        defaultPhone = defaultUserPhone,
+                                        isBusy = isBusy,
+                                        onToggleCaCsMode = { showCaCsCatalogMode = it },
                                         onSelectCategory = { selectedCategory = it },
                                         onSelectService = { service ->
                                             when (service.id) {
@@ -319,14 +371,32 @@ private fun VakeelDeskAppRoot() {
                                                     activeServiceForSheet = service
                                                 }
                                             }
+                                        },
+                                        onBookCaCsService = { item, clientName, phone, city, onDone ->
+                                            viewModel.submitCaCsBooking(
+                                                service = item,
+                                                clientName = clientName,
+                                                phone = phone,
+                                                city = city,
+                                                onSuccess = { srn ->
+                                                    onDone()
+                                                    trackDefaultRef = srn
+                                                    currentTab = MainTab.FILINGS
+                                                }
+                                            )
                                         }
                                     )
 
                                     MainTab.CONSULT -> ConsultScreen(
                                         experts = approvedExperts,
+                                        directoryAdvocates = directoryAdvocates,
+                                        showDirectoryMode = showDirectoryMode,
                                         pricingConfig = pricingConfig,
                                         consultations = consultations,
+                                        defaultUserName = defaultUserName,
+                                        defaultPhone = defaultUserPhone,
                                         isBusy = isBusy,
+                                        onToggleDirectoryMode = { showDirectoryMode = it },
                                         onBookConsultation = { expert, mode, date, slot, lang, topic, onDone ->
                                             viewModel.bookExpertConsultation(
                                                 expert = expert,
@@ -334,6 +404,16 @@ private fun VakeelDeskAppRoot() {
                                                 scheduledDate = date,
                                                 scheduledSlot = slot,
                                                 language = lang,
+                                                topicSummary = topic,
+                                                onSuccess = onDone
+                                            )
+                                        },
+                                        onBookDirectoryAdvocate = { adv, mode, name, phone, topic, onDone ->
+                                            viewModel.bookDirectoryAdvocate(
+                                                advocate = adv,
+                                                mode = mode,
+                                                clientName = name,
+                                                phone = phone,
                                                 topicSummary = topic,
                                                 onSuccess = onDone
                                             )
@@ -410,12 +490,11 @@ private fun VakeelDeskAppRoot() {
                 }
             }
 
-            // Top 3 Flagship Feature Sheets
             if (showCourtMarriageSheet) {
                 val cmPrice = activeServices.firstOrNull { it.id == "court_marriage" }?.startingPriceInr ?: 7999L
                 CourtMarriageSheet(
                     startingPriceInr = cmPrice,
-                    defaultPhone = activeSession.phone.ifBlank { userProfile?.phone.orEmpty() },
+                    defaultPhone = defaultUserPhone,
                     isBusy = isBusy,
                     onDismiss = { showCourtMarriageSheet = false },
                     onSubmit = { groom, bride, type, date, city, st, phone, notes, fee ->
@@ -443,7 +522,7 @@ private fun VakeelDeskAppRoot() {
                 RentAgreementSheet(
                     serviceFeeInr = raPrice,
                     adminApiUrl = pricingConfig.rentAgreementApiBaseUrl,
-                    defaultPhone = activeSession.phone.ifBlank { userProfile?.phone.orEmpty() },
+                    defaultPhone = defaultUserPhone,
                     isBusy = isBusy,
                     onDismiss = { showRentAgreementSheet = false },
                     onSubmit = { landlord, tenant, addr, city, st, rent, dep, tenure, stamp, phone, fee ->
@@ -472,8 +551,8 @@ private fun VakeelDeskAppRoot() {
                 val chPrice = activeServices.firstOrNull { it.id == "vehicle_challan" }?.startingPriceInr ?: 299L
                 VehicleChallanSheet(
                     startingPriceInr = chPrice,
-                    defaultName = activeSession.displayName.takeIf { it != "Guest User" } ?: userProfile?.fullName.orEmpty(),
-                    defaultPhone = activeSession.phone.ifBlank { userProfile?.phone.orEmpty() },
+                    defaultName = defaultUserName,
+                    defaultPhone = defaultUserPhone,
                     isBusy = isBusy,
                     onDismiss = { showVehicleChallanSheet = false },
                     onSubmit = { veh, chNo, type, fine, name, st, phone, notes, fee ->
@@ -501,7 +580,7 @@ private fun VakeelDeskAppRoot() {
                     service = service,
                     defaultBusinessName = prefillBrandName,
                     userProfile = userProfile,
-                    userDisplayName = activeSession.displayName.takeIf { it != "Guest User" } ?: userProfile?.fullName.orEmpty(),
+                    userDisplayName = defaultUserName,
                     isBusy = isBusy,
                     onDismiss = { activeServiceForSheet = null },
                     onSubmit = { plan, bizName, applicant, phone, state, notes ->
@@ -513,8 +592,9 @@ private fun VakeelDeskAppRoot() {
                             phone = phone,
                             state = state,
                             notes = notes,
-                            onSuccess = {
+                            onSuccess = { srn ->
                                 activeServiceForSheet = null
+                                trackDefaultRef = srn
                                 currentTab = MainTab.FILINGS
                             }
                         )
@@ -538,9 +618,77 @@ private fun VakeelDeskAppRoot() {
                     onDismiss = { showCalculator = false },
                     onStartRegistration = {
                         showCalculator = false
+                        showCaCsCatalogMode = false
                         selectedCategory = null
                         currentTab = MainTab.SERVICES
                     }
+                )
+            }
+
+            if (showTrackSheet) {
+                TrackRequestSheet(
+                    defaultRef = trackDefaultRef,
+                    onLookup = { ref, callback ->
+                        viewModel.trackRequestByReference(ref, callback)
+                    },
+                    onDismiss = { showTrackSheet = false }
+                )
+            }
+
+            matchCategoryToOpen?.let { cat ->
+                MatchEnquirySheet(
+                    initialCategory = cat,
+                    defaultName = defaultUserName,
+                    defaultPhone = defaultUserPhone,
+                    isBusy = isBusy,
+                    onDismiss = { matchCategoryToOpen = null },
+                    onSubmit = { fullName, phone, city, category, mode, urgency, desc ->
+                        viewModel.submitMatchEnquiry(
+                            fullName = fullName,
+                            phone = phone,
+                            city = city,
+                            category = category,
+                            mode = mode,
+                            urgency = urgency,
+                            description = desc,
+                            onSuccess = { srn ->
+                                matchCategoryToOpen = null
+                                trackDefaultRef = srn
+                                showTrackSheet = true
+                            }
+                        )
+                    }
+                )
+            }
+
+            if (showWriteReviewDialog) {
+                WriteReviewDialog(
+                    defaultName = defaultUserName,
+                    isBusy = isBusy,
+                    onDismiss = { showWriteReviewDialog = false },
+                    onSubmit = { name, city, stars, text ->
+                        viewModel.submitReview(
+                            reviewerName = name,
+                            city = city,
+                            stars = stars,
+                            reviewText = text,
+                            onSuccess = { showWriteReviewDialog = false }
+                        )
+                    }
+                )
+            }
+
+            if (showPartnerLeadsSheet) {
+                AdvocatePartnerLeadsSheet(
+                    professionalName = currentProProfile?.name ?: activeSession.displayName,
+                    applications = applications,
+                    onAcceptLead = { appId ->
+                        viewModel.acceptClientLead(
+                            applicationId = appId,
+                            advocateName = currentProProfile?.name ?: activeSession.displayName
+                        )
+                    },
+                    onDismiss = { showPartnerLeadsSheet = false }
                 )
             }
         }

@@ -1,13 +1,19 @@
 package com.example.viewmodel
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.AccountRole
 import com.example.data.ActiveSession
 import com.example.data.AppPricingConfig
+import com.example.data.CaCsServiceItem
+import com.example.data.ClientReview
 import com.example.data.ComplianceTask
+import com.example.data.DirectoryAdvocate
 import com.example.data.ExpertConsultation
 import com.example.data.ExpertRole
 import com.example.data.ExpertSpecialist
+import com.example.data.GoogleSignInHelper
 import com.example.data.LegalServiceItem
 import com.example.data.ManagedServiceEntity
 import com.example.data.ProfessionalProfileEntity
@@ -15,7 +21,9 @@ import com.example.data.ServiceApplication
 import com.example.data.ServiceCategory
 import com.example.data.ServicePlan
 import com.example.data.UiState
+import com.example.data.UserAccount
 import com.example.data.UserProfile
+import com.example.data.VakilsearchAssetLoader
 import com.example.data.VakilsearchRepository
 import com.example.data.VerificationStatus
 import kotlinx.coroutines.CancellationException
@@ -36,7 +44,8 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class VakilsearchViewModel(
-    private val repository: VakilsearchRepository
+    private val repository: VakilsearchRepository,
+    private val appContext: Context
 ) : ViewModel() {
 
     private val _busy = MutableStateFlow(false)
@@ -45,9 +54,21 @@ class VakilsearchViewModel(
     private val _feedback = MutableSharedFlow<String>(extraBufferCapacity = 6)
     val feedback: SharedFlow<String> = _feedback.asSharedFlow()
 
+    private val _caCsCatalog = MutableStateFlow<List<CaCsServiceItem>>(emptyList())
+    val caCsCatalog: StateFlow<List<CaCsServiceItem>> = _caCsCatalog.asStateFlow()
+
+    private val _directoryAdvocates = MutableStateFlow<List<DirectoryAdvocate>>(emptyList())
+    val directoryAdvocates: StateFlow<List<DirectoryAdvocate>> = _directoryAdvocates.asStateFlow()
+
     init {
         viewModelScope.launch {
             repository.ensureSeeded()
+        }
+        viewModelScope.launch {
+            _caCsCatalog.value = VakilsearchAssetLoader.loadCaCsCatalog(appContext)
+        }
+        viewModelScope.launch {
+            _directoryAdvocates.value = VakilsearchAssetLoader.loadDirectoryAdvocates(appContext)
         }
     }
 
@@ -70,6 +91,14 @@ class VakilsearchViewModel(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
                 initialValue = false
+            )
+
+    val savedGoogleAccounts: StateFlow<List<UserAccount>> =
+        repository.observeGoogleAccounts()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                initialValue = emptyList()
             )
 
     val pricingConfig: StateFlow<AppPricingConfig> =
@@ -180,6 +209,14 @@ class VakilsearchViewModel(
                 initialValue = UiState.Loading
             )
 
+    val reviews: StateFlow<List<ClientReview>> =
+        repository.observeReviews()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                initialValue = emptyList()
+            )
+
     // --- AUTH ACTIONS ---
     fun login(email: String, password: String, onError: (String) -> Unit = {}) {
         viewModelScope.launch {
@@ -276,6 +313,42 @@ class VakilsearchViewModel(
         }
     }
 
+    fun signInWithGoogle(
+        fullName: String,
+        email: String,
+        preferredRole: AccountRole = AccountRole.CLIENT,
+        phone: String = "",
+        expertRole: ExpertRole = ExpertRole.LAWYER,
+        licenseNumber: String = "",
+        city: String = "Delhi NCR",
+        onError: (String) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            _busy.value = true
+            val result = repository.signInWithGoogleAccount(
+                fullName = fullName,
+                email = email,
+                preferredRole = preferredRole,
+                phone = phone,
+                expertRole = expertRole,
+                licenseNumber = licenseNumber,
+                city = city
+            )
+            _busy.value = false
+            result.fold(
+                onSuccess = { session ->
+                    val roleNote = if (session.role == AccountRole.PROFESSIONAL.key) {
+                        "Signed in with Google as ${session.displayName} (Partner)"
+                    } else {
+                        "Signed in with Google as ${session.displayName}"
+                    }
+                    _feedback.tryEmit(roleNote)
+                },
+                onFailure = { err -> onError(err.message ?: "Google sign-in failed") }
+            )
+        }
+    }
+
     fun continueAsGuest() {
         viewModelScope.launch {
             repository.continueAsGuest()
@@ -284,6 +357,7 @@ class VakilsearchViewModel(
 
     fun logout() {
         viewModelScope.launch {
+            GoogleSignInHelper.clearCredentialStateSafely(appContext)
             repository.logout()
             _feedback.tryEmit("Signed out of VakeelDesk")
         }
@@ -677,6 +751,111 @@ class VakilsearchViewModel(
             result.fold(
                 onSuccess = { _feedback.tryEmit("Profile saved") },
                 onFailure = { err -> _feedback.tryEmit(err.message ?: "Could not save profile") }
+            )
+        }
+    }
+
+    fun trackRequestByReference(referenceCode: String, onResult: (ServiceApplication?) -> Unit) {
+        viewModelScope.launch {
+            val found = repository.findApplicationByReference(referenceCode)
+            onResult(found)
+        }
+    }
+
+    fun acceptClientLead(applicationId: String, advocateName: String) {
+        viewModelScope.launch {
+            val result = repository.acceptApplicationLead(applicationId, advocateName)
+            result.fold(
+                onSuccess = { _feedback.tryEmit("Case accepted! Client status moved to Docs Verification.") },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Could not accept case") }
+            )
+        }
+    }
+
+    fun submitCaCsBooking(
+        service: CaCsServiceItem,
+        clientName: String,
+        phone: String,
+        city: String,
+        onSuccess: (String) -> Unit
+    ) {
+        viewModelScope.launch {
+            _busy.value = true
+            val result = repository.submitCaCsBooking(service, clientName, phone, city)
+            _busy.value = false
+            result.fold(
+                onSuccess = { srn ->
+                    _feedback.tryEmit("${service.name} booked! Tracking ID: $srn")
+                    onSuccess(srn)
+                },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Booking failed") }
+            )
+        }
+    }
+
+    fun submitMatchEnquiry(
+        fullName: String,
+        phone: String,
+        city: String,
+        category: String,
+        mode: String,
+        urgency: String,
+        description: String,
+        onSuccess: (String) -> Unit
+    ) {
+        viewModelScope.launch {
+            _busy.value = true
+            val result = repository.submitMatchEnquiry(fullName, phone, city, category, mode, urgency, description)
+            _busy.value = false
+            result.fold(
+                onSuccess = { srn ->
+                    _feedback.tryEmit("Expert match initiated! Tracking ID: $srn (10-min assignment)")
+                    onSuccess(srn)
+                },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Enquiry failed") }
+            )
+        }
+    }
+
+    fun bookDirectoryAdvocate(
+        advocate: DirectoryAdvocate,
+        mode: String,
+        clientName: String,
+        phone: String,
+        topicSummary: String,
+        onSuccess: () -> Unit
+    ) {
+        viewModelScope.launch {
+            _busy.value = true
+            val result = repository.bookDirectoryAdvocateConsultation(advocate, mode, clientName, phone, topicSummary)
+            _busy.value = false
+            result.fold(
+                onSuccess = { msg ->
+                    _feedback.tryEmit("$msg! Callback within 15 mins.")
+                    onSuccess()
+                },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Booking failed") }
+            )
+        }
+    }
+
+    fun submitReview(
+        reviewerName: String,
+        city: String,
+        stars: Int,
+        reviewText: String,
+        onSuccess: () -> Unit
+    ) {
+        viewModelScope.launch {
+            _busy.value = true
+            val result = repository.submitReview(reviewerName, city, stars, reviewText)
+            _busy.value = false
+            result.fold(
+                onSuccess = {
+                    _feedback.tryEmit("Thank you! Your review has been published on VakeelDesk.")
+                    onSuccess()
+                },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Review submission failed") }
             )
         }
     }
