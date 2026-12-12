@@ -98,7 +98,9 @@ import com.example.ui.screens.ServiceApplicationSheet
 import com.example.ui.screens.ServicesScreen
 import com.example.ui.theme.LuxuryGold
 import com.example.ui.theme.LuxuryGoldDeep
+import com.example.ui.theme.LuxuryGoldLight
 import com.example.ui.theme.LuxuryNavyPrimary
+import com.example.ui.theme.VakilOnGold
 import com.example.ui.theme.VakilsearchTheme
 import com.example.viewmodel.VakilsearchViewModel
 
@@ -742,12 +744,8 @@ private fun VakeelFloatingBottomBar(
             ) {
                 tabs.forEach { tab ->
                     val selected = currentTab == tab
-                    val pillColor by animateColorAsState(
-                        targetValue = if (selected) LuxuryGold.copy(alpha = 0.22f) else Color.Transparent,
-                        label = "nav_pill_bg"
-                    )
                     val contentColor by animateColorAsState(
-                        targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        targetValue = if (selected) VakilOnGold else MaterialTheme.colorScheme.onSurfaceVariant,
                         label = "nav_pill_fg"
                     )
                     val iconScale by animateFloatAsState(
@@ -761,11 +759,25 @@ private fun VakeelFloatingBottomBar(
 
                     Surface(
                         shape = RoundedCornerShape(22.dp),
-                        color = pillColor,
-                        border = if (selected) BorderStroke(1.dp, LuxuryGoldDeep.copy(alpha = 0.45f)) else null,
+                        color = Color.Transparent,
+                        border = if (selected) BorderStroke(1.1.dp, LuxuryGoldDeep.copy(alpha = 0.55f)) else null,
+                        shadowElevation = if (selected) 3.dp else 0.dp,
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(22.dp))
+                            .then(
+                                if (selected) {
+                                    Modifier.background(
+                                        androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                            colors = listOf(
+                                                LuxuryGoldLight.copy(alpha = 0.45f),
+                                                LuxuryGold.copy(alpha = 0.55f),
+                                                LuxuryGoldLight.copy(alpha = 0.45f)
+                                            )
+                                        )
+                                    )
+                                } else Modifier
+                            )
                             .clickable { onSelectTab(tab) }
                             .testTag("nav_${tab.route}")
                     ) {

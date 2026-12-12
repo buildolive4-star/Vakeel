@@ -68,7 +68,6 @@ import com.example.ui.components.HomeNotificationsSheet
 import com.example.ui.components.LegalFaqAccordionSection
 import com.example.ui.components.LuxuryHomeHeader
 import com.example.ui.components.PartnerMembershipSection
-import com.example.ui.components.QuickAccessGlassGrid
 import com.example.ui.components.QuickLegalActionsSection
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.Service3DBadgeIcon
@@ -163,19 +162,22 @@ fun HomeScreen(
         contentPadding = PaddingValues(bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        // 1 & 2. Luxury Dark Navy Header + Scrolling Availability Strip
+        // 1 & 2. Bright Sky-Courthouse Hero Header (1st Crest Logo + 2nd Advocate Sticker) + Availability Pills
         item {
             LuxuryHomeHeader(
                 session = session,
                 roleLabel = roleLabel,
                 activeNotificationCount = activeApps + upcomingCalls + pendingTasks,
+                phase = motionPhase,
                 pulse = glowPulse,
+                reducedMotion = reducedMotion,
                 onOpenNotifications = { showNotificationsSheet = true },
                 onOpenSearchShortcut = {
                     searchExpandSignal++
-                    coroutineScope.launch { listState.animateScrollToItem(3) }
+                    coroutineScope.launch { listState.animateScrollToItem(2) }
                 },
                 onOpenAuthSwitch = onOpenAuthSwitch,
+                onGoToConsult = onGoToConsult,
                 onOpenMatchEnquiry = { onOpenMatchEnquiry("General Legal Consultation") },
                 onOpenTrackRequest = onOpenTrackRequest
             )
@@ -244,26 +246,20 @@ fun HomeScreen(
             }
         }
 
-        // 3. Hero Section - 3D Quick Legal Actions
+        // 3 & 4. Hero Section - Unified Quick Legal Actions + CA/CS & Advocate Access Card
         item {
             QuickLegalActionsSection(
                 courtMarriagePrice = courtMarriagePrice,
                 rentAgreementPrice = rentAgreementPrice,
                 challanPrice = challanPrice,
+                caCsCatalogCount = caCsCatalogCount,
+                directoryAdvocatesCount = directoryAdvocatesCount,
                 phase = motionPhase,
+                pulse = glowPulse,
                 reducedMotion = reducedMotion,
                 onOpenCourtMarriage = onOpenCourtMarriage,
                 onOpenRentAgreement = onOpenRentAgreement,
-                onOpenVehicleChallan = onOpenVehicleChallan
-            )
-        }
-
-        // 4. Quick Access Glassmorphism Grid (CA/CS 239+ & Advocate Directory 11,512+)
-        item {
-            QuickAccessGlassGrid(
-                caCsCatalogCount = caCsCatalogCount,
-                directoryAdvocatesCount = directoryAdvocatesCount,
-                pulse = glowPulse,
+                onOpenVehicleChallan = onOpenVehicleChallan,
                 onOpenCaCsCatalog = onOpenCaCsCatalog,
                 onGoToDirectory = onGoToDirectory
             )

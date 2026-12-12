@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/ic_vakeeldesk_icon_fg_1797079365582"
+        android:drawable="@drawable/ic_vakeeldesk_crest_fg"
         android:gravity="center" />
 </layer-list>
