@@ -1,9 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,35 +10,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
-import androidx.compose.material.icons.rounded.AccountBalance
-import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.Business
-import androidx.compose.material.icons.rounded.Calculate
-import androidx.compose.material.icons.rounded.Call
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.DirectionsCar
-import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Gavel
-import androidx.compose.material.icons.rounded.HomeWork
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.TrackChanges
-import androidx.compose.material.icons.rounded.VerifiedUser
-import androidx.compose.material.icons.rounded.Videocam
-import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -51,20 +33,22 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.R
 import com.example.data.AccountRole
 import com.example.data.ActiveSession
 import com.example.data.AppPricingConfig
@@ -76,24 +60,40 @@ import com.example.data.ProfessionalProfileEntity
 import com.example.data.ServiceApplication
 import com.example.data.ServiceCategory
 import com.example.data.VerificationStatus
+import com.example.ui.components.AnimatedCounterText
 import com.example.ui.components.ClientReviewsSection
-import com.example.ui.components.GoogleGLogo
+import com.example.ui.components.ConsultationHeroBanner
+import com.example.ui.components.Home3DIconKind
+import com.example.ui.components.HomeNotificationsSheet
 import com.example.ui.components.LegalFaqAccordionSection
+import com.example.ui.components.LuxuryHomeHeader
 import com.example.ui.components.PartnerMembershipSection
+import com.example.ui.components.QuickAccessGlassGrid
+import com.example.ui.components.QuickLegalActionsSection
 import com.example.ui.components.SectionHeader
+import com.example.ui.components.Service3DBadgeIcon
+import com.example.ui.components.SmartSearchGlassBar
 import com.example.ui.components.SpecializedSolutionsSection
 import com.example.ui.components.StatusPill
-import com.example.ui.components.VakilBrandLogo
-import com.example.ui.components.categoryIcon
 import com.example.ui.components.formatInr
+import com.example.ui.components.luxuryBounceClick
+import com.example.ui.components.rememberGlowPulse
+import com.example.ui.components.rememberLuxuryMotionPhase
+import com.example.ui.components.rememberReducedMotion
+import com.example.ui.theme.LuxuryGold
+import com.example.ui.theme.LuxuryNavyPrimary
+import com.example.ui.theme.LuxuryNavySecondary
+import com.example.ui.theme.LuxuryOrange
+import com.example.ui.theme.LuxuryRoyalBlue
+import com.example.ui.theme.LuxurySuccess
+import com.example.ui.theme.LuxuryTeal
+import com.example.ui.theme.LuxuryViolet
 import com.example.ui.theme.VakilAmber
 import com.example.ui.theme.VakilCrimson
-import com.example.ui.theme.VakilEmerald
 import com.example.ui.theme.VakilGold
 import com.example.ui.theme.VakilNavy
-import com.example.ui.theme.VakilNavyDark
 import com.example.ui.theme.VakilOnGold
-import com.example.ui.theme.VakilSapphire
+import kotlinx.coroutines.launch
 
 @Composable
 fun HomeScreen(
@@ -123,12 +123,24 @@ fun HomeScreen(
     onGoToFilings: () -> Unit,
     onOpenAuthSwitch: () -> Unit,
     onOpenNameChecker: () -> Unit,
-    onOpenCalculator: () -> Unit
+    onOpenCalculator: () -> Unit,
+    onShowMessage: (String) -> Unit = {}
 ) {
+    val reducedMotion = rememberReducedMotion()
+    val motionPhase by rememberLuxuryMotionPhase(reducedMotion)
+    val glowPulse by rememberGlowPulse(reducedMotion)
+    val listState = rememberLazyListState()
+    val coroutineScope = rememberCoroutineScope()
+
+    var showNotificationsSheet by remember { mutableStateOf(false) }
+    var searchExpandSignal by remember { mutableIntStateOf(0) }
+
     val activeApps = applications.count { it.status != "COMPLETED" && it.status != "CANCELLED" }
     val upcomingCalls = consultations.count { it.status == "SCHEDULED" }
     val pendingTasks = compliances.count { !it.completed }
-    val popularServices = services.filter { it.popular }.ifEmpty { services.take(6) }
+    val popularServices = remember(services) {
+        services.filter { it.popular }.ifEmpty { services.take(6) }
+    }
 
     val courtMarriagePrice = services.firstOrNull { it.id == "court_marriage" }?.startingPriceInr ?: 7999L
     val rentAgreementPrice = services.firstOrNull { it.id == "rent_agreement" }?.startingPriceInr ?: 499L
@@ -143,164 +155,49 @@ fun HomeScreen(
     }
 
     LazyColumn(
+        state = listState,
         modifier = Modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
             .testTag("home_screen_list"),
-        contentPadding = PaddingValues(bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        contentPadding = PaddingValues(bottom = 104.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        // 1. Slate-900 Brand Top Header matching HTML Prototype
+        // 1 & 2. Luxury Dark Navy Header + Scrolling Availability Strip
         item {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(VakilNavyDark)
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    VakilBrandLogo(lightOnDark = true)
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = Color.White.copy(alpha = 0.12f),
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.25f)),
-                            modifier = Modifier
-                                .clickable { onOpenTrackRequest() }
-                                .testTag("home_track_request_chip")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.TrackChanges,
-                                    contentDescription = "Track request",
-                                    tint = VakilGold,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Text(
-                                    text = "Track",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
-                                )
-                            }
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = VakilGold,
-                            modifier = Modifier
-                                .clickable { onOpenAuthSwitch() }
-                                .testTag("home_account_chip")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                if (session?.authProvider == "GOOGLE") {
-                                    Surface(shape = CircleShape, color = Color.White, modifier = Modifier.size(17.dp)) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            GoogleGLogo(size = 12.dp)
-                                        }
-                                    }
-                                } else {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(7.dp)
-                                            .clip(CircleShape)
-                                            .background(if (session?.role == AccountRole.GUEST.key) VakilNavy else VakilEmerald)
-                                    )
-                                }
-                                Text(
-                                    text = roleLabel,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = VakilOnGold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Live 10-Min Assignment Badge + Quick Match CTA
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFF34D399))
-                        )
-                        Text(
-                            text = "Advocates & CA/CS Experts • 10-Min Assignment",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.9f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = Color(0xFF10B981).copy(alpha = 0.22f),
-                        border = BorderStroke(1.dp, Color(0xFF34D399).copy(alpha = 0.55f)),
-                        modifier = Modifier
-                            .clickable { onOpenMatchEnquiry("General Legal Consultation") }
-                            .testTag("home_10min_match_btn")
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(Icons.Rounded.Bolt, contentDescription = null, tint = Color(0xFF6EE7B7), modifier = Modifier.size(13.dp))
-                            Text(
-                                text = "10-Min Match",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF6EE7B7)
-                            )
-                        }
-                    }
-                }
-            }
+            LuxuryHomeHeader(
+                session = session,
+                roleLabel = roleLabel,
+                activeNotificationCount = activeApps + upcomingCalls + pendingTasks,
+                pulse = glowPulse,
+                onOpenNotifications = { showNotificationsSheet = true },
+                onOpenSearchShortcut = {
+                    searchExpandSignal++
+                    coroutineScope.launch { listState.animateScrollToItem(3) }
+                },
+                onOpenAuthSwitch = onOpenAuthSwitch,
+                onOpenMatchEnquiry = { onOpenMatchEnquiry("General Legal Consultation") },
+                onOpenTrackRequest = onOpenTrackRequest
+            )
         }
 
-        // Logged-In Professional Verification & Client Leads Banner
+        // Logged-In Professional Verification & Client Leads Banner (preserved)
         if (professionalProfile != null || isPro) {
             item {
                 val status = VerificationStatus.fromKey(
                     professionalProfile?.verificationStatus ?: VerificationStatus.APPROVED.key
                 )
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(20.dp),
                     color = MaterialTheme.colorScheme.surface,
-                    border = BorderStroke(1.dp, VakilNavy.copy(alpha = 0.35f)),
+                    border = BorderStroke(1.2.dp, LuxuryNavyPrimary.copy(alpha = 0.35f)),
+                    shadowElevation = 4.dp,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 20.dp)
                 ) {
                     Column(
-                        modifier = Modifier.padding(14.dp),
+                        modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Row(
@@ -347,271 +244,65 @@ fun HomeScreen(
             }
         }
 
-        // 2. TOP 3 QUICK ACTION BUTTONS + CA/CS 239 CATALOG CTA
+        // 3. Hero Section - 3D Quick Legal Actions
         item {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = "Quick Legal Actions",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    TopPriorityActionButton(
-                        title = "Court\nMarriage",
-                        priceLabel = formatInr(courtMarriagePrice),
-                        icon = Icons.Rounded.Favorite,
-                        accent = Color(0xFFBE185D),
-                        onClick = onOpenCourtMarriage,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("top_btn_court_marriage")
-                    )
-                    TopPriorityActionButton(
-                        title = "Rent\nAgreement",
-                        priceLabel = formatInr(rentAgreementPrice),
-                        icon = Icons.Rounded.HomeWork,
-                        accent = VakilSapphire,
-                        onClick = onOpenRentAgreement,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("top_btn_rent_agreement")
-                    )
-                    TopPriorityActionButton(
-                        title = "Vehicle /\nCourt Challan",
-                        priceLabel = formatInr(challanPrice),
-                        icon = Icons.Rounded.DirectionsCar,
-                        accent = VakilEmerald,
-                        onClick = onOpenVehicleChallan,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("top_btn_vehicle_challan")
-                    )
-                }
-
-                // Direct CA / CS 239 Services & 11,512 Advocate Directory Pills
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = VakilNavy.copy(alpha = 0.08f),
-                        border = BorderStroke(1.dp, VakilNavy.copy(alpha = 0.25f)),
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable { onOpenCaCsCatalog() }
-                            .testTag("home_cacs_catalog_btn")
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(Icons.Rounded.AccountBalance, contentDescription = null, tint = VakilNavy, modifier = Modifier.size(18.dp))
-                            Column {
-                                Text("CA / CS Services", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                                Text(
-                                    text = "${if (caCsCatalogCount > 0) caCsCatalogCount else 239} Tax & ROC filings",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = VakilAmber.copy(alpha = 0.12f),
-                        border = BorderStroke(1.dp, VakilAmber.copy(alpha = 0.35f)),
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable { onGoToDirectory() }
-                            .testTag("home_advocate_directory_btn")
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(Icons.Rounded.Gavel, contentDescription = null, tint = Color(0xFFB45309), modifier = Modifier.size(18.dp))
-                            Column {
-                                Text("Advocate Directory", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                                Text(
-                                    text = "${if (directoryAdvocatesCount > 0) directoryAdvocatesCount else 11512} Bar enrolled",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+            QuickLegalActionsSection(
+                courtMarriagePrice = courtMarriagePrice,
+                rentAgreementPrice = rentAgreementPrice,
+                challanPrice = challanPrice,
+                phase = motionPhase,
+                reducedMotion = reducedMotion,
+                onOpenCourtMarriage = onOpenCourtMarriage,
+                onOpenRentAgreement = onOpenRentAgreement,
+                onOpenVehicleChallan = onOpenVehicleChallan
+            )
         }
 
-        // 3. Quick Search Bar
+        // 4. Quick Access Glassmorphism Grid (CA/CS 239+ & Advocate Directory 11,512+)
         item {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                shadowElevation = 2.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .clickable { onGoToServices() }
-                    .testTag("home_search_bar")
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Search,
-                        contentDescription = "Search VakeelDesk services",
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = "Search Court Marriage, Rent Agreement, Challan, GST, ITR...",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
+            QuickAccessGlassGrid(
+                caCsCatalogCount = caCsCatalogCount,
+                directoryAdvocatesCount = directoryAdvocatesCount,
+                pulse = glowPulse,
+                onOpenCaCsCatalog = onOpenCaCsCatalog,
+                onGoToDirectory = onGoToDirectory
+            )
         }
 
-        // 4. VakeelDesk Hero Banner (Audio ₹99 & Video ₹499 Consult Spotlight)
+        // 5. Smart Search Bar with Voice, Suggestions & Live Results
         item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(VakilNavyDark)
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.img_hero_legal_1796998587767),
-                    contentDescription = "VakeelDesk instant legal and tax consultation",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.matchParentSize()
-                )
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .background(
-                            Brush.horizontalGradient(
-                                colors = listOf(
-                                    VakilNavyDark.copy(alpha = 0.95f),
-                                    VakilNavy.copy(alpha = 0.82f),
-                                    VakilNavyDark.copy(alpha = 0.45f)
-                                )
-                            )
-                        )
-                )
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = VakilGold.copy(alpha = 0.18f),
-                        border = BorderStroke(1.dp, VakilGold.copy(alpha = 0.45f))
-                    ) {
-                        Text(
-                            text = "VERIFIED ADVOCATES, CA & CS ON DEMAND",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = VakilGold,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
-                    }
-                    Text(
-                        text = "Talk to Verified ADV,\nCA & CS Instantly",
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = Color.White
-                    )
-                    Text(
-                        text = "100% confidential legal, court, tax & compliance guidance — zero hidden charges.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.85f),
-                        modifier = Modifier.fillMaxWidth(0.88f)
-                    )
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.padding(top = 4.dp)
-                    ) {
-                        Button(
-                            onClick = onGoToConsult,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = VakilGold,
-                                contentColor = VakilOnGold
-                            ),
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                            modifier = Modifier.testTag("hero_audio_call_button")
-                        ) {
-                            Icon(Icons.Rounded.Call, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Text(
-                                text = " Audio ${formatInr(pricingConfig.audioCallFeeInr)}",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                        }
-                        OutlinedButton(
-                            onClick = onGoToConsult,
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.6f)),
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                            modifier = Modifier.testTag("hero_video_call_button")
-                        ) {
-                            Icon(Icons.Rounded.Videocam, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                            Text(
-                                text = " Video ${formatInr(pricingConfig.videoCallFeeInr)}",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = Color.White,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White.copy(alpha = 0.10f))
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        TrustStat(formatInr(pricingConfig.audioCallFeeInr), "Audio Call")
-                        TrustStat(formatInr(pricingConfig.videoCallFeeInr), "Video Call")
-                        TrustStat("Bar / ICAI", "Verified Pros")
-                    }
-                }
-            }
+            SmartSearchGlassBar(
+                services = services,
+                pulse = glowPulse,
+                externalExpandSignal = searchExpandSignal,
+                onOpenService = onOpenService,
+                onGoToServices = onGoToServices,
+                onShowMessage = onShowMessage
+            )
         }
 
-        // 5. My Workspace Snapshot
+        // 6. Cinematic Consultation Hero Banner with 3D Golden Justice Scales
+        item {
+            ConsultationHeroBanner(
+                pricingConfig = pricingConfig,
+                phase = motionPhase,
+                pulse = glowPulse,
+                reducedMotion = reducedMotion,
+                onGoToConsult = onGoToConsult
+            )
+        }
+
+        // 7. My VakeelDesk Activity Dashboard Card
         item {
             Card(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(24.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                elevation = CardDefaults.cardElevation(defaultElevation = 5.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp)
-                    .clickable { onGoToFilings() }
+                    .luxuryBounceClick { onGoToFilings() }
                     .testTag("home_workspace_snapshot")
             ) {
                 Column(
@@ -626,38 +317,66 @@ fun HomeScreen(
                         Text(
                             text = "My VakeelDesk Activity",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.ExtraBold
                         )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(LuxuryRoyalBlue.copy(alpha = 0.08f))
+                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                                .luxuryBounceClick { onOpenTrackRequest() }
                         ) {
                             Text(
-                                text = "Track all",
+                                text = "Track All",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary
+                                fontWeight = FontWeight.Bold,
+                                color = LuxuryRoyalBlue
                             )
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp)
+                                contentDescription = "Track all requests",
+                                tint = LuxuryRoyalBlue,
+                                modifier = Modifier.size(14.dp)
                             )
                         }
                     }
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        WorkspaceMetricTile(activeApps.toString(), "Active Requests", VakilSapphire, Modifier.weight(1f))
-                        WorkspaceMetricTile(upcomingCalls.toString(), "Expert Calls", VakilEmerald, Modifier.weight(1f))
-                        WorkspaceMetricTile(pendingTasks.toString(), "Due Tasks", VakilNavy, Modifier.weight(1f))
+                        ActivityCounterTile(
+                            count = activeApps,
+                            label = "Active Requests",
+                            iconKind = Home3DIconKind.ACTIVITY_REQUESTS,
+                            accent = LuxuryRoyalBlue,
+                            reducedMotion = reducedMotion,
+                            modifier = Modifier.weight(1f)
+                        )
+                        ActivityCounterTile(
+                            count = upcomingCalls,
+                            label = "Expert Calls",
+                            iconKind = Home3DIconKind.ACTIVITY_CALLS,
+                            accent = LuxurySuccess,
+                            reducedMotion = reducedMotion,
+                            modifier = Modifier.weight(1f)
+                        )
+                        ActivityCounterTile(
+                            count = pendingTasks,
+                            label = "Due Tasks",
+                            iconKind = Home3DIconKind.ACTIVITY_TASKS,
+                            accent = LuxuryNavyPrimary,
+                            reducedMotion = reducedMotion,
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                 }
             }
         }
 
-        // 6. Explore All Categories 2x3 Grid
+        // 8. Explore Legal & Tax Services (3-Column 9-Category 3D Grid)
         item {
             Column(
                 modifier = Modifier.padding(horizontal = 20.dp),
@@ -665,49 +384,115 @@ fun HomeScreen(
             ) {
                 SectionHeader(
                     title = "Explore Legal & Tax Services",
-                    subtitle = "Court matters, agreements & business filings",
-                    actionLabel = "View All",
-                    onActionClick = onGoToServices
+                    subtitle = "Everything you need for personal and business legal matters."
                 )
-                val gridItems = listOf(
-                    CategoryTileData("Court & Challan", "Marriage, Bail, Challan", Icons.Rounded.Gavel, VakilCrimson) {
-                        onExploreCategory(ServiceCategory.COURT_PERSONAL)
-                    },
-                    CategoryTileData("Agreements", "Rent, Notice, Drafts", Icons.Rounded.Description, Color(0xFFB45309)) {
-                        onExploreCategory(ServiceCategory.LEGAL_DOCS)
-                    },
-                    CategoryTileData("Business Setup", "Pvt Ltd, LLP, MSME", Icons.Rounded.Business, VakilNavy) {
-                        onExploreCategory(ServiceCategory.BUSINESS_SETUP)
-                    },
-                    CategoryTileData("Tax & GST", "GSTIN, GSTR, ITR", Icons.AutoMirrored.Rounded.ReceiptLong, VakilSapphire) {
-                        onExploreCategory(ServiceCategory.TAX_GST)
-                    },
-                    CategoryTileData("Trademark & IP", "TM Filing, Brand IP", Icons.Rounded.WorkspacePremium, Color(0xFF7C3AED)) {
-                        onExploreCategory(ServiceCategory.TRADEMARK_IP)
-                    },
-                    CategoryTileData("Govt Licenses", "FSSAI, IEC & More", Icons.Rounded.VerifiedUser, Color(0xFF0F766E)) {
-                        onExploreCategory(ServiceCategory.LICENSES)
-                    }
-                )
+                val gridItems = remember(services) {
+                    listOf(
+                        ExploreCategoryTile(
+                            title = "Court & Docs",
+                            subtitle = "Marriage, Bail, Challan",
+                            iconKind = Home3DIconKind.COURT_DOCS,
+                            tint = VakilCrimson
+                        ) { onExploreCategory(ServiceCategory.COURT_PERSONAL) },
+                        ExploreCategoryTile(
+                            title = "Agreements",
+                            subtitle = "Rent, NDA, Contracts",
+                            iconKind = Home3DIconKind.AGREEMENTS,
+                            tint = VakilAmber
+                        ) { onExploreCategory(ServiceCategory.LEGAL_DOCS) },
+                        ExploreCategoryTile(
+                            title = "Business Reg.",
+                            subtitle = "MSME, LLP, OPC",
+                            iconKind = Home3DIconKind.BUSINESS_REG,
+                            tint = LuxuryNavyPrimary
+                        ) { onExploreCategory(ServiceCategory.BUSINESS_SETUP) },
+                        ExploreCategoryTile(
+                            title = "Tax & GST",
+                            subtitle = "GSTIN, GSTR, ITR",
+                            iconKind = Home3DIconKind.TAX_GST,
+                            tint = LuxuryRoyalBlue
+                        ) { onExploreCategory(ServiceCategory.TAX_GST) },
+                        ExploreCategoryTile(
+                            title = "Intellectual IP",
+                            subtitle = "TM Filing, Brand IP",
+                            iconKind = Home3DIconKind.INTELLECTUAL_PROP,
+                            tint = LuxuryViolet
+                        ) { onExploreCategory(ServiceCategory.TRADEMARK_IP) },
+                        ExploreCategoryTile(
+                            title = "Compliance",
+                            subtitle = "FSSAI, IEC, ROC",
+                            iconKind = Home3DIconKind.COMPLIANCE,
+                            tint = LuxuryTeal
+                        ) { onExploreCategory(ServiceCategory.LICENSES) },
+                        ExploreCategoryTile(
+                            title = "Startup Desk",
+                            subtitle = "DPIIT, ESOP, Cap",
+                            iconKind = Home3DIconKind.STARTUP,
+                            tint = LuxurySuccess
+                        ) { onExploreCategory(ServiceCategory.BUSINESS_SETUP) },
+                        ExploreCategoryTile(
+                            title = "Legal Notices",
+                            subtitle = "Recovery & Reply",
+                            iconKind = Home3DIconKind.LEGAL_NOTICES,
+                            tint = LuxuryOrange
+                        ) {
+                            val notice = services.firstOrNull { it.id == "legal_notice" }
+                            if (notice != null) onOpenService(notice)
+                            else onExploreCategory(ServiceCategory.LEGAL_DOCS)
+                        },
+                        ExploreCategoryTile(
+                            title = "Company Reg.",
+                            subtitle = "Pvt Ltd & Incorporation",
+                            iconKind = Home3DIconKind.COMPANY_REG,
+                            tint = LuxuryNavySecondary
+                        ) {
+                            val pvt = services.firstOrNull { it.id == "pvt_ltd" }
+                            if (pvt != null) onOpenService(pvt)
+                            else onExploreCategory(ServiceCategory.BUSINESS_SETUP)
+                        }
+                    )
+                }
+
                 gridItems.chunked(3).forEach { rowItems ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         rowItems.forEach { tile ->
-                            QuickCategoryTile(data = tile, modifier = Modifier.weight(1f))
+                            Explore3DCategoryCard(tile = tile, modifier = Modifier.weight(1f))
                         }
                     }
+                }
+
+                OutlinedButton(
+                    onClick = onGoToServices,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.30f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "View All Services",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp)
+                    )
                 }
             }
         }
 
-        // 7. Popular Services Carousel
+        // 9. Popular Fixed-Fee Services Horizontal Carousel
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SectionHeader(
                     title = "Popular Fixed-Fee Services",
-                    subtitle = "Live transparent rates managed by VakeelDesk",
+                    subtitle = "Transparent rates with live tracking",
                     actionLabel = "All ${services.size}",
                     onActionClick = onGoToServices,
                     modifier = Modifier.padding(horizontal = 20.dp)
@@ -717,7 +502,7 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     items(popularServices, key = { it.id }) { service ->
-                        TrendingServiceCard(
+                        Popular3DServiceCard(
                             service = service,
                             onClick = { onOpenService(service) }
                         )
@@ -726,7 +511,7 @@ fun HomeScreen(
             }
         }
 
-        // 8. Specialized Legal Solutions (8 Practice Areas -> 10-Min Match)
+        // 10. Specialized Legal Solutions (2-Column 8-Area Grid)
         item {
             SpecializedSolutionsSection(
                 onSelectSolution = { solution ->
@@ -735,7 +520,7 @@ fun HomeScreen(
             )
         }
 
-        // 9. Smart Calculators
+        // 11. Free Legal & Tax Tools
         item {
             Column(
                 modifier = Modifier.padding(horizontal = 20.dp),
@@ -743,43 +528,48 @@ fun HomeScreen(
             ) {
                 SectionHeader(
                     title = "Free Legal & Tax Tools",
-                    subtitle = "Instant MCA readiness & GST estimators"
+                    subtitle = "Instant MCA & Trademark checks + GST estimator"
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    ToolActionCard(
-                        icon = Icons.Rounded.WorkspacePremium,
+                    Tool3DActionCard(
+                        iconKind = Home3DIconKind.TM_CHECKER,
                         title = "Name & TM\nChecker",
                         subtitle = "MCA rules + Class",
-                        accent = VakilNavy,
+                        accent = LuxuryNavyPrimary,
                         onClick = onOpenNameChecker,
-                        modifier = Modifier.weight(1f).testTag("tool_name_checker_card")
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("tool_name_checker_card")
                     )
-                    ToolActionCard(
-                        icon = Icons.Rounded.Calculate,
-                        title = "GST & Setup\nCalculator",
+                    Tool3DActionCard(
+                        iconKind = Home3DIconKind.GST_CALCULATOR,
+                        title = "GST Calculator\n& Setup",
                         subtitle = "5–28% & Govt fee",
-                        accent = VakilSapphire,
+                        accent = LuxuryRoyalBlue,
                         onClick = onOpenCalculator,
-                        modifier = Modifier.weight(1f).testTag("tool_calculator_card")
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("tool_calculator_card")
                     )
                 }
             }
         }
 
-        // 10. For Advocates & CA/CS Partners Membership Plans
+        // 12. For Advocates & CA/CS Partners Section
         item {
             PartnerMembershipSection(
                 isProfessionalSignedIn = isPro,
+                pulse = glowPulse,
                 onSelectPlan = {
                     if (isPro) onOpenPartnerLeads() else onOpenAuthSwitch()
                 }
             )
         }
 
-        // 11. Client Reviews + Write a Review
+        // Client Reviews & FAQs preserved seamlessly
         item {
             ClientReviewsSection(
                 reviews = reviews,
@@ -787,170 +577,118 @@ fun HomeScreen(
             )
         }
 
-        // 12. Legal & Compliance FAQs Accordion
         item {
             LegalFaqAccordionSection()
         }
     }
-}
 
-@Composable
-private fun TopPriorityActionButton(
-    title: String,
-    priceLabel: String,
-    icon: ImageVector,
-    accent: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.5.dp, accent.copy(alpha = 0.35f)),
-        shadowElevation = 3.dp,
-        modifier = modifier.clickable { onClick() }
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(accent.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = title,
-                    tint = accent,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = accent.copy(alpha = 0.12f)
-            ) {
-                Text(
-                    text = "From $priceLabel",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = accent,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                    maxLines = 1
-                )
-            }
-        }
+    if (showNotificationsSheet) {
+        HomeNotificationsSheet(
+            applications = applications,
+            consultations = consultations,
+            compliances = compliances,
+            onTrackRequest = onOpenTrackRequest,
+            onOpenWorkspace = onGoToFilings,
+            onDismiss = { showNotificationsSheet = false }
+        )
     }
 }
 
-private data class CategoryTileData(
+private data class ExploreCategoryTile(
     val title: String,
     val subtitle: String,
-    val icon: ImageVector,
+    val iconKind: Home3DIconKind,
     val tint: Color,
     val onClick: () -> Unit
 )
 
 @Composable
-private fun TrustStat(value: String, label: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.ExtraBold,
-            color = VakilGold
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = Color.White.copy(alpha = 0.78f)
-        )
-    }
-}
-
-@Composable
-private fun WorkspaceMetricTile(
-    count: String,
+private fun ActivityCounterTile(
+    count: Int,
     label: String,
+    iconKind: Home3DIconKind,
     accent: Color,
+    reducedMotion: Boolean,
     modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f))
+            .clip(RoundedCornerShape(16.dp))
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        accent.copy(alpha = 0.08f),
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                    )
+                )
+            )
             .padding(vertical = 12.dp, horizontal = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        Text(
-            text = count,
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.ExtraBold,
-            color = accent
+        Service3DBadgeIcon(
+            kind = iconKind,
+            accent = accent,
+            modifier = Modifier.size(30.dp)
+        )
+        AnimatedCounterText(
+            targetValue = count,
+            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
+            color = accent,
+            reducedMotion = reducedMotion
         )
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
         )
     }
 }
 
 @Composable
-private fun QuickCategoryTile(
-    data: CategoryTileData,
+private fun Explore3DCategoryCard(
+    tile: ExploreCategoryTile,
     modifier: Modifier = Modifier
 ) {
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(1.dp, tile.tint.copy(alpha = 0.16f)),
+        shadowElevation = 3.dp,
         modifier = modifier
-            .clickable { data.onClick() }
-            .testTag("category_tile_${data.title.lowercase().replace(" ", "_")}")
+            .luxuryBounceClick { tile.onClick() }
+            .testTag("category_tile_${tile.title.lowercase().replace(" ", "_")}")
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(11.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(data.tint.copy(alpha = 0.12f)),
+                    .background(tile.tint.copy(alpha = 0.10f))
+                    .padding(4.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = data.icon,
-                    contentDescription = data.title,
-                    tint = data.tint,
-                    modifier = Modifier.size(22.dp)
+                Service3DBadgeIcon(
+                    kind = tile.iconKind,
+                    accent = tile.tint,
+                    modifier = Modifier.size(34.dp)
                 )
             }
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = data.title,
-                    style = MaterialTheme.typography.labelLarge,
+                    text = tile.title,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = data.subtitle,
+                    text = tile.subtitle,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -962,17 +700,27 @@ private fun QuickCategoryTile(
 }
 
 @Composable
-private fun TrendingServiceCard(
+private fun Popular3DServiceCard(
     service: LegalServiceItem,
     onClick: () -> Unit
 ) {
+    val (iconKind, accent) = when (service.id) {
+        "court_marriage" -> Home3DIconKind.COURT_DOCS to VakilCrimson
+        "rent_agreement" -> Home3DIconKind.AGREEMENTS to LuxuryRoyalBlue
+        "vehicle_challan" -> Home3DIconKind.COURT_DOCS to LuxurySuccess
+        "gst_reg", "itr_filing", "gst_returns" -> Home3DIconKind.TAX_GST to LuxuryRoyalBlue
+        "trademark_reg" -> Home3DIconKind.INTELLECTUAL_PROP to LuxuryViolet
+        else -> Home3DIconKind.COMPANY_REG to LuxuryNavyPrimary
+    }
+
     Card(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        elevation = CardDefaults.cardElevation(defaultElevation = 5.dp),
         modifier = Modifier
-            .width(248.dp)
-            .clickable { onClick() }
+            .width(256.dp)
+            .luxuryBounceClick { onClick() }
             .testTag("trending_service_${service.id}")
     ) {
         Column(
@@ -984,45 +732,41 @@ private fun TrendingServiceCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
+                Service3DBadgeIcon(
+                    kind = iconKind,
+                    accent = accent,
+                    modifier = Modifier.size(42.dp)
+                )
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = LuxuryGold.copy(alpha = 0.18f),
+                    border = BorderStroke(0.8.dp, LuxuryGold.copy(alpha = 0.45f))
                 ) {
-                    Icon(
-                        imageVector = categoryIcon(service.category),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(MaterialTheme.colorScheme.secondaryContainer)
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Star,
-                        contentDescription = null,
-                        tint = Color(0xFFD97706),
-                        modifier = Modifier.size(13.dp)
-                    )
-                    Text(
-                        text = service.rating,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Star,
+                            contentDescription = null,
+                            tint = VakilAmber,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Text(
+                            text = service.rating,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = VakilOnGold
+                        )
+                    }
                 }
             }
 
             Text(
                 text = service.title,
                 style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -1041,14 +785,14 @@ private fun TrendingServiceCard(
                 Icon(
                     imageVector = Icons.Rounded.Schedule,
                     contentDescription = null,
-                    tint = VakilEmerald,
+                    tint = LuxurySuccess,
                     modifier = Modifier.size(14.dp)
                 )
                 Text(
                     text = service.turnaroundLabel,
                     style = MaterialTheme.typography.labelSmall,
-                    color = VakilEmerald,
-                    fontWeight = FontWeight.SemiBold
+                    color = LuxurySuccess,
+                    fontWeight = FontWeight.Bold
                 )
             }
 
@@ -1071,14 +815,16 @@ private fun TrendingServiceCard(
                     )
                 }
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = VakilNavy
+                    shape = RoundedCornerShape(12.dp),
+                    color = LuxuryNavyPrimary,
+                    border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.65f))
                 ) {
                     Text(
-                        text = "Apply",
+                        text = "Apply Now",
                         style = MaterialTheme.typography.labelMedium,
-                        color = VakilGold,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                        fontWeight = FontWeight.Bold,
+                        color = LuxuryGold,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
                     )
                 }
             }
@@ -1087,8 +833,8 @@ private fun TrendingServiceCard(
 }
 
 @Composable
-private fun ToolActionCard(
-    icon: ImageVector,
+private fun Tool3DActionCard(
+    iconKind: Home3DIconKind,
     title: String,
     subtitle: String,
     accent: Color,
@@ -1096,34 +842,27 @@ private fun ToolActionCard(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = modifier.clickable { onClick() }
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.22f)),
+        shadowElevation = 4.dp,
+        modifier = modifier.luxuryBounceClick { onClick() }
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(accent.copy(alpha = 0.12f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = title,
-                    tint = accent,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
+            Service3DBadgeIcon(
+                kind = iconKind,
+                accent = accent,
+                modifier = Modifier.size(44.dp)
+            )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 2
                 )
                 Text(

@@ -5,15 +5,30 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.BusinessCenter
@@ -28,25 +43,31 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -75,6 +96,9 @@ import com.example.ui.screens.FilingsScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.ServiceApplicationSheet
 import com.example.ui.screens.ServicesScreen
+import com.example.ui.theme.LuxuryGold
+import com.example.ui.theme.LuxuryGoldDeep
+import com.example.ui.theme.LuxuryNavyPrimary
 import com.example.ui.theme.VakilsearchTheme
 import com.example.viewmodel.VakilsearchViewModel
 
@@ -118,6 +142,7 @@ private fun VakeelDeskAppRoot() {
     )
 
     val snackbarHostState = remember { SnackbarHostState() }
+    val uiScope = rememberCoroutineScope()
 
     val sessionState by viewModel.activeSessionState.collectAsStateWithLifecycle()
     val hasAdminAccount by viewModel.hasAdminAccount.collectAsStateWithLifecycle()
@@ -231,23 +256,11 @@ private fun VakeelDeskAppRoot() {
                     containerColor = MaterialTheme.colorScheme.background,
                     bottomBar = {
                         if (!useNavRail) {
-                            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                                visibleTabs.forEach { tab ->
-                                    val selected = currentTab == tab
-                                    NavigationBarItem(
-                                        selected = selected,
-                                        onClick = { currentTab = tab },
-                                        icon = {
-                                            Icon(
-                                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                                contentDescription = tab.label
-                                            )
-                                        },
-                                        label = { Text(tab.label) },
-                                        modifier = Modifier.testTag("nav_${tab.route}")
-                                    )
-                                }
-                            }
+                            VakeelFloatingBottomBar(
+                                tabs = visibleTabs,
+                                currentTab = currentTab,
+                                onSelectTab = { currentTab = it }
+                            )
                         }
                     }
                 ) { innerPadding ->
@@ -348,7 +361,10 @@ private fun VakeelDeskAppRoot() {
                                         onGoToFilings = { currentTab = MainTab.FILINGS },
                                         onOpenAuthSwitch = { viewModel.logout() },
                                         onOpenNameChecker = { showNameChecker = true },
-                                        onOpenCalculator = { showCalculator = true }
+                                        onOpenCalculator = { showCalculator = true },
+                                        onShowMessage = { msg ->
+                                            uiScope.launch { snackbarHostState.showSnackbar(msg) }
+                                        }
                                     )
 
                                     MainTab.SERVICES -> ServicesScreen(
@@ -690,6 +706,104 @@ private fun VakeelDeskAppRoot() {
                     },
                     onDismiss = { showPartnerLeadsSheet = false }
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun VakeelFloatingBottomBar(
+    tabs: List<MainTab>,
+    currentTab: MainTab,
+    onSelectTab: (MainTab) -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f)),
+            shadowElevation = 12.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 580.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                tabs.forEach { tab ->
+                    val selected = currentTab == tab
+                    val pillColor by animateColorAsState(
+                        targetValue = if (selected) LuxuryGold.copy(alpha = 0.22f) else Color.Transparent,
+                        label = "nav_pill_bg"
+                    )
+                    val contentColor by animateColorAsState(
+                        targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        label = "nav_pill_fg"
+                    )
+                    val iconScale by animateFloatAsState(
+                        targetValue = if (selected) 1.08f else 1f,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessMedium
+                        ),
+                        label = "nav_icon_scale"
+                    )
+
+                    Surface(
+                        shape = RoundedCornerShape(22.dp),
+                        color = pillColor,
+                        border = if (selected) BorderStroke(1.dp, LuxuryGoldDeep.copy(alpha = 0.45f)) else null,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(22.dp))
+                            .clickable { onSelectTab(tab) }
+                            .testTag("nav_${tab.route}")
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                contentDescription = tab.label,
+                                tint = contentColor,
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .graphicsLayer {
+                                        scaleX = iconScale
+                                        scaleY = iconScale
+                                    }
+                            )
+                            Text(
+                                text = tab.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
+                                color = contentColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (selected) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(width = 14.dp, height = 2.5.dp)
+                                        .clip(CircleShape)
+                                        .background(LuxuryGoldDeep)
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
     }

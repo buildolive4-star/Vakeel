@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
@@ -23,14 +25,19 @@ import androidx.compose.material.icons.rounded.AddComment
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,20 +49,39 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.ClientReview
+import com.example.data.ComplianceTask
+import com.example.data.ExpertConsultation
 import com.example.data.FaqItem
 import com.example.data.PartnerPlan
 import com.example.data.PracticeAreaSolution
+import com.example.data.ServiceApplication
 import com.example.data.VakilsearchCatalog
-import com.example.ui.theme.VakilEmerald
+import com.example.ui.theme.LuxuryGold
+import com.example.ui.theme.LuxuryGoldDeep
+import com.example.ui.theme.LuxuryGoldLight
+import com.example.ui.theme.LuxuryNavyPrimary
+import com.example.ui.theme.LuxuryNavySecondary
+import com.example.ui.theme.LuxurySuccess
 import com.example.ui.theme.VakilGold
-import com.example.ui.theme.VakilNavy
 import com.example.ui.theme.VakilOnGold
+
+private fun solution3DIcon(id: String): Home3DIconKind = when (id) {
+    "criminal_bail" -> Home3DIconKind.CRIMINAL_BAIL
+    "divorce_family" -> Home3DIconKind.FAMILY_LAW
+    "property_real_estate" -> Home3DIconKind.PROPERTY_LAW
+    "cheque_bounce" -> Home3DIconKind.RECOVERY_CHEQUE
+    "cyber_crime" -> Home3DIconKind.CYBER_CRIME
+    "consumer_court" -> Home3DIconKind.CONSUMER_COURT
+    "startup_dpiit" -> Home3DIconKind.STARTUP_DPIIT
+    else -> Home3DIconKind.CONTRACT_DRAFT
+}
 
 @Composable
 fun SpecializedSolutionsSection(
@@ -71,65 +97,76 @@ fun SpecializedSolutionsSection(
     ) {
         SectionHeader(
             title = "Specialized Legal Solutions",
-            subtitle = "Tap any practice area for 10-min Advocate match"
+            subtitle = "Curated practice desks with 10-min Advocate match"
         )
         solutions.chunked(2).forEach { pair ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 pair.forEach { sol ->
                     val accent = Color(sol.accentHex)
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(22.dp),
                         color = MaterialTheme.colorScheme.surface,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        border = BorderStroke(1.dp, accent.copy(alpha = 0.22f)),
+                        shadowElevation = 4.dp,
                         modifier = Modifier
                             .weight(1f)
-                            .clickable { onSelectSolution(sol) }
+                            .luxuryBounceClick { onSelectSolution(sol) }
                             .testTag("solution_card_${sol.id}")
                     ) {
-                        Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
                             Box(
                                 modifier = Modifier
-                                    .width(28.dp)
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(accent)
-                                    .padding(vertical = 2.dp)
+                                    .fillMaxWidth()
+                                    .height(4.dp)
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            colors = listOf(accent, accent.copy(alpha = 0.4f))
+                                        )
+                                    )
                             )
-                            Text(
-                                text = sol.title,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = sol.description,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 3,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
+                                Service3DBadgeIcon(
+                                    kind = solution3DIcon(sol.id),
+                                    accent = accent,
+                                    modifier = Modifier.size(38.dp)
+                                )
                                 Text(
-                                    text = "Match Expert",
-                                    style = MaterialTheme.typography.labelSmall,
+                                    text = sol.title,
+                                    style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = accent
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
                                 )
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                    contentDescription = null,
-                                    tint = accent,
-                                    modifier = Modifier.size(13.dp)
+                                Text(
+                                    text = sol.description,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
                                 )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = "Match Expert",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = accent
+                                    )
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                        contentDescription = null,
+                                        tint = accent,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -143,6 +180,7 @@ fun SpecializedSolutionsSection(
 fun PartnerMembershipSection(
     plans: List<PartnerPlan> = VakilsearchCatalog.partnerMembershipPlans,
     isProfessionalSignedIn: Boolean,
+    pulse: Float = 0.8f,
     onSelectPlan: (PartnerPlan) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -161,25 +199,52 @@ fun PartnerMembershipSection(
         )
         LazyRow(
             contentPadding = PaddingValues(horizontal = 20.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             items(plans, key = { it.id }) { plan ->
                 val isFeatured = plan.id == "growth"
+                val isPremier = plan.id == "premier"
+                val isDarkCard = isFeatured || isPremier
+                val borderBrush = if (isFeatured) {
+                    Brush.linearGradient(
+                        colors = listOf(
+                            LuxuryGold.copy(alpha = 0.65f + 0.35f * pulse),
+                            LuxuryGoldLight,
+                            LuxuryGoldDeep
+                        )
+                    )
+                } else if (isPremier) {
+                    Brush.linearGradient(colors = listOf(LuxuryGoldDeep.copy(alpha = 0.55f), Color.White.copy(alpha = 0.2f)))
+                } else {
+                    Brush.linearGradient(colors = listOf(MaterialTheme.colorScheme.outlineVariant, MaterialTheme.colorScheme.outlineVariant))
+                }
+
                 Card(
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (isFeatured) VakilNavy else MaterialTheme.colorScheme.surface
-                    ),
-                    border = BorderStroke(
-                        width = if (isFeatured) 1.5.dp else 1.dp,
-                        color = if (isFeatured) VakilGold else MaterialTheme.colorScheme.outlineVariant
-                    ),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+                    border = BorderStroke(if (isFeatured) 1.8.dp else 1.dp, borderBrush),
+                    elevation = CardDefaults.cardElevation(defaultElevation = if (isFeatured) 10.dp else 4.dp),
                     modifier = Modifier
-                        .width(246.dp)
+                        .width(262.dp)
                         .testTag("partner_plan_${plan.id}")
                 ) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
+                        modifier = Modifier
+                            .background(
+                                if (isDarkCard) {
+                                    Brush.verticalGradient(
+                                        colors = listOf(LuxuryNavyPrimary, LuxuryNavySecondary)
+                                    )
+                                } else {
+                                    Brush.verticalGradient(
+                                        colors = listOf(
+                                            MaterialTheme.colorScheme.surface,
+                                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                                        )
+                                    )
+                                }
+                            )
+                            .padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Row(
@@ -187,45 +252,85 @@ fun PartnerMembershipSection(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.VerifiedUser,
-                                contentDescription = null,
-                                tint = if (isFeatured) VakilGold else VakilNavy,
-                                modifier = Modifier.size(22.dp)
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (isDarkCard) LuxuryGold.copy(alpha = 0.16f) else LuxuryNavyPrimary.copy(alpha = 0.08f)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.VerifiedUser,
+                                        contentDescription = null,
+                                        tint = if (isDarkCard) LuxuryGold else LuxuryNavyPrimary,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = "Verified Badge",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isDarkCard) LuxuryGold else LuxuryNavyPrimary
+                                    )
+                                }
+                            }
                             if (plan.badge != null) {
                                 Surface(
                                     shape = RoundedCornerShape(50),
-                                    color = VakilGold
+                                    color = LuxuryGold
                                 ) {
                                     Text(
                                         text = plan.badge,
                                         style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
+                                        fontWeight = FontWeight.ExtraBold,
                                         color = VakilOnGold,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                     )
                                 }
                             }
                         }
-                        Text(
-                            text = plan.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isFeatured) Color.White else MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = plan.priceLabel,
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = if (isFeatured) VakilGold else VakilNavy
-                        )
+
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = plan.name,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = if (isDarkCard) Color.White else MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = plan.priceLabel,
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = if (isDarkCard) LuxuryGold else LuxuryNavyPrimary
+                            )
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Visibility,
+                                contentDescription = null,
+                                tint = if (isDarkCard) LuxuryGoldLight else LuxurySuccess,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = if (isFeatured) "3x Priority City Visibility" else if (isPremier) "Top Featured Chamber Banner" else "Standard Directory Visibility",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (isDarkCard) Color.White.copy(alpha = 0.88f) else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
                         Text(
                             text = plan.subtitle,
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (isFeatured) Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (isDarkCard) Color.White.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 2
                         )
+
                         plan.highlights.forEach { bullet ->
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -234,28 +339,31 @@ fun PartnerMembershipSection(
                                 Icon(
                                     imageVector = Icons.Rounded.CheckCircle,
                                     contentDescription = null,
-                                    tint = if (isFeatured) VakilGold else VakilEmerald,
+                                    tint = if (isDarkCard) LuxuryGold else LuxurySuccess,
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Text(
                                     text = bullet,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = if (isFeatured) Color.White.copy(alpha = 0.9f) else MaterialTheme.colorScheme.onSurface
+                                    color = if (isDarkCard) Color.White.copy(alpha = 0.92f) else MaterialTheme.colorScheme.onSurface
                                 )
                             }
                         }
+
                         Button(
                             onClick = { onSelectPlan(plan) },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (isFeatured) VakilGold else VakilNavy,
-                                contentColor = if (isFeatured) VakilOnGold else VakilGold
+                                containerColor = if (isDarkCard) LuxuryGold else LuxuryNavyPrimary,
+                                contentColor = if (isDarkCard) VakilOnGold else LuxuryGold
                             ),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth()
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 4.dp)
                         ) {
                             Text(
-                                text = if (isProfessionalSignedIn) "View Partner Leads" else "Join as Partner",
-                                fontWeight = FontWeight.Bold
+                                text = if (isProfessionalSignedIn) "View Partner Leads" else if (plan.id == "starter") "Start Free Listing" else "Subscribe & Go Live",
+                                fontWeight = FontWeight.ExtraBold
                             )
                         }
                     }
@@ -311,13 +419,14 @@ fun ClientReviewsSection(
         ) {
             items(reviews, key = { it.id }) { rev ->
                 Card(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
                     modifier = Modifier.width(264.dp)
                 ) {
                     Column(
-                        modifier = Modifier.padding(14.dp),
+                        modifier = Modifier.padding(15.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -379,11 +488,11 @@ fun LegalFaqAccordionSection(
         faqs.forEachIndexed { idx, item ->
             val expanded = expandedIndex == idx
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(
                     1.dp,
-                    if (expanded) VakilNavy.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outlineVariant
+                    if (expanded) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outlineVariant
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -391,7 +500,7 @@ fun LegalFaqAccordionSection(
                     .testTag("faq_item_$idx")
             ) {
                 Column(
-                    modifier = Modifier.padding(14.dp),
+                    modifier = Modifier.padding(15.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(
@@ -408,7 +517,7 @@ fun LegalFaqAccordionSection(
                         Icon(
                             imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                             contentDescription = if (expanded) "Collapse answer" else "Expand answer",
-                            tint = VakilNavy
+                            tint = MaterialTheme.colorScheme.primary
                         )
                     }
                     AnimatedVisibility(visible = expanded) {
@@ -418,6 +527,165 @@ fun LegalFaqAccordionSection(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HomeNotificationsSheet(
+    applications: List<ServiceApplication>,
+    consultations: List<ExpertConsultation>,
+    compliances: List<ComplianceTask>,
+    onTrackRequest: () -> Unit,
+    onOpenWorkspace: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(LuxuryNavyPrimary),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.NotificationsActive,
+                        contentDescription = null,
+                        tint = LuxuryGold,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Column {
+                    Text(
+                        text = "VakeelDesk Live Updates",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Real-time case tracking, calls & compliance alerts",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            HorizontalDivider()
+
+            val activeApps = applications.filter { it.status != "COMPLETED" && it.status != "CANCELLED" }
+            if (activeApps.isEmpty() && consultations.isEmpty() && compliances.isEmpty()) {
+                Text(
+                    text = "All caught up! Book a service or legal consultation to track live progress here.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                activeApps.take(3).forEach { app ->
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                onDismiss()
+                                onTrackRequest()
+                            }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "${app.serviceTitle} (${app.referenceCode})",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "Stage: ${app.status.replace('_', ' ')}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            StatusPill(label = app.status.replace('_', ' '), statusKey = app.status)
+                        }
+                    }
+                }
+                consultations.take(2).forEach { call ->
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "${call.consultationMode} Consult • ${call.expertName}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "${call.scheduledDate}, ${call.scheduledSlot}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            StatusPill(label = call.status, statusKey = call.status)
+                        }
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        onDismiss()
+                        onTrackRequest()
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Track ID")
+                }
+                Button(
+                    onClick = {
+                        onDismiss()
+                        onOpenWorkspace()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = LuxuryNavyPrimary,
+                        contentColor = LuxuryGold
+                    ),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Open Workspace", fontWeight = FontWeight.Bold)
                 }
             }
         }
