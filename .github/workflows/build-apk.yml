@@ -65,7 +65,16 @@ jobs:
           fi
 
       - name: Build Debug APK
-        run: gradle :app:assembleDebug --no-daemon
+        run: |
+          for attempt in 1 2 3; do
+            echo "Gradle build attempt $attempt..."
+            if gradle :app:assembleDebug --no-daemon --max-workers=2; then
+              exit 0
+            fi
+            echo "Attempt $attempt failed; waiting 15s before retry..."
+            sleep 15
+          done
+          exit 1
 
       - name: Prepare downloadable Debug APK
         run: |

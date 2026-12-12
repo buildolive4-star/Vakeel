@@ -1,20 +1,14 @@
 package com.example.data
 
 import com.example.BuildConfig
-import com.squareup.moshi.JsonClass
-import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
-import okhttp3.OkHttpClient
-import retrofit2.Response
-import retrofit2.Retrofit
-import retrofit2.converter.moshi.MoshiConverterFactory
-import retrofit2.http.Body
-import retrofit2.http.Header
-import retrofit2.http.POST
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.OutputStreamWriter
+import java.net.HttpURLConnection
 import java.net.URI
-import java.util.concurrent.TimeUnit
+import java.net.URL
 
-@JsonClass(generateAdapter = true)
 data class RentAgreementApiRequest(
     val landlordName: String,
     val tenantName: String,
@@ -29,22 +23,6 @@ data class RentAgreementApiRequest(
     val referenceCode: String
 )
 
-@JsonClass(generateAdapter = true)
-data class RentAgreementApiResponse(
-    val status: String? = null,
-    val agreementId: String? = null,
-    val pdfUrl: String? = null,
-    val message: String? = null
-)
-
-interface RentAgreementRetrofitService {
-    @POST("rent-agreements")
-    suspend fun createRentAgreement(
-        @Header("Authorization") authHeader: String?,
-        @Body request: RentAgreementApiRequest
-    ): Response<RentAgreementApiResponse>
-}
-
 data class RentAgreementSyncResult(
     val syncedWithApi: Boolean,
     val remoteAgreementId: String? = null,
@@ -52,17 +30,6 @@ data class RentAgreementSyncResult(
 )
 
 object RentAgreementApiClient {
-    private val moshi: Moshi by lazy {
-        Moshi.Builder().addLast(KotlinJsonAdapterFactory()).build()
-    }
-
-    private val okHttpClient: OkHttpClient by lazy {
-        OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(20, TimeUnit.SECONDS)
-            .writeTimeout(20, TimeUnit.SECONDS)
-            .build()
-    }
 
     fun isSafeExternalHttpsUrl(rawUrl: String): Boolean {
         val trimmed = rawUrl.trim()
@@ -93,49 +60,75 @@ object RentAgreementApiClient {
     suspend fun submitIfConfigured(
         adminOverrideUrl: String,
         payload: RentAgreementApiRequest
-    ): RentAgreementSyncResult {
+    ): RentAgreementSyncResult = withContext(Dispatchers.IO) {
         val defaultUrl = BuildConfig.RENT_AGREEMENT_API_BASE_URL.trim()
             .takeIf { it.isNotEmpty() && !it.startsWith("YOUR_") }
             .orEmpty()
         val baseUrl = adminOverrideUrl.trim().ifEmpty { defaultUrl }
         if (baseUrl.isEmpty()) {
-            return RentAgreementSyncResult(
+            return@withContext RentAgreementSyncResult(
                 syncedWithApi = false,
-                note = "Saved locally. Connect your Rent Agreement API URL in Admin Settings or AI Studio Secrets to enable live API sync."
+                note = "Saved locally. Connect your Rent Agreement API URL in Admin Settings anytime."
             )
         }
         if (!isSafeExternalHttpsUrl(baseUrl)) {
-            return RentAgreementSyncResult(
+            return@withContext RentAgreementSyncResult(
                 syncedWithApi = false,
                 note = "Saved locally. Rent Agreement API URL must be a valid public HTTPS endpoint."
             )
         }
-        val normalizedUrl = if (baseUrl.endsWith("/")) baseUrl else "$baseUrl/"
+        val endpoint = (if (baseUrl.endsWith("/")) baseUrl else "$baseUrl/") + "rent-agreements"
         val apiKey = BuildConfig.RENT_AGREEMENT_API_KEY.trim()
             .takeIf { it.isNotEmpty() && !it.startsWith("YOUR_") }
             .orEmpty()
-        val authHeader = if (apiKey.isNotEmpty()) "Bearer $apiKey" else null
 
-        return try {
-            val service = Retrofit.Builder()
-                .baseUrl(normalizedUrl)
-                .client(okHttpClient)
-                .addConverterFactory(MoshiConverterFactory.create(moshi))
-                .build()
-                .create(RentAgreementRetrofitService::class.java)
+        var connection: HttpURLConnection? = null
+        try {
+            connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 15_000
+                readTimeout = 20_000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+                setRequestProperty("Accept", "application/json")
+                if (apiKey.isNotEmpty()) {
+                    setRequestProperty("Authorization", "Bearer $apiKey")
+                }
+            }
 
-            val response = service.createRentAgreement(authHeader, payload)
-            if (response.isSuccessful) {
-                val body = response.body()
+            val bodyJson = JSONObject().apply {
+                put("landlordName", payload.landlordName)
+                put("tenantName", payload.tenantName)
+                put("phone", payload.phone)
+                put("state", payload.state)
+                put("city", payload.city)
+                put("propertyAddress", payload.propertyAddress)
+                put("monthlyRentInr", payload.monthlyRentInr)
+                put("securityDepositInr", payload.securityDepositInr)
+                put("tenureMonths", payload.tenureMonths)
+                put("stampDutyInr", payload.stampDutyInr)
+                put("referenceCode", payload.referenceCode)
+            }
+
+            OutputStreamWriter(connection.outputStream, Charsets.UTF_8).use { writer ->
+                writer.write(bodyJson.toString())
+                writer.flush()
+            }
+
+            val code = connection.responseCode
+            if (code in 200..299) {
+                val respText = connection.inputStream.bufferedReader().use { it.readText() }
+                val parsed = runCatching { JSONObject(respText) }.getOrNull()
                 RentAgreementSyncResult(
                     syncedWithApi = true,
-                    remoteAgreementId = body?.agreementId,
-                    note = body?.message ?: "Synced with Rent Agreement API successfully."
+                    remoteAgreementId = parsed?.optString("agreementId")?.takeIf { it.isNotBlank() },
+                    note = parsed?.optString("message")?.takeIf { it.isNotBlank() }
+                        ?: "Synced with Rent Agreement API successfully."
                 )
             } else {
                 RentAgreementSyncResult(
                     syncedWithApi = false,
-                    note = "Saved locally (Rent Agreement API returned HTTP ${response.code()})."
+                    note = "Saved locally (Rent Agreement API returned HTTP $code)."
                 )
             }
         } catch (e: Exception) {
@@ -143,6 +136,8 @@ object RentAgreementApiClient {
                 syncedWithApi = false,
                 note = "Saved locally (API unreachable: ${e.localizedMessage ?: "network error"})."
             )
+        } finally {
+            connection?.disconnect()
         }
     }
 }
