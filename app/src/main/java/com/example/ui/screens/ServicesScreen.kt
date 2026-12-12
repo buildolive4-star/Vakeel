@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,11 +23,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Description
@@ -35,8 +37,6 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -58,20 +58,46 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.CaCsServiceItem
 import com.example.data.LegalServiceItem
 import com.example.data.ServiceCategory
 import com.example.data.ServicePlan
 import com.example.data.UserProfile
 import com.example.data.VakilsearchCatalog
-import com.example.ui.components.categoryIcon
+import com.example.ui.components.Home3DIconKind
+import com.example.ui.components.InstitutionalBuilding3DIcon
+import com.example.ui.components.LuxuryDarkSummaryBanner
+import com.example.ui.components.LuxuryFilterChip
+import com.example.ui.components.LuxuryPillSearchField
+import com.example.ui.components.LuxurySegmentTab
+import com.example.ui.components.LuxurySegmentedBar
+import com.example.ui.components.Service3DBadgeIcon
+import com.example.ui.components.SubPageSkyHeroHeader
 import com.example.ui.components.formatInr
+import com.example.ui.components.luxuryBounceClick
+import com.example.ui.theme.LuxuryBackground
+import com.example.ui.theme.LuxuryGold
+import com.example.ui.theme.LuxuryGoldDeep
+import com.example.ui.theme.LuxuryGoldLight
+import com.example.ui.theme.LuxuryNavyPrimary
+import com.example.ui.theme.LuxuryNavySecondary
+import com.example.ui.theme.LuxuryOrange
+import com.example.ui.theme.LuxuryPinkGold
+import com.example.ui.theme.LuxuryRoyalBlue
+import com.example.ui.theme.LuxurySuccess
+import com.example.ui.theme.LuxuryTeal
+import com.example.ui.theme.LuxuryViolet
 import com.example.ui.theme.VakilEmerald
 import com.example.ui.theme.VakilGold
 import com.example.ui.theme.VakilNavy
@@ -137,102 +163,52 @@ fun ServicesScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(LuxuryBackground)
             .testTag("services_screen")
     ) {
-        // Header + Mode Switcher + Search
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Column {
-                Text(
-                    text = "VakeelDesk Services",
-                    style = MaterialTheme.typography.headlineLarge
+        // Unified Sky-Courthouse Hero Header with Crest Logo + Mode Switcher + Pill Search
+        SubPageSkyHeroHeader(
+            title = "Legal & Tax Desk",
+            subtitle = if (showCaCsMode) {
+                "${caCsCatalog.size} CA & CS filings • Transparent Govt + Service fee"
+            } else {
+                "${services.size} flagship court, business & compliance plans"
+            },
+            badgeLabel = if (showCaCsMode) "${caCsCatalog.size} CA/CS" else "VERIFIED",
+            showAdvocateSticker = true,
+            bottomSlot = {
+                LuxurySegmentedBar(
+                    tabs = listOf(
+                        LuxurySegmentTab("Featured (${services.size})", "tab_featured_services"),
+                        LuxurySegmentTab("CA / CS Catalog (${caCsCatalog.size})", "tab_cacs_catalog")
+                    ),
+                    selectedIndex = if (showCaCsMode) 1 else 0,
+                    onSelect = { idx -> onToggleCaCsMode(idx == 1) }
                 )
-                Text(
-                    text = if (showCaCsMode) {
-                        "${caCsCatalog.size} CA & CS filings with transparent Govt + Service fee"
+
+                LuxuryPillSearchField(
+                    query = searchQuery,
+                    onQueryChange = { searchQuery = it.take(60) },
+                    placeholder = if (showCaCsMode) {
+                        "Search GST, ITR, Pvt Ltd, FSSAI, ISO, Uttar Pradesh..."
                     } else {
-                        "${services.size} flagship legal, court & compliance services"
+                        "Search Court Marriage, Rent Agreement, Challan, GST..."
                     },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    testTag = "services_search_input"
                 )
             }
-
-            // Segmented Switcher: Featured Services vs CA/CS 239 Catalog
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                listOf(
-                    false to "Featured (${services.size})",
-                    true to "CA / CS Catalog (${caCsCatalog.size})"
-                ).forEach { (isCaCs, label) ->
-                    val selected = showCaCsMode == isCaCs
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (selected) VakilNavy else Color.Transparent)
-                            .clickable { onToggleCaCsMode(isCaCs) }
-                            .padding(vertical = 10.dp)
-                            .testTag(if (isCaCs) "tab_cacs_catalog" else "tab_featured_services"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = if (selected) VakilGold else MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it.take(60) },
-                placeholder = {
-                    Text(
-                        if (showCaCsMode) "Search GST, ITR, Pvt Ltd, FSSAI, ISO, Uttar Pradesh..."
-                        else "Search Court Marriage, Rent, Challan, GST..."
-                    )
-                },
-                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Rounded.Close, contentDescription = "Clear search")
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("services_search_input")
-            )
-        }
+        )
 
         if (showCaCsMode) {
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(bottom = 12.dp)
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(caCsCategories) { cat ->
-                    FilterChip(
+                    LuxuryFilterChip(
                         selected = selectedCaCsCat == cat,
                         onClick = { selectedCaCsCat = cat },
-                        label = { Text(cat) },
+                        label = cat,
                         modifier = Modifier.testTag("cacs_cat_${cat.lowercase().replace(" ", "_")}")
                     )
                 }
@@ -244,16 +220,31 @@ fun ServicesScreen(
                 )
             } else {
                 LazyColumn(
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 4.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     item {
-                        Text(
-                            text = "Showing ${filteredCaCs.size} CA & CS compliance items",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 2.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Showing ${filteredCaCs.size} ICAI & ICSI compliance filings",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = LuxuryNavyPrimary
+                            )
+                            Text(
+                                text = "Tap to book",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = LuxuryGoldDeep,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                     items(filteredCaCs, key = { "${it.sr}_${it.name}" }) { item ->
                         CaCsServiceCard(
@@ -261,28 +252,27 @@ fun ServicesScreen(
                             onBookClick = { selectedCaCsItem = item }
                         )
                     }
-                    item { Spacer(modifier = Modifier.height(20.dp)) }
+                    item { Spacer(modifier = Modifier.height(22.dp)) }
                 }
             }
         } else {
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(bottom = 12.dp)
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 item {
-                    FilterChip(
+                    LuxuryFilterChip(
                         selected = selectedCategory == null,
                         onClick = { onSelectCategory(null) },
-                        label = { Text("All (${services.size})") },
+                        label = "All (${services.size})",
                         modifier = Modifier.testTag("filter_cat_all")
                     )
                 }
                 items(ServiceCategory.entries) { cat ->
-                    FilterChip(
+                    LuxuryFilterChip(
                         selected = selectedCategory == cat,
                         onClick = { onSelectCategory(if (selectedCategory == cat) null else cat) },
-                        label = { Text(cat.shortLabel) },
+                        label = cat.shortLabel,
                         modifier = Modifier.testTag("filter_cat_${cat.key.lowercase()}")
                     )
                 }
@@ -292,8 +282,8 @@ fun ServicesScreen(
                 EmptyServicesState("Try clearing your search or choosing another category.")
             } else {
                 LazyColumn(
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(filteredServices, key = { it.id }) { service ->
@@ -302,7 +292,7 @@ fun ServicesScreen(
                             onClick = { onSelectService(service) }
                         )
                     }
-                    item { Spacer(modifier = Modifier.height(20.dp)) }
+                    item { Spacer(modifier = Modifier.height(22.dp)) }
                 }
             }
         }
@@ -329,28 +319,46 @@ private fun EmptyServicesState(message: String) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(32.dp),
+            .padding(28.dp),
         contentAlignment = Alignment.Center
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = Color.White,
+            shadowElevation = 3.dp,
+            border = BorderStroke(1.dp, Color(0xFFDCE6F5))
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Search,
-                contentDescription = null,
-                modifier = Modifier.size(48.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = "No matching services found",
-                style = MaterialTheme.typography.titleMedium
-            )
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Column(
+                modifier = Modifier.padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFEAF2FF)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Search,
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
+                        tint = LuxuryNavyPrimary
+                    )
+                }
+                Text(
+                    text = "No matching services found",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = LuxuryNavyPrimary
+                )
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LuxuryNavySecondary.copy(alpha = 0.72f)
+                )
+            }
         }
     }
 }
@@ -360,64 +368,62 @@ private fun CaCsServiceCard(
     item: CaCsServiceItem,
     onBookClick: () -> Unit
 ) {
-    Card(
+    Surface(
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        color = Color.White,
+        shadowElevation = 3.dp,
+        border = BorderStroke(1.dp, Color(0xFFDBEAFE)),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onBookClick() }
+            .luxuryBounceClick { onBookClick() }
             .testTag("cacs_card_${item.sr}")
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.padding(13.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(VakilNavy.copy(alpha = 0.09f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.AccountBalance,
-                        contentDescription = null,
-                        tint = VakilNavy,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                InstitutionalBuilding3DIcon(modifier = Modifier.size(42.dp))
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "#${item.sr}",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = MaterialTheme.colorScheme.secondaryContainer
+                            shape = RoundedCornerShape(50),
+                            color = Color(0xFFEFF6FF),
+                            border = BorderStroke(1.dp, Color(0xFFBFDBFE))
+                        ) {
+                            Text(
+                                text = "#${item.sr}",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = LuxuryRoyalBlue,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = Color(0xFFFEF3C7),
+                            border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.55f))
                         ) {
                             Text(
                                 text = item.category,
                                 style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                fontWeight = FontWeight.Bold,
+                                color = VakilOnGold,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                             )
                         }
                     }
                     Text(
                         text = item.name,
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = LuxuryNavyPrimary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -425,34 +431,56 @@ private fun CaCsServiceCard(
             }
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFFF6F9FF))
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
                     Text(
-                        text = "Govt: ${formatInr(item.govtFeeInr)} • Service: ${formatInr(item.serviceFeeInr)}",
+                        text = "Govt: ${formatInr(item.govtFeeInr)} • Fee: ${formatInr(item.serviceFeeInr)}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = LuxuryNavySecondary.copy(alpha = 0.78f)
                     )
                     Text(
                         text = "Total ${formatInr(item.totalFeeInr)}",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = LuxuryNavyPrimary
                     )
                 }
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = VakilNavy
+                    shape = RoundedCornerShape(50),
+                    color = Color.Transparent,
+                    border = BorderStroke(1.dp, LuxuryGoldDeep.copy(alpha = 0.65f))
                 ) {
-                    Text(
-                        text = "Book Now",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = VakilGold,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                    )
+                    Row(
+                        modifier = Modifier
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = listOf(LuxuryGoldLight, LuxuryGold, Color(0xFFF5B700))
+                                )
+                            )
+                            .padding(horizontal = 13.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "Book Now",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = VakilOnGold
+                        )
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = null,
+                            tint = VakilOnGold,
+                            modifier = Modifier.size(13.dp)
+                        )
+                    }
                 }
             }
         }
@@ -478,7 +506,7 @@ private fun CaCsBookingSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = Color.White
     ) {
         Column(
             modifier = Modifier
@@ -492,76 +520,100 @@ private fun CaCsBookingSheet(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(
-                        text = item.category.uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.tertiary
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.img_vakeeldesk_crest_sticker),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(36.dp)
                     )
-                    Text(
-                        text = item.name,
-                        style = MaterialTheme.typography.headlineSmall
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = item.category.uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = LuxuryRoyalBlue
+                        )
+                        Text(
+                            text = item.name,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = LuxuryNavyPrimary
+                        )
+                    }
                 }
                 IconButton(onClick = onDismiss) {
                     Icon(Icons.Rounded.Close, contentDescription = "Close CA/CS booking")
                 }
             }
 
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = VakilNavy,
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            LuxuryDarkSummaryBanner {
                 Row(
-                    modifier = Modifier.padding(14.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(
                             text = "Govt Fee: ${formatInr(item.govtFeeInr)}",
                             style = MaterialTheme.typography.labelMedium,
-                            color = Color.White.copy(alpha = 0.85f)
+                            color = Color.White.copy(alpha = 0.88f)
                         )
                         Text(
                             text = "Professional Fee: ${formatInr(item.serviceFeeInr)}",
                             style = MaterialTheme.typography.labelMedium,
-                            color = Color.White.copy(alpha = 0.85f)
+                            color = Color.White.copy(alpha = 0.88f)
                         )
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text("TOTAL", style = MaterialTheme.typography.labelSmall, color = VakilGold)
+                        Text("TOTAL FEE", style = MaterialTheme.typography.labelSmall, color = LuxuryGoldLight)
                         Text(
                             text = formatInr(item.totalFeeInr),
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.ExtraBold,
-                            color = VakilGold
+                            color = LuxuryGold
                         )
                     }
                 }
             }
 
             Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                shape = RoundedCornerShape(14.dp),
+                color = Color(0xFFF6F9FF),
+                border = BorderStroke(1.dp, Color(0xFFDCE6F5)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
                     modifier = Modifier.padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(Icons.Rounded.Description, contentDescription = null, tint = VakilNavy, modifier = Modifier.size(16.dp))
-                        Text("Key Documents Needed", style = MaterialTheme.typography.titleSmall)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.Description,
+                            contentDescription = null,
+                            tint = LuxuryNavyPrimary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            "Key Documents Needed",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = LuxuryNavyPrimary
+                        )
                     }
                     Text(
                         text = item.docsHint,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = LuxuryNavySecondary.copy(alpha = 0.8f)
                     )
                 }
             }
@@ -571,7 +623,9 @@ private fun CaCsBookingSheet(
                 onValueChange = { clientName = it.take(80) },
                 label = { Text("Applicant / Business Name *") },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth().testTag("cacs_name_input")
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("cacs_name_input")
             )
             OutlinedTextField(
                 value = phone,
@@ -579,7 +633,9 @@ private fun CaCsBookingSheet(
                 label = { Text("Mobile / WhatsApp Number *") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth().testTag("cacs_phone_input")
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("cacs_phone_input")
             )
             OutlinedTextField(
                 value = city,
@@ -615,7 +671,7 @@ private fun CaCsBookingSheet(
                 if (isBusy) {
                     CircularProgressIndicator(modifier = Modifier.size(22.dp), color = VakilOnGold, strokeWidth = 2.dp)
                 } else {
-                    Text("Confirm Filing • ${formatInr(item.totalFeeInr)}", fontWeight = FontWeight.Bold)
+                    Text("Confirm Filing • ${formatInr(item.totalFeeInr)}", fontWeight = FontWeight.ExtraBold)
                 }
             }
         }
@@ -627,115 +683,140 @@ private fun ServiceCatalogCard(
     service: LegalServiceItem,
     onClick: () -> Unit
 ) {
-    Card(
+    val (accent, iconKind) = remember(service.category) {
+        when (service.category) {
+            ServiceCategory.COURT_PERSONAL -> LuxuryPinkGold to Home3DIconKind.COURT_DOCS
+            ServiceCategory.BUSINESS_SETUP -> LuxuryRoyalBlue to Home3DIconKind.BUSINESS_REG
+            ServiceCategory.TAX_GST -> LuxuryTeal to Home3DIconKind.TAX_GST
+            ServiceCategory.TRADEMARK_IP -> LuxuryViolet to Home3DIconKind.INTELLECTUAL_PROP
+            ServiceCategory.LEGAL_DOCS -> LuxuryRoyalBlue to Home3DIconKind.AGREEMENTS
+            ServiceCategory.LICENSES -> LuxuryOrange to Home3DIconKind.COMPLIANCE
+        }
+    }
+
+    Surface(
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        color = Color.White,
+        shadowElevation = 3.dp,
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.24f)),
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() }
+            .luxuryBounceClick { onClick() }
             .testTag("service_card_${service.id}")
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(11.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(46.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = categoryIcon(service.category),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Service3DBadgeIcon(
+                    kind = iconKind,
+                    accent = accent,
+                    modifier = Modifier.size(44.dp)
+                )
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text(
-                            text = service.category.shortLabel.uppercase(),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.tertiary,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Rounded.Star,
-                                contentDescription = null,
-                                tint = Color(0xFFD97706),
-                                modifier = Modifier.size(13.dp)
-                            )
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = accent.copy(alpha = 0.10f),
+                            border = BorderStroke(1.dp, accent.copy(alpha = 0.30f))
+                        ) {
                             Text(
-                                text = " ${service.rating}",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold
+                                text = service.category.shortLabel.uppercase(),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                                color = accent,
+                                fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                             )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = Color(0xFFFFFBEB),
+                            border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.55f))
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Star,
+                                    contentDescription = null,
+                                    tint = LuxuryGoldDeep,
+                                    modifier = Modifier.size(12.dp)
+                                )
+                                Text(
+                                    text = " ${service.rating}",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = VakilOnGold
+                                )
+                            }
                         }
                     }
                     Text(
                         text = service.title,
                         style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = LuxuryNavyPrimary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = service.subtitle,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = LuxuryNavySecondary.copy(alpha = 0.74f),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color(0xFFF6F9FF))
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
                             text = formatInr(service.startingPriceInr),
-                            style = MaterialTheme.typography.titleLarge,
+                            style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = LuxuryNavyPrimary
                         )
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = VakilEmerald.copy(alpha = 0.12f)
+                            shape = RoundedCornerShape(50),
+                            color = LuxurySuccess.copy(alpha = 0.13f)
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Schedule,
                                     contentDescription = null,
-                                    tint = VakilEmerald,
-                                    modifier = Modifier.size(12.dp)
+                                    tint = LuxurySuccess,
+                                    modifier = Modifier.size(11.dp)
                                 )
                                 Text(
                                     text = service.turnaroundLabel,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = VakilEmerald
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                    fontWeight = FontWeight.Bold,
+                                    color = LuxurySuccess
                                 )
                             }
                         }
@@ -743,20 +824,41 @@ private fun ServiceCatalogCard(
                     Text(
                         text = service.govtFeeNote,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = LuxuryNavySecondary.copy(alpha = 0.70f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = VakilNavy
+                    shape = RoundedCornerShape(50),
+                    color = Color.Transparent,
+                    border = BorderStroke(1.dp, LuxuryGoldDeep.copy(alpha = 0.65f))
                 ) {
-                    Text(
-                        text = "View Plans",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = VakilGold,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
-                    )
+                    Row(
+                        modifier = Modifier
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = listOf(LuxuryGoldLight, LuxuryGold, Color(0xFFF5B700))
+                                )
+                            )
+                            .padding(horizontal = 13.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "View Plans",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = VakilOnGold
+                        )
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = null,
+                            tint = VakilOnGold,
+                            modifier = Modifier.size(13.dp)
+                        )
+                    }
                 }
             }
         }
@@ -809,7 +911,7 @@ fun ServiceApplicationSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = Color.White
     ) {
         Column(
             modifier = Modifier
@@ -818,46 +920,64 @@ fun ServiceApplicationSheet(
                 .padding(horizontal = 20.dp)
                 .navigationBarsPadding()
                 .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = service.category.label.uppercase(),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.tertiary,
-                        fontWeight = FontWeight.Bold
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.img_vakeeldesk_crest_sticker),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(38.dp)
                     )
-                    Text(
-                        text = service.title,
-                        style = MaterialTheme.typography.headlineSmall
-                    )
-                    Text(
-                        text = "${service.turnaroundLabel} • ${service.govtFeeNote}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = service.category.label.uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = LuxuryRoyalBlue,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            text = service.title,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = LuxuryNavyPrimary
+                        )
+                        Text(
+                            text = "${service.turnaroundLabel} • ${service.govtFeeNote}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LuxuryNavySecondary.copy(alpha = 0.72f)
+                        )
+                    }
                 }
                 IconButton(onClick = onDismiss) {
                     Icon(Icons.Rounded.Close, contentDescription = "Close service details")
                 }
             }
 
-            Text(text = "Choose Your Package", style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = "Choose Your Package",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = LuxuryNavyPrimary
+            )
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 service.plans.forEachIndexed { idx, plan ->
                     val selected = idx == selectedPlanIdx
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                        color = if (selected) Color(0xFFF3F8FF) else Color(0xFFFAFAFC),
                         border = BorderStroke(
                             width = if (selected) 2.dp else 1.dp,
-                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
+                            color = if (selected) LuxuryNavyPrimary else Color(0xFFDCE6F5)
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -880,7 +1000,8 @@ fun ServiceApplicationSheet(
                                     Text(
                                         text = plan.name,
                                         style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = LuxuryNavyPrimary
                                     )
                                     if (plan.badge != null) {
                                         Surface(
@@ -901,7 +1022,7 @@ fun ServiceApplicationSheet(
                                     text = formatInr(plan.priceInr),
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = LuxuryNavyPrimary
                                 )
                             }
                             plan.highlights.forEach { bullet ->
@@ -917,7 +1038,8 @@ fun ServiceApplicationSheet(
                                     )
                                     Text(
                                         text = bullet,
-                                        style = MaterialTheme.typography.bodySmall
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = LuxuryNavySecondary
                                     )
                                 }
                             }
@@ -928,7 +1050,8 @@ fun ServiceApplicationSheet(
 
             Surface(
                 shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                color = Color(0xFFF6F9FF),
+                border = BorderStroke(1.dp, Color(0xFFDCE6F5)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
@@ -942,27 +1065,34 @@ fun ServiceApplicationSheet(
                         Icon(
                             imageVector = Icons.Rounded.Description,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = LuxuryNavyPrimary,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
                             text = "Documents Checklist",
-                            style = MaterialTheme.typography.titleSmall
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = LuxuryNavyPrimary
                         )
                     }
                     service.requiredDocs.forEach { doc ->
                         Text(
                             text = "• $doc",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = LuxuryNavySecondary.copy(alpha = 0.82f)
                         )
                     }
                 }
             }
 
-            HorizontalDivider()
+            HorizontalDivider(color = Color(0xFFE5ECF6))
 
-            Text(text = "Applicant & Filing Details", style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = "Applicant & Filing Details",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = LuxuryNavyPrimary
+            )
 
             OutlinedTextField(
                 value = businessName,
@@ -1066,7 +1196,7 @@ fun ServiceApplicationSheet(
                     Text(
                         text = "Submit Request • ${formatInr(activePlan.priceInr)}",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.ExtraBold
                     )
                 }
             }

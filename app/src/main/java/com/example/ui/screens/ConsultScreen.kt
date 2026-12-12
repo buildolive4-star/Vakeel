@@ -34,18 +34,14 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -75,6 +71,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.AppPricingConfig
 import com.example.data.DirectoryAdvocate
@@ -83,16 +80,39 @@ import com.example.data.ExpertRole
 import com.example.data.ExpertSpecialist
 import com.example.data.VakilsearchCatalog
 import com.example.ui.components.AvatarMonogram
+import com.example.ui.components.GoldenJusticeScales3D
+import com.example.ui.components.JudgeGavel3DIcon
+import com.example.ui.components.LuxuryDarkSummaryBanner
+import com.example.ui.components.LuxuryFilterChip
+import com.example.ui.components.LuxuryPillSearchField
+import com.example.ui.components.LuxurySegmentTab
+import com.example.ui.components.LuxurySegmentedBar
+import com.example.ui.components.PulsingLiveDot
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.StatusPill
+import com.example.ui.components.SubPageSkyHeroHeader
 import com.example.ui.components.VerifiedBadge
 import com.example.ui.components.formatInr
+import com.example.ui.components.luxuryBounceClick
+import com.example.ui.components.rememberGlowPulse
+import com.example.ui.components.rememberLuxuryMotionPhase
+import com.example.ui.components.rememberReducedMotion
+import com.example.ui.theme.LuxuryBackground
+import com.example.ui.theme.LuxuryGold
+import com.example.ui.theme.LuxuryGoldDeep
+import com.example.ui.theme.LuxuryGoldLight
+import com.example.ui.theme.LuxuryNavyPrimary
+import com.example.ui.theme.LuxuryNavySecondary
+import com.example.ui.theme.LuxuryRoyalBlue
+import com.example.ui.theme.LuxurySuccess
+import com.example.ui.theme.LuxurySuccessGlow
 import com.example.ui.theme.VakilEmerald
 import com.example.ui.theme.VakilGold
 import com.example.ui.theme.VakilNavy
-import com.example.ui.theme.VakilNavyDark
 import com.example.ui.theme.VakilOnGold
+import kotlin.math.PI
 import kotlin.math.ceil
+import kotlin.math.sin
 
 private const val ADVOCATES_PAGE_SIZE = 24
 private val practiceAreaFilters = listOf("All", "Civil and Criminal", "Civil", "Criminal")
@@ -139,6 +159,11 @@ fun ConsultScreen(
     var dirPage by remember { mutableIntStateOf(1) }
     var directoryBookingTarget by remember { mutableStateOf<DirectoryAdvocate?>(null) }
 
+    val reducedMotion = rememberReducedMotion()
+    val phase = rememberLuxuryMotionPhase(reducedMotion).value
+    val pulse = rememberGlowPulse(reducedMotion).value
+    val scalesSway = if (reducedMotion) 0f else sin(phase * 2f * PI.toFloat()) * 3f
+
     val filteredExperts = remember(experts, selectedRole) {
         experts.filter { selectedRole == null || it.role == selectedRole }
     }
@@ -171,345 +196,334 @@ fun ConsultScreen(
         if (filteredDirectory.isEmpty()) emptyList() else filteredDirectory.subList(startIdx, endIdx)
     }
 
-    LazyColumn(
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .testTag("consult_screen"),
-        contentPadding = PaddingValues(bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .background(LuxuryBackground)
+            .testTag("consult_screen")
     ) {
-        // 1. Consultation Fee & Trust Banner
-        item {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 10.dp)
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(VakilNavyDark)
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.img_expert_consult_1796998587760),
-                    contentDescription = "Verified VakeelDesk consultation banner",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.matchParentSize()
+        // Unified Bright Sky-Courthouse Header with Crest Logo + Advocate Sticker + Segmented Tabs
+        SubPageSkyHeroHeader(
+            title = "Consult Desk",
+            subtitle = "Bar Council, ICAI & ICSI Verified Experts On Demand",
+            badgeLabel = "10-MIN MATCH",
+            showAdvocateSticker = true,
+            bottomSlot = {
+                LuxurySegmentedBar(
+                    tabs = listOf(
+                        LuxurySegmentTab("Verified Pros (${experts.size})", "consult_tab_verified"),
+                        LuxurySegmentTab("Bar Directory (${directoryAdvocates.size})", "consult_tab_directory")
+                    ),
+                    selectedIndex = if (showDirectoryMode) 1 else 0,
+                    onSelect = { idx -> onToggleDirectoryMode(idx == 1) }
                 )
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .background(
-                            Brush.horizontalGradient(
-                                colors = listOf(
-                                    VakilNavyDark.copy(alpha = 0.95f),
-                                    VakilNavy.copy(alpha = 0.80f),
-                                    VakilNavyDark.copy(alpha = 0.45f)
-                                )
-                            )
-                        )
-                )
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+            }
+        )
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(top = 8.dp, bottom = 26.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // 1. Luxury Atmospheric Instant Fee Banner with 3D Justice Scales
+            item {
+                LuxuryDarkSummaryBanner(
+                    modifier = Modifier.padding(horizontal = 16.dp)
                 ) {
-                    Text(
-                        text = "VakeelDesk INSTANT CONSULTATION",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = VakilGold
-                    )
-                    Text(
-                        text = "Verified ADV, CA &\nCS On Demand",
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = Color.White
-                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = VakilGold,
-                            modifier = Modifier.weight(1f)
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
-                                Icon(Icons.Rounded.Call, contentDescription = null, tint = VakilOnGold, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
+                                PulsingLiveDot(
+                                    coreColor = LuxurySuccessGlow,
+                                    glowColor = LuxurySuccess,
+                                    pulse = pulse,
+                                    size = 6.dp
+                                )
                                 Text(
-                                    text = "Audio • ${formatInr(pricingConfig.audioCallFeeInr)}",
-                                    style = MaterialTheme.typography.labelLarge,
+                                    text = "INSTANT ADV, CA & CS CALL",
+                                    style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = VakilOnGold
+                                    color = LuxuryGold
                                 )
                             }
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = Color.White.copy(alpha = 0.16f),
-                            border = BorderStroke(1.dp, VakilGold.copy(alpha = 0.65f)),
-                            modifier = Modifier.weight(1f)
-                        ) {
+                            Text(
+                                text = "Talk to Verified Legal & Tax Pros",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color.White
+                            )
                             Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Icon(Icons.Rounded.Videocam, contentDescription = null, tint = VakilGold, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "Video • ${formatInr(pricingConfig.videoCallFeeInr)}",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = Color.White
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // 2. Mode Switcher: Verified ADV/CA/CS vs 11,512 Bar-Council Directory
-        item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                listOf(
-                    false to "Verified Pros (${experts.size})",
-                    true to "Bar Directory (${directoryAdvocates.size})"
-                ).forEach { (isDir, label) ->
-                    val selected = showDirectoryMode == isDir
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (selected) VakilNavy else Color.Transparent)
-                            .clickable { onToggleDirectoryMode(isDir) }
-                            .padding(vertical = 10.dp)
-                            .testTag(if (isDir) "consult_tab_directory" else "consult_tab_verified"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = if (selected) VakilGold else MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-        }
-
-        // 3. My Booked Consultations (when present)
-        if (consultations.isNotEmpty()) {
-            item {
-                SectionHeader(
-                    title = "My Booked Consultations",
-                    subtitle = "${consultations.size} active/past session(s)",
-                    modifier = Modifier.padding(horizontal = 20.dp)
-                )
-            }
-            items(consultations, key = { it.id }) { booking ->
-                BookedConsultationCard(
-                    booking = booking,
-                    onReschedule = { reschedulingItem = booking },
-                    onComplete = { onMarkCompleted(booking.id) },
-                    onCancel = { onCancelConsultation(booking.id) },
-                    modifier = Modifier.padding(horizontal = 20.dp)
-                )
-            }
-        }
-
-        if (showDirectoryMode) {
-            // Bar-Council Advocate Directory (11,512)
-            item {
-                Column(
-                    modifier = Modifier.padding(horizontal = 20.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    SectionHeader(
-                        title = "Bar-Council Advocate Directory",
-                        subtitle = "${filteredDirectory.size} advocates matching filters"
-                    )
-                    OutlinedTextField(
-                        value = dirQuery,
-                        onValueChange = { dirQuery = it.take(60) },
-                        placeholder = { Text("Search advocate name, enrollment no., court...") },
-                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                        trailingIcon = {
-                            if (dirQuery.isNotEmpty()) {
-                                IconButton(onClick = { dirQuery = "" }) {
-                                    Icon(Icons.Rounded.Close, contentDescription = "Clear search")
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = Color.Transparent,
+                                    border = BorderStroke(1.dp, LuxuryGoldDeep.copy(alpha = 0.7f))
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .background(
+                                                Brush.horizontalGradient(
+                                                    colors = listOf(LuxuryGoldLight, LuxuryGold)
+                                                )
+                                            )
+                                            .padding(horizontal = 11.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.Call,
+                                            contentDescription = null,
+                                            tint = VakilOnGold,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Text(
+                                            text = "Audio ${formatInr(pricingConfig.audioCallFeeInr)}",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = VakilOnGold
+                                        )
+                                    }
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = Color.White.copy(alpha = 0.14f),
+                                    border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.65f))
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.Videocam,
+                                            contentDescription = null,
+                                            tint = LuxuryGold,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Text(
+                                            text = "Video ${formatInr(pricingConfig.videoCallFeeInr)}",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = Color.White
+                                        )
+                                    }
                                 }
                             }
-                        },
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("directory_search_input")
+                        }
+
+                        GoldenJusticeScales3D(
+                            swayAngleDeg = scalesSway,
+                            shieldGlowAlpha = 0.45f + 0.45f * pulse,
+                            modifier = Modifier.size(72.dp)
+                        )
+                    }
+                }
+            }
+
+            // 2. My Booked Consultations (when present)
+            if (consultations.isNotEmpty()) {
+                item {
+                    SectionHeader(
+                        title = "My Booked Consultations",
+                        subtitle = "${consultations.size} active/past session(s)",
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                }
+                items(consultations, key = { it.id }) { booking ->
+                    BookedConsultationCard(
+                        booking = booking,
+                        onReschedule = { reschedulingItem = booking },
+                        onComplete = { onMarkCompleted(booking.id) },
+                        onCancel = { onCancelConsultation(booking.id) },
+                        modifier = Modifier.padding(horizontal = 16.dp)
                     )
                 }
             }
 
-            item {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(practiceAreaFilters) { area ->
-                        FilterChip(
-                            selected = dirPractice == area,
-                            onClick = { dirPractice = area },
-                            label = { Text(area) }
-                        )
-                    }
-                }
-            }
-
-            item {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(VakilsearchCatalog.barCouncilStates) { st ->
-                        FilterChip(
-                            selected = dirState == st,
-                            onClick = { dirState = st },
-                            label = { Text(st) }
-                        )
-                    }
-                }
-            }
-
-            if (filteredDirectory.isEmpty()) {
+            if (showDirectoryMode) {
+                // Bar-Council Advocate Directory (11,512)
                 item {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
+                    Column(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            text = "No Bar-Council advocates matched your search/state filter.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(20.dp)
+                        SectionHeader(
+                            title = "Bar-Council Advocate Directory",
+                            subtitle = "${filteredDirectory.size} Bar-enrolled advocates matching filters"
                         )
+                        LuxuryPillSearchField(
+                            query = dirQuery,
+                            onQueryChange = { dirQuery = it.take(60) },
+                            placeholder = "Search advocate name, enrollment no., court...",
+                            testTag = "directory_search_input"
+                        )
+                    }
+                }
+
+                item {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(practiceAreaFilters) { area ->
+                            LuxuryFilterChip(
+                                selected = dirPractice == area,
+                                onClick = { dirPractice = area },
+                                label = area
+                            )
+                        }
+                    }
+                }
+
+                item {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(VakilsearchCatalog.barCouncilStates) { st ->
+                            LuxuryFilterChip(
+                                selected = dirState == st,
+                                onClick = { dirState = st },
+                                label = st
+                            )
+                        }
+                    }
+                }
+
+                if (filteredDirectory.isEmpty()) {
+                    item {
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = Color.White,
+                            border = BorderStroke(1.dp, Color(0xFFDCE6F5)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                        ) {
+                            Text(
+                                text = "No Bar-Council advocates matched your search/state filter.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = LuxuryNavySecondary.copy(alpha = 0.75f),
+                                modifier = Modifier.padding(20.dp)
+                            )
+                        }
+                    }
+                } else {
+                    item {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 18.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Showing ${startIdx + 1}–$endIdx of ${filteredDirectory.size}",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = LuxuryNavyPrimary
+                            )
+                            Text(
+                                text = "Page $safePage / $totalPages",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = LuxuryNavySecondary.copy(alpha = 0.72f)
+                            )
+                        }
+                    }
+
+                    items(pagedAdvocates, key = { "${it.enrollmentNo}_${it.name}" }) { adv ->
+                        DirectoryAdvocateCard(
+                            advocate = adv,
+                            onConsult = { directoryBookingTarget = adv },
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                    }
+
+                    item {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = { if (safePage > 1) dirPage = safePage - 1 },
+                                enabled = safePage > 1,
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, Color(0xFFDCE6F5)),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("directory_prev_page")
+                            ) {
+                                Text("← Previous", fontWeight = FontWeight.Bold)
+                            }
+                            Button(
+                                onClick = { if (safePage < totalPages) dirPage = safePage + 1 },
+                                enabled = safePage < totalPages,
+                                colors = ButtonDefaults.buttonColors(containerColor = LuxuryNavyPrimary, contentColor = LuxuryGold),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("directory_next_page")
+                            ) {
+                                Text("Next Page →", fontWeight = FontWeight.Bold)
+                            }
+                        }
                     }
                 }
             } else {
+                // Verified Specialists
                 item {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Showing ${startIdx + 1}–$endIdx of ${filteredDirectory.size}",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SectionHeader(
+                            title = "Verified ADV, CA & CS (${filteredExperts.size})",
+                            subtitle = "Admin-verified Bar Council, ICAI & ICSI specialists",
+                            modifier = Modifier.padding(horizontal = 16.dp)
                         )
-                        Text(
-                            text = "Page $safePage / $totalPages",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            item {
+                                LuxuryFilterChip(
+                                    selected = selectedRole == null,
+                                    onClick = { selectedRole = null },
+                                    label = "All Verified",
+                                    modifier = Modifier.testTag("expert_filter_all")
+                                )
+                            }
+                            items(ExpertRole.entries) { role ->
+                                LuxuryFilterChip(
+                                    selected = selectedRole == role,
+                                    onClick = { selectedRole = if (selectedRole == role) null else role },
+                                    label = role.label,
+                                    modifier = Modifier.testTag("expert_filter_${role.key.lowercase()}")
+                                )
+                            }
+                        }
                     }
                 }
 
-                items(pagedAdvocates, key = { "${it.enrollmentNo}_${it.name}" }) { adv ->
-                    DirectoryAdvocateCard(
-                        advocate = adv,
-                        onConsult = { directoryBookingTarget = adv },
-                        modifier = Modifier.padding(horizontal = 20.dp)
+                items(filteredExperts, key = { it.id }) { expert ->
+                    ExpertSpecialistCard(
+                        expert = expert,
+                        onBookAudio = { bookingTarget = expert to "AUDIO" },
+                        onBookVideo = { bookingTarget = expert to "VIDEO" },
+                        modifier = Modifier.padding(horizontal = 16.dp)
                     )
                 }
-
-                // Pagination Controls
-                item {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = { if (safePage > 1) dirPage = safePage - 1 },
-                            enabled = safePage > 1,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("directory_prev_page")
-                        ) {
-                            Text("← Previous")
-                        }
-                        Button(
-                            onClick = { if (safePage < totalPages) dirPage = safePage + 1 },
-                            enabled = safePage < totalPages,
-                            colors = ButtonDefaults.buttonColors(containerColor = VakilNavy, contentColor = VakilGold),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("directory_next_page")
-                        ) {
-                            Text("Next Page →", fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-        } else {
-            // Verified Specialists
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SectionHeader(
-                        title = "Verified ADV, CA & CS (${filteredExperts.size})",
-                        subtitle = "Admin-verified Bar Council, ICAI & ICSI professionals",
-                        modifier = Modifier.padding(horizontal = 20.dp)
-                    )
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 20.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        item {
-                            FilterChip(
-                                selected = selectedRole == null,
-                                onClick = { selectedRole = null },
-                                label = { Text("All Verified") },
-                                modifier = Modifier.testTag("expert_filter_all")
-                            )
-                        }
-                        items(ExpertRole.entries) { role ->
-                            FilterChip(
-                                selected = selectedRole == role,
-                                onClick = { selectedRole = if (selectedRole == role) null else role },
-                                label = { Text(role.label) },
-                                modifier = Modifier.testTag("expert_filter_${role.key.lowercase()}")
-                            )
-                        }
-                    }
-                }
-            }
-
-            items(filteredExperts, key = { it.id }) { expert ->
-                ExpertSpecialistCard(
-                    expert = expert,
-                    onBookAudio = { bookingTarget = expert to "AUDIO" },
-                    onBookVideo = { bookingTarget = expert to "VIDEO" },
-                    modifier = Modifier.padding(horizontal = 20.dp)
-                )
             }
         }
     }
@@ -562,39 +576,43 @@ private fun DirectoryAdvocateCard(
     onConsult: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
+    Surface(
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = modifier.fillMaxWidth()
+        color = Color.White,
+        shadowElevation = 3.dp,
+        border = BorderStroke(1.dp, Color(0xFFFDE68A)),
+        modifier = modifier
+            .fillMaxWidth()
+            .luxuryBounceClick { onConsult() }
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(13.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                AvatarMonogram(name = advocate.name)
+                JudgeGavel3DIcon(modifier = Modifier.size(40.dp))
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = advocate.name,
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = LuxuryNavyPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = "Bar Council of ${advocate.barCouncil}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
+                        color = LuxuryRoyalBlue,
+                        fontWeight = FontWeight.Bold
                     )
                     Text(
                         text = "${advocate.practiceArea} • ${advocate.courts}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = LuxuryNavySecondary.copy(alpha = 0.76f),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -607,15 +625,36 @@ private fun DirectoryAdvocateCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 VerifiedBadge(text = "Enrol: ${advocate.enrollmentNo}")
-                Button(
-                    onClick = onConsult,
-                    colors = ButtonDefaults.buttonColors(containerColor = VakilNavy, contentColor = VakilGold),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = Color.Transparent,
+                    border = BorderStroke(1.dp, LuxuryGoldDeep.copy(alpha = 0.65f)),
+                    modifier = Modifier.luxuryBounceClick { onConsult() }
                 ) {
-                    Icon(Icons.Rounded.Gavel, contentDescription = null, modifier = Modifier.size(14.dp))
-                    Spacer(modifier = Modifier.width(5.dp))
-                    Text("Consult / Callback", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    Row(
+                        modifier = Modifier
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = listOf(LuxuryGoldLight, LuxuryGold, Color(0xFFF5B700))
+                                )
+                            )
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.Gavel,
+                            contentDescription = null,
+                            tint = VakilOnGold,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Text(
+                            "Consult / Callback",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = VakilOnGold
+                        )
+                    }
                 }
             }
         }
@@ -645,7 +684,7 @@ private fun DirectoryAdvocateCallbackSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = Color.White
     ) {
         Column(
             modifier = Modifier
@@ -668,11 +707,11 @@ private fun DirectoryAdvocateCallbackSheet(
                 ) {
                     AvatarMonogram(name = advocate.name)
                     Column {
-                        Text(advocate.name, style = MaterialTheme.typography.titleLarge)
+                        Text(advocate.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
                         Text(
                             "${advocate.barCouncil} • ${advocate.enrollmentNo}",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = LuxuryNavySecondary.copy(alpha = 0.72f)
                         )
                     }
                 }
@@ -683,7 +722,8 @@ private fun DirectoryAdvocateCallbackSheet(
 
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                color = Color(0xFFF6F9FF),
+                border = BorderStroke(1.dp, Color(0xFFDCE6F5)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -691,10 +731,11 @@ private fun DirectoryAdvocateCallbackSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Rounded.AccountBalance, contentDescription = null, tint = VakilNavy, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.AccountBalance, contentDescription = null, tint = LuxuryNavyPrimary, modifier = Modifier.size(18.dp))
                     Text(
                         text = "${advocate.practiceArea} • ${advocate.courts}",
-                        style = MaterialTheme.typography.bodySmall
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LuxuryNavyPrimary
                     )
                 }
             }
@@ -707,10 +748,10 @@ private fun DirectoryAdvocateCallbackSheet(
                     val selected = mode == key
                     Surface(
                         shape = RoundedCornerShape(14.dp),
-                        color = if (selected) VakilNavy else MaterialTheme.colorScheme.surfaceVariant,
+                        color = if (selected) LuxuryNavyPrimary else Color(0xFFF6F9FF),
                         border = BorderStroke(
                             width = if (selected) 2.dp else 1.dp,
-                            color = if (selected) VakilGold else MaterialTheme.colorScheme.outlineVariant
+                            color = if (selected) LuxuryGold else Color(0xFFDCE6F5)
                         ),
                         modifier = Modifier
                             .weight(1f)
@@ -723,13 +764,13 @@ private fun DirectoryAdvocateCallbackSheet(
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.labelLarge,
-                                color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface
+                                color = if (selected) Color.White else LuxuryNavyPrimary
                             )
                             Text(
                                 text = formatInr(price),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = if (selected) VakilGold else MaterialTheme.colorScheme.primary
+                                color = if (selected) LuxuryGold else LuxuryNavyPrimary
                             )
                         }
                     }
@@ -779,12 +820,14 @@ private fun DirectoryAdvocateCallbackSheet(
                 enabled = !isBusy,
                 colors = ButtonDefaults.buttonColors(containerColor = VakilGold, contentColor = VakilOnGold),
                 shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth().height(54.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
             ) {
                 if (isBusy) {
                     CircularProgressIndicator(modifier = Modifier.size(22.dp), color = VakilOnGold, strokeWidth = 2.dp)
                 } else {
-                    Text("Request Callback • ${formatInr(fee)}", fontWeight = FontWeight.Bold)
+                    Text("Request Callback • ${formatInr(fee)}", fontWeight = FontWeight.ExtraBold)
                 }
             }
         }
@@ -798,24 +841,29 @@ private fun ExpertSpecialistCard(
     onBookVideo: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Card(
+    Surface(
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        color = Color.White,
+        shadowElevation = 4.dp,
+        border = BorderStroke(1.dp, Color(0xFFDCE6F5)),
         modifier = modifier
             .fillMaxWidth()
             .testTag("expert_card_${expert.id}")
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(11.dp)
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                AvatarMonogram(name = expert.name)
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                AvatarMonogram(
+                    name = expert.name,
+                    containerColor = LuxuryNavyPrimary,
+                    contentColor = LuxuryGold
+                )
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -824,35 +872,46 @@ private fun ExpertSpecialistCard(
                         Text(
                             text = expert.name,
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = LuxuryNavyPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Rounded.Star,
-                                contentDescription = null,
-                                tint = Color(0xFFD97706),
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = " ${expert.rating}",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold
-                            )
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = Color(0xFFFFFBEB),
+                            border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.55f))
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Star,
+                                    contentDescription = null,
+                                    tint = LuxuryGoldDeep,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = " ${expert.rating}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = VakilOnGold
+                                )
+                            }
                         }
                     }
                     Text(
                         text = expert.practiceArea,
                         style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
+                        fontWeight = FontWeight.Bold,
+                        color = LuxuryRoyalBlue
                     )
                     Text(
                         text = "${expert.credentials} • ${expert.experienceYears} yrs • ${expert.city}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = LuxuryNavySecondary.copy(alpha = 0.72f)
                     )
                 }
             }
@@ -869,13 +928,13 @@ private fun ExpertSpecialistCard(
                     Icon(
                         imageVector = Icons.Rounded.Translate,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(14.dp)
+                        tint = LuxuryNavySecondary.copy(alpha = 0.7f),
+                        modifier = Modifier.size(13.dp)
                     )
                     Text(
                         text = expert.languages.joinToString(", "),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = LuxuryNavySecondary.copy(alpha = 0.75f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -883,65 +942,86 @@ private fun ExpertSpecialistCard(
             }
 
             Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFFECFDF5))
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Schedule,
                     contentDescription = null,
-                    tint = VakilEmerald,
-                    modifier = Modifier.size(13.dp)
+                    tint = LuxurySuccess,
+                    modifier = Modifier.size(14.dp)
                 )
                 Text(
                     text = "Next slot: ${expert.nextAvailable} • ${expert.consultationsDone} consultations",
                     style = MaterialTheme.typography.labelSmall,
-                    color = VakilEmerald
+                    fontWeight = FontWeight.SemiBold,
+                    color = LuxurySuccess
                 )
             }
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                OutlinedButton(
-                    onClick = onBookAudio,
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.2.dp, VakilNavy),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color(0xFFF3F8FF),
+                    border = BorderStroke(1.2.dp, LuxuryNavyPrimary),
                     modifier = Modifier
                         .weight(1f)
+                        .luxuryBounceClick { onBookAudio() }
                         .testTag("book_audio_${expert.id}")
                 ) {
-                    Icon(Icons.Rounded.Call, contentDescription = null, tint = VakilNavy, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(5.dp))
-                    Text(
-                        text = "Audio ${formatInr(expert.audioFeeInr)}",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = VakilNavy
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Rounded.Call, contentDescription = null, tint = LuxuryNavyPrimary, modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = "Audio ${formatInr(expert.audioFeeInr)}",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = LuxuryNavyPrimary
+                        )
+                    }
                 }
-                Button(
-                    onClick = onBookVideo,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = VakilNavy,
-                        contentColor = VakilGold
-                    ),
-                    shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color.Transparent,
+                    border = BorderStroke(1.dp, LuxuryGoldDeep.copy(alpha = 0.65f)),
                     modifier = Modifier
                         .weight(1f)
+                        .luxuryBounceClick { onBookVideo() }
                         .testTag("book_video_${expert.id}")
                 ) {
-                    Icon(Icons.Rounded.Videocam, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(5.dp))
-                    Text(
-                        text = "Video ${formatInr(expert.videoFeeInr)}",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Row(
+                        modifier = Modifier
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = listOf(LuxuryGoldLight, LuxuryGold, Color(0xFFF5B700))
+                                )
+                            )
+                            .padding(horizontal = 10.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Rounded.Videocam, contentDescription = null, tint = VakilOnGold, modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = "Video ${formatInr(expert.videoFeeInr)}",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = VakilOnGold
+                        )
+                    }
                 }
             }
         }
@@ -957,21 +1037,21 @@ private fun BookedConsultationCard(
     modifier: Modifier = Modifier
 ) {
     val isScheduled = booking.status == "SCHEDULED"
-    Card(
+    Surface(
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        color = Color.White,
+        shadowElevation = 3.dp,
         border = BorderStroke(
             width = 1.dp,
-            color = if (isScheduled) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-            else MaterialTheme.colorScheme.outlineVariant
+            color = if (isScheduled) LuxuryRoyalBlue.copy(alpha = 0.35f) else Color(0xFFDCE6F5)
         ),
         modifier = modifier
             .fillMaxWidth()
             .testTag("booked_consultation_${booking.id}")
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -982,12 +1062,13 @@ private fun BookedConsultationCard(
                     Text(
                         text = booking.expertName,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.ExtraBold,
+                        color = LuxuryNavyPrimary
                     )
                     Text(
                         text = "${booking.practiceArea} • Paid ${formatInr(booking.feeInr)}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = LuxuryNavySecondary.copy(alpha = 0.75f)
                     )
                 }
                 StatusPill(label = booking.status, statusKey = booking.status)
@@ -997,8 +1078,8 @@ private fun BookedConsultationCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .background(Color(0xFFF6F9FF))
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1009,12 +1090,14 @@ private fun BookedConsultationCard(
                     Icon(
                         imageVector = Icons.Rounded.CalendarMonth,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = LuxuryNavyPrimary,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
                         text = "${booking.scheduledDate} • ${booking.scheduledSlot}",
-                        style = MaterialTheme.typography.labelMedium
+                        style = MaterialTheme.typography.labelMedium,
+                        color = LuxuryNavyPrimary,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
                 Row(
@@ -1024,13 +1107,14 @@ private fun BookedConsultationCard(
                     Icon(
                         imageVector = if (booking.consultationMode == "VIDEO") Icons.Rounded.Videocam else Icons.Rounded.Call,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.tertiary,
-                        modifier = Modifier.size(16.dp)
+                        tint = LuxuryRoyalBlue,
+                        modifier = Modifier.size(15.dp)
                     )
                     Text(
                         text = "${booking.consultationMode} CALL",
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.ExtraBold,
+                        color = LuxuryRoyalBlue
                     )
                 }
             }
@@ -1038,7 +1122,7 @@ private fun BookedConsultationCard(
             Text(
                 text = "Topic: ${booking.topicSummary}",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = LuxuryNavySecondary.copy(alpha = 0.78f),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -1094,7 +1178,7 @@ private fun BookConsultationSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = Color.White
     ) {
         Column(
             modifier = Modifier
@@ -1115,13 +1199,22 @@ private fun BookConsultationSheet(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    AvatarMonogram(name = expert.name)
+                    AvatarMonogram(
+                        name = expert.name,
+                        containerColor = LuxuryNavyPrimary,
+                        contentColor = LuxuryGold
+                    )
                     Column {
-                        Text(text = expert.name, style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            text = expert.name,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = LuxuryNavyPrimary
+                        )
                         Text(
                             text = "${expert.practiceArea} • ${expert.licenseNumber}",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = LuxuryNavySecondary.copy(alpha = 0.72f)
                         )
                     }
                 }
@@ -1130,7 +1223,7 @@ private fun BookConsultationSheet(
                 }
             }
 
-            Text(text = "Select Consultation Mode & Fee", style = MaterialTheme.typography.titleSmall)
+            Text(text = "Select Consultation Mode & Fee", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 listOf(
                     Triple("AUDIO", "Audio Call", expert.audioFeeInr),
@@ -1139,10 +1232,10 @@ private fun BookConsultationSheet(
                     val selected = mode == key
                     Surface(
                         shape = RoundedCornerShape(14.dp),
-                        color = if (selected) VakilNavy else MaterialTheme.colorScheme.surfaceVariant,
+                        color = if (selected) LuxuryNavyPrimary else Color(0xFFF6F9FF),
                         border = BorderStroke(
                             width = if (selected) 2.dp else 1.dp,
-                            color = if (selected) VakilGold else MaterialTheme.colorScheme.outlineVariant
+                            color = if (selected) LuxuryGold else Color(0xFFDCE6F5)
                         ),
                         modifier = Modifier
                             .weight(1f)
@@ -1157,19 +1250,19 @@ private fun BookConsultationSheet(
                             Icon(
                                 imageVector = if (key == "VIDEO") Icons.Rounded.Videocam else Icons.Rounded.Call,
                                 contentDescription = null,
-                                tint = if (selected) VakilGold else MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = if (selected) LuxuryGold else LuxuryNavySecondary,
                                 modifier = Modifier.size(20.dp)
                             )
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.labelLarge,
-                                color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface
+                                color = if (selected) Color.White else LuxuryNavyPrimary
                             )
                             Text(
                                 text = formatInr(price),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = if (selected) VakilGold else MaterialTheme.colorScheme.primary
+                                color = if (selected) LuxuryGold else LuxuryNavyPrimary
                             )
                         }
                     }
@@ -1265,7 +1358,7 @@ private fun BookConsultationSheet(
                     Text(
                         text = "Book ${if (mode == "AUDIO") "Audio" else "Video"} Call • ${formatInr(activeFee)}",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.ExtraBold
                     )
                 }
             }
@@ -1287,7 +1380,7 @@ private fun RescheduleConsultationSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = Color.White
     ) {
         Column(
             modifier = Modifier
@@ -1299,7 +1392,9 @@ private fun RescheduleConsultationSheet(
         ) {
             Text(
                 text = "Reschedule with ${booking.expertName}",
-                style = MaterialTheme.typography.headlineSmall
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.ExtraBold,
+                color = LuxuryNavyPrimary
             )
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(VakilsearchCatalog.consultationDates) { d ->
@@ -1322,7 +1417,7 @@ private fun RescheduleConsultationSheet(
                     .fillMaxWidth()
                     .height(50.dp)
             ) {
-                Text("Update Slot", fontWeight = FontWeight.Bold)
+                Text("Update Slot", fontWeight = FontWeight.ExtraBold)
             }
         }
     }

@@ -2,7 +2,6 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,12 +17,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
@@ -31,8 +30,6 @@ import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -52,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -66,12 +64,26 @@ import com.example.data.ServiceApplication
 import com.example.data.ServiceCategory
 import com.example.data.VerificationStatus
 import com.example.ui.components.AvatarMonogram
+import com.example.ui.components.Home3DIconKind
+import com.example.ui.components.LuxuryDarkSummaryBanner
+import com.example.ui.components.LuxuryFilterChip
+import com.example.ui.components.LuxurySegmentTab
+import com.example.ui.components.LuxurySegmentedBar
+import com.example.ui.components.Service3DBadgeIcon
 import com.example.ui.components.StatusPill
+import com.example.ui.components.SubPageSkyHeroHeader
 import com.example.ui.components.formatInr
+import com.example.ui.components.luxuryBounceClick
+import com.example.ui.theme.LuxuryBackground
+import com.example.ui.theme.LuxuryGold
+import com.example.ui.theme.LuxuryGoldDeep
+import com.example.ui.theme.LuxuryGoldLight
+import com.example.ui.theme.LuxuryNavyPrimary
+import com.example.ui.theme.LuxuryNavySecondary
+import com.example.ui.theme.LuxuryRoyalBlue
 import com.example.ui.theme.VakilCrimson
 import com.example.ui.theme.VakilEmerald
 import com.example.ui.theme.VakilGold
-import com.example.ui.theme.VakilNavy
 import com.example.ui.theme.VakilOnGold
 
 @Composable
@@ -100,74 +112,27 @@ fun AdminPanelScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(LuxuryBackground)
             .testTag("admin_panel_screen")
     ) {
-        // Admin Header
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(VakilNavy),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Rounded.AdminPanelSettings, contentDescription = null, tint = VakilGold)
-                }
-                Column {
-                    Text("VakeelDesk Admin Panel", style = MaterialTheme.typography.headlineSmall)
-                    Text(
-                        "$pendingProsCount pending ADV/CA/CS • ${managedServices.size} services • ${applications.size} orders",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+        // Unified Sky-Courthouse Admin Control Header with Crest + Advocate Sticker + Segmented Tabs
+        SubPageSkyHeroHeader(
+            title = "Admin Desk",
+            subtitle = "$pendingProsCount pending ADV/CA/CS • ${managedServices.size} services • ${applications.size} orders",
+            badgeLabel = "CONTROL",
+            showAdvocateSticker = true,
+            bottomSlot = {
+                LuxurySegmentedBar(
+                    tabs = listOf(
+                        LuxurySegmentTab("Pricing", "admin_tab_0"),
+                        LuxurySegmentTab("Verify ($pendingProsCount)", "admin_tab_1"),
+                        LuxurySegmentTab("Orders (${applications.size})", "admin_tab_2")
+                    ),
+                    selectedIndex = activeSegment,
+                    onSelect = { activeSegment = it }
+                )
             }
-
-            // 3 Admin Tabs
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                listOf(
-                    "Pricing",
-                    "Verify ($pendingProsCount)",
-                    "Orders (${applications.size})"
-                ).forEachIndexed { idx, label ->
-                    val selected = activeSegment == idx
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (selected) VakilNavy else Color.Transparent)
-                            .clickable { activeSegment = idx }
-                            .padding(vertical = 10.dp)
-                            .testTag("admin_tab_$idx"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = if (selected) VakilGold else MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-        }
+        )
 
         when (activeSegment) {
             0 -> AdminPricingAndServicesTab(
@@ -239,26 +204,47 @@ private fun AdminPricingAndServicesTab(
     }
 
     LazyColumn(
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize()
     ) {
         // Call Fees + Rent Agreement API Card
         item {
-            Card(
+            Surface(
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                color = Color.White,
+                shadowElevation = 4.dp,
+                border = BorderStroke(1.dp, Color(0xFFDCE6F5)),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        text = "ADV / CA / CS Consultation Fees & API",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Service3DBadgeIcon(
+                            kind = Home3DIconKind.GST_CALCULATOR,
+                            accent = LuxuryRoyalBlue,
+                            modifier = Modifier.size(38.dp)
+                        )
+                        Column {
+                            Text(
+                                text = "ADV / CA / CS Consultation Fees & API",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = LuxuryNavyPrimary
+                            )
+                            Text(
+                                text = "Live call fee & Rent Agreement endpoint sync",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = LuxuryNavySecondary.copy(alpha = 0.72f)
+                            )
+                        }
+                    }
+
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedTextField(
                             value = audioFeeText,
@@ -266,7 +252,9 @@ private fun AdminPricingAndServicesTab(
                             label = { Text("Audio Call (₹)") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
-                            modifier = Modifier.weight(1f).testTag("admin_audio_fee_input")
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("admin_audio_fee_input")
                         )
                         OutlinedTextField(
                             value = videoFeeText,
@@ -274,7 +262,9 @@ private fun AdminPricingAndServicesTab(
                             label = { Text("Video Call (₹)") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
-                            modifier = Modifier.weight(1f).testTag("admin_video_fee_input")
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("admin_video_fee_input")
                         )
                     }
                     OutlinedTextField(
@@ -283,7 +273,9 @@ private fun AdminPricingAndServicesTab(
                         label = { Text("Rent Agreement API Base URL (HTTPS)") },
                         placeholder = { Text("https://api.yourdomain.com/v1/") },
                         singleLine = true,
-                        modifier = Modifier.fillMaxWidth().testTag("admin_rent_api_url_input")
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("admin_rent_api_url_input")
                     )
                     Button(
                         onClick = {
@@ -295,12 +287,15 @@ private fun AdminPricingAndServicesTab(
                         },
                         enabled = !isBusy,
                         colors = ButtonDefaults.buttonColors(containerColor = VakilGold, contentColor = VakilOnGold),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth().testTag("admin_save_config_button")
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("admin_save_config_button")
                     ) {
                         Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Save Call Fees & API Config", fontWeight = FontWeight.Bold)
+                        Text("Save Call Fees & API Config", fontWeight = FontWeight.ExtraBold)
                     }
                 }
             }
@@ -314,32 +309,54 @@ private fun AdminPricingAndServicesTab(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text("Manage Services & Pricing", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("Tap Edit to update live prices instantly", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        "Manage Services & Pricing",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = LuxuryNavyPrimary
+                    )
+                    Text(
+                        "Tap Edit to update live prices instantly",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = LuxuryNavySecondary.copy(alpha = 0.72f)
+                    )
                 }
-                Button(
-                    onClick = onOpenAddService,
-                    colors = ButtonDefaults.buttonColors(containerColor = VakilNavy, contentColor = VakilGold),
-                    shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                    modifier = Modifier.testTag("admin_add_service_button")
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = Color.Transparent,
+                    border = BorderStroke(1.dp, LuxuryGoldDeep.copy(alpha = 0.65f)),
+                    modifier = Modifier
+                        .luxuryBounceClick { onOpenAddService() }
+                        .testTag("admin_add_service_button")
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Add New", fontWeight = FontWeight.Bold)
+                    Row(
+                        modifier = Modifier
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = listOf(LuxuryGoldLight, LuxuryGold, Color(0xFFF5B700))
+                                )
+                            )
+                            .padding(horizontal = 12.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(Icons.Rounded.Add, contentDescription = null, tint = VakilOnGold, modifier = Modifier.size(16.dp))
+                        Text("Add New", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.ExtraBold, color = VakilOnGold)
+                    }
                 }
             }
         }
 
         items(managedServices, key = { it.id }) { svc ->
-            Card(
+            Surface(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                color = Color.White,
+                shadowElevation = 2.dp,
+                border = BorderStroke(1.dp, Color(0xFFDCE6F5)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
-                    modifier = Modifier.padding(14.dp),
+                    modifier = Modifier.padding(13.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -348,31 +365,44 @@ private fun AdminPricingAndServicesTab(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text(svc.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            Text(
+                                svc.title,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = LuxuryNavyPrimary
+                            )
                             if (!svc.isActive) {
                                 StatusPill(label = "HIDDEN", statusKey = "REJECTED")
                             }
                         }
                         Text(
-                            text = "Start: ${formatInr(svc.startingPriceInr)} • Standard: ${formatInr(svc.standardPriceInr)} • ${svc.turnaroundLabel}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary
+                            text = "Start: ${formatInr(svc.startingPriceInr)} • Std: ${formatInr(svc.standardPriceInr)} • ${svc.turnaroundLabel}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = LuxuryRoyalBlue
                         )
                     }
-                    OutlinedButton(
-                        onClick = { onEditService(svc) },
-                        shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                        modifier = Modifier.testTag("admin_edit_svc_${svc.id}")
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color(0xFFF3F8FF),
+                        border = BorderStroke(1.dp, LuxuryNavyPrimary.copy(alpha = 0.25f)),
+                        modifier = Modifier
+                            .luxuryBounceClick { onEditService(svc) }
+                            .testTag("admin_edit_svc_${svc.id}")
                     ) {
-                        Icon(Icons.Rounded.Edit, contentDescription = "Edit service", modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Edit", style = MaterialTheme.typography.labelMedium)
+                        Row(
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(Icons.Rounded.Edit, contentDescription = "Edit service", tint = LuxuryNavyPrimary, modifier = Modifier.size(14.dp))
+                            Text("Edit", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = LuxuryNavyPrimary)
+                        }
                     }
                 }
             }
         }
-        item { Spacer(modifier = Modifier.height(20.dp)) }
+        item { Spacer(modifier = Modifier.height(22.dp)) }
     }
 }
 
@@ -392,46 +422,55 @@ private fun AdminVerifyProfessionalsTab(
     }
 
     LazyColumn(
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize()
     ) {
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = selectedFilter == "PENDING",
-                    onClick = { onSelectFilter("PENDING") },
-                    label = { Text("Pending ($pendingCount)") }
-                )
-                FilterChip(
-                    selected = selectedFilter == "APPROVED",
-                    onClick = { onSelectFilter("APPROVED") },
-                    label = { Text("Verified ($approvedCount)") }
-                )
-                FilterChip(
-                    selected = selectedFilter == "REJECTED",
-                    onClick = { onSelectFilter("REJECTED") },
-                    label = { Text("Rejected") }
-                )
-                FilterChip(
-                    selected = selectedFilter == "ALL",
-                    onClick = { onSelectFilter("ALL") },
-                    label = { Text("All") }
-                )
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    LuxuryFilterChip(
+                        selected = selectedFilter == "PENDING",
+                        onClick = { onSelectFilter("PENDING") },
+                        label = "Pending ($pendingCount)"
+                    )
+                }
+                item {
+                    LuxuryFilterChip(
+                        selected = selectedFilter == "APPROVED",
+                        onClick = { onSelectFilter("APPROVED") },
+                        label = "Verified ($approvedCount)"
+                    )
+                }
+                item {
+                    LuxuryFilterChip(
+                        selected = selectedFilter == "REJECTED",
+                        onClick = { onSelectFilter("REJECTED") },
+                        label = "Rejected"
+                    )
+                }
+                item {
+                    LuxuryFilterChip(
+                        selected = selectedFilter == "ALL",
+                        onClick = { onSelectFilter("ALL") },
+                        label = "All"
+                    )
+                }
             }
         }
 
         if (filtered.isEmpty()) {
             item {
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    shape = RoundedCornerShape(18.dp),
+                    color = Color.White,
+                    border = BorderStroke(1.dp, Color(0xFFDCE6F5)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
                         text = "No ADV / CA / CS profiles in this filter.",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = LuxuryNavySecondary.copy(alpha = 0.75f),
                         modifier = Modifier.padding(24.dp)
                     )
                 }
@@ -439,16 +478,17 @@ private fun AdminVerifyProfessionalsTab(
         } else {
             items(filtered, key = { it.id }) { pro ->
                 val roleLabel = ExpertRole.fromKey(pro.role).label
-                Card(
+                Surface(
                     shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    color = Color.White,
+                    shadowElevation = 3.dp,
+                    border = BorderStroke(1.dp, Color(0xFFDCE6F5)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("admin_pro_card_${pro.id}")
                 ) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
+                        modifier = Modifier.padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Row(
@@ -461,10 +501,23 @@ private fun AdminVerifyProfessionalsTab(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.weight(1f)
                             ) {
-                                AvatarMonogram(name = pro.name)
+                                AvatarMonogram(
+                                    name = pro.name,
+                                    containerColor = LuxuryNavyPrimary,
+                                    contentColor = LuxuryGold
+                                )
                                 Column {
-                                    Text(pro.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                    Text("$roleLabel • ${pro.experienceYears} yrs • ${pro.city}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(
+                                        pro.name,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = LuxuryNavyPrimary
+                                    )
+                                    Text(
+                                        "$roleLabel • ${pro.experienceYears} yrs • ${pro.city}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = LuxuryNavySecondary.copy(alpha = 0.75f)
+                                    )
                                 }
                             }
                             StatusPill(
@@ -474,16 +527,26 @@ private fun AdminVerifyProfessionalsTab(
                         }
 
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color(0xFFF6F9FF),
+                            border = BorderStroke(1.dp, Color(0xFFE5ECF6)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text("Reg / License ID: ${pro.licenseNumber}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                Text(
+                                    "Reg / License ID: ${pro.licenseNumber}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = LuxuryNavyPrimary
+                                )
                                 Text("Credentials: ${pro.credentials}", style = MaterialTheme.typography.bodySmall)
                                 Text("Practice: ${pro.practiceArea}", style = MaterialTheme.typography.bodySmall)
                                 if (pro.phone.isNotBlank() || pro.email.isNotBlank()) {
-                                    Text("Contact: ${pro.phone} • ${pro.email}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text(
+                                        "Contact: ${pro.phone} • ${pro.email}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = LuxuryNavySecondary.copy(alpha = 0.72f)
+                                    )
                                 }
                             }
                         }
@@ -529,7 +592,7 @@ private fun AdminVerifyProfessionalsTab(
                 }
             }
         }
-        item { Spacer(modifier = Modifier.height(20.dp)) }
+        item { Spacer(modifier = Modifier.height(22.dp)) }
     }
 }
 
@@ -540,32 +603,43 @@ private fun AdminOrdersOverviewTab(
     onAdvanceApplication: (ServiceApplication) -> Unit
 ) {
     LazyColumn(
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize()
     ) {
         item {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = VakilNavy,
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            LuxuryDarkSummaryBanner {
                 Row(
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceAround
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("${applications.size}", style = MaterialTheme.typography.headlineSmall, color = VakilGold, fontWeight = FontWeight.ExtraBold)
-                        Text("Service Orders", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.8f))
+                        Text(
+                            "${applications.size}",
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = LuxuryGold,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text("Service Orders", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.82f))
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("${consultations.size}", style = MaterialTheme.typography.headlineSmall, color = VakilGold, fontWeight = FontWeight.ExtraBold)
-                        Text("Booked Calls", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.8f))
+                        Text(
+                            "${consultations.size}",
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = LuxuryGold,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text("Booked Calls", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.82f))
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         val totalRev = applications.sumOf { it.amountInr } + consultations.sumOf { it.feeInr }
-                        Text(formatInr(totalRev), style = MaterialTheme.typography.headlineSmall, color = VakilGold, fontWeight = FontWeight.ExtraBold)
-                        Text("Order Value", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.8f))
+                        Text(
+                            formatInr(totalRev),
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = LuxuryGold,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text("Order Value", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.82f))
                     }
                 }
             }
@@ -573,30 +647,49 @@ private fun AdminOrdersOverviewTab(
 
         if (applications.isEmpty()) {
             item {
-                Text(
-                    text = "No client service orders yet. New Court Marriage, Rent Agreement, Challan, and filing requests will appear here.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 12.dp)
-                )
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color.White,
+                    border = BorderStroke(1.dp, Color(0xFFDCE6F5)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "No client service orders yet. New Court Marriage, Rent Agreement, Challan, and filing requests will appear here.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LuxuryNavySecondary.copy(alpha = 0.76f),
+                        modifier = Modifier.padding(18.dp)
+                    )
+                }
             }
         } else {
             items(applications, key = { it.id }) { app ->
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = Color.White,
+                    shadowElevation = 3.dp,
+                    border = BorderStroke(1.dp, Color(0xFFDCE6F5)),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("${app.referenceCode} • ${app.serviceTitle}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                            Text(
+                                "${app.referenceCode} • ${app.serviceTitle}",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = LuxuryNavyPrimary,
+                                modifier = Modifier.weight(1f)
+                            )
                             StatusPill(label = app.status.replace('_', ' '), statusKey = app.status)
                         }
-                        Text("${app.businessName} • ${app.phone} • ${formatInr(app.amountInr)}", style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            "${app.businessName} • ${app.phone} • ${formatInr(app.amountInr)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LuxuryNavySecondary
+                        )
                         if (!app.assignedAdvocateName.isNullOrBlank()) {
                             Text(
                                 text = "Assigned Expert: ${app.assignedAdvocateName}",
@@ -606,24 +699,36 @@ private fun AdminOrdersOverviewTab(
                             )
                         }
                         if (!app.notes.isNullOrBlank()) {
-                            Text(app.notes, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color(0xFFF6F9FF))
+                                    .padding(8.dp)
+                            ) {
+                                Text(
+                                    app.notes,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = LuxuryNavySecondary.copy(alpha = 0.78f)
+                                )
+                            }
                         }
                         if (app.status != "COMPLETED" && app.status != "CANCELLED") {
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                            HorizontalDivider(color = Color(0xFFE5ECF6), modifier = Modifier.padding(vertical = 2.dp))
                             Button(
                                 onClick = { onAdvanceApplication(app) },
-                                colors = ButtonDefaults.buttonColors(containerColor = VakilNavy, contentColor = VakilGold),
-                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = LuxuryNavyPrimary, contentColor = LuxuryGold),
+                                shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("Advance Order Stage", fontWeight = FontWeight.Bold)
+                                Text("Advance Order Stage", fontWeight = FontWeight.ExtraBold)
                             }
                         }
                     }
                 }
             }
         }
-        item { Spacer(modifier = Modifier.height(20.dp)) }
+        item { Spacer(modifier = Modifier.height(22.dp)) }
     }
 }
 
@@ -641,7 +746,7 @@ private fun EditServicePricingDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Update Service & Price") },
+        title = { Text("Update Service & Price", fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
@@ -722,7 +827,7 @@ private fun AddNewServiceDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add New Legal Service") },
+        title = { Text("Add New Legal Service", fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(

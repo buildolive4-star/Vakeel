@@ -35,8 +35,6 @@ import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -58,16 +56,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.ActiveSession
 import com.example.data.ApplicationStage
+import com.example.data.CompliancePreset
 import com.example.data.ComplianceTask
 import com.example.data.EntityTypeOption
 import com.example.data.ServiceApplication
@@ -75,14 +78,28 @@ import com.example.data.UiState
 import com.example.data.UserProfile
 import com.example.data.VakilsearchCatalog
 import com.example.ui.components.AvatarMonogram
+import com.example.ui.components.GoogleGLogo
+import com.example.ui.components.Home3DIconKind
+import com.example.ui.components.LuxuryDarkSummaryBanner
+import com.example.ui.components.LuxurySegmentTab
+import com.example.ui.components.LuxurySegmentedBar
+import com.example.ui.components.Service3DBadgeIcon
 import com.example.ui.components.StatusPill
+import com.example.ui.components.SubPageSkyHeroHeader
 import com.example.ui.components.formatInr
+import com.example.ui.components.luxuryBounceClick
+import com.example.ui.theme.LuxuryBackground
+import com.example.ui.theme.LuxuryGold
+import com.example.ui.theme.LuxuryGoldDeep
+import com.example.ui.theme.LuxuryGoldLight
+import com.example.ui.theme.LuxuryNavyPrimary
+import com.example.ui.theme.LuxuryNavySecondary
+import com.example.ui.theme.LuxuryRoyalBlue
+import com.example.ui.theme.LuxurySuccess
 import com.example.ui.theme.VakilEmerald
 import com.example.ui.theme.VakilGold
 import com.example.ui.theme.VakilNavy
 import com.example.ui.theme.VakilOnGold
-
-import com.example.data.ActiveSession
 
 @Composable
 fun FilingsScreen(
@@ -113,52 +130,33 @@ fun FilingsScreen(
     var activeSegment by remember { mutableIntStateOf(0) }
     var showAddComplianceDialog by remember { mutableStateOf(false) }
 
+    val appsCount = (applicationsState as? UiState.Success)?.data?.size ?: 0
+    val pendingComplianceCount = (compliancesState as? UiState.Success)?.data?.count { !it.completed } ?: 0
+
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(LuxuryBackground)
             .testTag("filings_screen")
     ) {
-        // Header + Segmented Switcher
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                text = "My Workspace",
-                style = MaterialTheme.typography.headlineLarge
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                listOf("Applications", "Compliance", "Profile").forEachIndexed { idx, label ->
-                    val selected = activeSegment == idx
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (selected) VakilNavy else Color.Transparent)
-                            .clickable { activeSegment = idx }
-                            .padding(vertical = 10.dp)
-                            .testTag("workspace_tab_${label.lowercase()}"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (selected) VakilGold else MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                        )
-                    }
-                }
+        // Unified Sky-Courthouse Workspace Header with Crest + Advocate Sticker + Tabs
+        SubPageSkyHeroHeader(
+            title = "My Workspace",
+            subtitle = "$appsCount tracked filing(s) • $pendingComplianceCount compliance due",
+            badgeLabel = "LIVE TRACKER",
+            showAdvocateSticker = true,
+            bottomSlot = {
+                LuxurySegmentedBar(
+                    tabs = listOf(
+                        LuxurySegmentTab("Applications", "workspace_tab_applications"),
+                        LuxurySegmentTab("Compliance", "workspace_tab_compliance"),
+                        LuxurySegmentTab("Profile", "workspace_tab_profile")
+                    ),
+                    selectedIndex = activeSegment,
+                    onSelect = { activeSegment = it }
+                )
             }
-        }
+        )
 
         when (activeSegment) {
             0 -> ApplicationsTab(
@@ -216,7 +214,7 @@ private fun ApplicationsTab(
     when (state) {
         is UiState.Loading -> {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+                CircularProgressIndicator(color = LuxuryNavyPrimary)
             }
         }
         is UiState.Error -> {
@@ -235,47 +233,62 @@ private fun ApplicationsTab(
         }
         is UiState.Success -> {
             if (state.data.isEmpty()) {
-                Column(
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(28.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                        .padding(20.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_empty_filings_1796998587894),
-                        contentDescription = "No active filings yet",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(180.dp)
-                            .clip(RoundedCornerShape(24.dp))
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(
-                        text = "No Active Filings Yet",
-                        style = MaterialTheme.typography.headlineSmall
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = "Start a Private Limited, GST, or Trademark registration to track live MCA & govt milestones here.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(18.dp))
-                    Button(
-                        onClick = onExploreServices,
-                        colors = ButtonDefaults.buttonColors(containerColor = VakilGold, contentColor = VakilOnGold),
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.testTag("empty_explore_services_button")
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = Color.White,
+                        shadowElevation = 4.dp,
+                        border = BorderStroke(1.dp, Color(0xFFDCE6F5)),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Explore Services", fontWeight = FontWeight.Bold)
+                        Column(
+                            modifier = Modifier.padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Image(
+                                painter = painterResource(id = R.drawable.img_empty_filings_1796998587894),
+                                contentDescription = "No active filings yet",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(160.dp)
+                                    .clip(RoundedCornerShape(22.dp))
+                            )
+                            Text(
+                                text = "No Active Filings Yet",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = LuxuryNavyPrimary
+                            )
+                            Text(
+                                text = "Start a Court Marriage, Rent Agreement, Challan, Pvt Ltd or GST request to track live milestones here.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = LuxuryNavySecondary.copy(alpha = 0.76f),
+                                textAlign = TextAlign.Center
+                            )
+                            Button(
+                                onClick = onExploreServices,
+                                colors = ButtonDefaults.buttonColors(containerColor = VakilGold, contentColor = VakilOnGold),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("empty_explore_services_button")
+                            ) {
+                                Text("Explore Services", fontWeight = FontWeight.ExtraBold)
+                            }
+                        }
                     }
                 }
             } else {
                 LazyColumn(
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
                     items(state.data, key = { it.id }) { app ->
@@ -286,7 +299,7 @@ private fun ApplicationsTab(
                             onDelete = { onDelete(app.id) }
                         )
                     }
-                    item { Spacer(modifier = Modifier.height(20.dp)) }
+                    item { Spacer(modifier = Modifier.height(22.dp)) }
                 }
             }
         }
@@ -310,50 +323,76 @@ private fun ApplicationTrackingCard(
         ApplicationStage.CANCELLED -> 0f
     }
 
-    Card(
+    Surface(
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        color = Color.White,
+        shadowElevation = 4.dp,
+        border = BorderStroke(1.dp, Color(0xFFDCE6F5)),
         modifier = Modifier
             .fillMaxWidth()
             .testTag("application_card_${app.id}")
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Top
             ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = "SRN: ${app.referenceCode}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.tertiary,
-                        fontWeight = FontWeight.Bold
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Service3DBadgeIcon(
+                        kind = Home3DIconKind.ACTIVITY_REQUESTS,
+                        accent = LuxuryRoyalBlue,
+                        modifier = Modifier.size(40.dp)
                     )
-                    Text(
-                        text = app.serviceTitle,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "${app.businessName} • ${app.state}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = Color(0xFFEFF6FF),
+                            border = BorderStroke(1.dp, Color(0xFFBFDBFE))
+                        ) {
+                            Text(
+                                text = "SRN: ${app.referenceCode}",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                color = LuxuryRoyalBlue,
+                                fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                            )
+                        }
+                        Text(
+                            text = app.serviceTitle,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = LuxuryNavyPrimary
+                        )
+                        Text(
+                            text = "${app.businessName} • ${app.state}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LuxuryNavySecondary.copy(alpha = 0.74f)
+                        )
+                    }
                 }
                 StatusPill(label = stage.label, statusKey = stage.key)
             }
 
             if (stage != ApplicationStage.CANCELLED) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xFFF6F9FF))
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     LinearProgressIndicator(
                         progress = { progress },
-                        color = if (stage == ApplicationStage.COMPLETED) VakilEmerald else MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                        color = if (stage == ApplicationStage.COMPLETED) LuxurySuccess else LuxuryRoyalBlue,
+                        trackColor = Color(0xFFDCE6F5),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(7.dp)
@@ -367,9 +406,9 @@ private fun ApplicationTrackingCard(
                             val reached = stage.stepIndex >= idx
                             Text(
                                 text = lbl,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (reached) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontWeight = if (reached) FontWeight.Bold else FontWeight.Normal
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                color = if (reached) LuxuryNavyPrimary else LuxuryNavySecondary.copy(alpha = 0.50f),
+                                fontWeight = if (reached) FontWeight.ExtraBold else FontWeight.Medium
                             )
                         }
                     }
@@ -384,13 +423,14 @@ private fun ApplicationTrackingCard(
                 Text(
                     text = "${app.planName} Plan • ${formatInr(app.amountInr)}",
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurface
+                    fontWeight = FontWeight.Bold,
+                    color = LuxuryNavyPrimary
                 )
                 IconButton(onClick = onDelete) {
                     Icon(
                         imageVector = Icons.Rounded.DeleteOutline,
                         contentDescription = "Delete application",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = LuxuryNavySecondary.copy(alpha = 0.65f)
                     )
                 }
             }
@@ -402,7 +442,7 @@ private fun ApplicationTrackingCard(
                 ) {
                     Button(
                         onClick = onAdvance,
-                        colors = ButtonDefaults.buttonColors(containerColor = VakilNavy, contentColor = VakilGold),
+                        colors = ButtonDefaults.buttonColors(containerColor = LuxuryNavyPrimary, contentColor = LuxuryGold),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
                             .weight(1f)
@@ -413,13 +453,14 @@ private fun ApplicationTrackingCard(
                             ApplicationStage.DOCS_VERIFICATION -> "Move to Govt Filing"
                             else -> "Mark Completed"
                         }
-                        Text(nextLabel, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                        Text(nextLabel, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.ExtraBold)
                     }
                     OutlinedButton(
                         onClick = onCancel,
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f))
                     ) {
-                        Text("Cancel", color = MaterialTheme.colorScheme.error)
+                        Text("Cancel", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -431,13 +472,13 @@ private fun ApplicationTrackingCard(
 private fun ComplianceTab(
     state: UiState<List<ComplianceTask>>,
     onOpenCustomDialog: () -> Unit,
-    onQuickAddPreset: (com.example.data.CompliancePreset) -> Unit,
+    onQuickAddPreset: (CompliancePreset) -> Unit,
     onToggle: (ComplianceTask) -> Unit,
     onDelete: (String) -> Unit
 ) {
     LazyColumn(
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize()
     ) {
         // Quick Statutory Presets Strip
@@ -452,35 +493,54 @@ private fun ComplianceTab(
                         Text(
                             text = "Statutory Calendar Presets",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.ExtraBold,
+                            color = LuxuryNavyPrimary
                         )
                         Text(
                             text = "1-tap add Indian GST, Tax & ROC due dates",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            style = MaterialTheme.typography.labelSmall,
+                            color = LuxuryNavySecondary.copy(alpha = 0.72f)
                         )
                     }
-                    Button(
-                        onClick = onOpenCustomDialog,
-                        colors = ButtonDefaults.buttonColors(containerColor = VakilGold, contentColor = VakilOnGold),
-                        shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                        modifier = Modifier.testTag("add_custom_compliance_button")
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color.Transparent,
+                        border = BorderStroke(1.dp, LuxuryGoldDeep.copy(alpha = 0.65f)),
+                        modifier = Modifier
+                            .luxuryBounceClick { onOpenCustomDialog() }
+                            .testTag("add_custom_compliance_button")
                     ) {
-                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Custom", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                        Row(
+                            modifier = Modifier
+                                .background(
+                                    Brush.horizontalGradient(
+                                        colors = listOf(LuxuryGoldLight, LuxuryGold, Color(0xFFF5B700))
+                                    )
+                                )
+                                .padding(horizontal = 12.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(Icons.Rounded.Add, contentDescription = null, tint = VakilOnGold, modifier = Modifier.size(16.dp))
+                            Text(
+                                "Custom",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = VakilOnGold
+                            )
+                        }
                     }
                 }
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(VakilsearchCatalog.compliancePresets) { preset ->
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                            shape = RoundedCornerShape(16.dp),
+                            color = Color.White,
+                            shadowElevation = 3.dp,
+                            border = BorderStroke(1.dp, Color(0xFFDCE6F5)),
                             modifier = Modifier
-                                .width(210.dp)
-                                .clickable { onQuickAddPreset(preset) }
+                                .width(205.dp)
+                                .luxuryBounceClick { onQuickAddPreset(preset) }
                         ) {
                             Column(
                                 modifier = Modifier.padding(12.dp),
@@ -492,23 +552,33 @@ private fun ComplianceTab(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     StatusPill(label = preset.category.replace('_', ' '), statusKey = preset.priority)
-                                    Icon(
-                                        imageVector = Icons.Rounded.Add,
-                                        contentDescription = "Add preset",
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(18.dp)
-                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(24.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(0xFFEFF6FF)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Add,
+                                            contentDescription = "Add preset",
+                                            tint = LuxuryNavyPrimary,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                    }
                                 }
                                 Text(
                                     text = preset.title,
                                     style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = LuxuryNavyPrimary,
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = "Due: ${preset.dueDateLabel}",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = LuxuryNavySecondary.copy(alpha = 0.72f)
                                 )
                             }
                         }
@@ -526,7 +596,7 @@ private fun ComplianceTab(
                             .padding(32.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator()
+                        CircularProgressIndicator(color = LuxuryNavyPrimary)
                     }
                 }
             }
@@ -545,7 +615,8 @@ private fun ComplianceTab(
                     item {
                         Surface(
                             shape = RoundedCornerShape(18.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                            color = Color.White,
+                            border = BorderStroke(1.dp, Color(0xFFDCE6F5)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -553,15 +624,22 @@ private fun ComplianceTab(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
+                                Service3DBadgeIcon(
+                                    kind = Home3DIconKind.ACTIVITY_TASKS,
+                                    accent = LuxurySuccess,
+                                    modifier = Modifier.size(44.dp)
+                                )
                                 Text(
                                     text = "Your Compliance Checklist is Clear",
-                                    style = MaterialTheme.typography.titleMedium
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = LuxuryNavyPrimary
                                 )
                                 Text(
                                     text = "Tap any Indian statutory preset above (GSTR-3B, Advance Tax, ROC) or add a custom filing reminder.",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                    color = LuxuryNavySecondary.copy(alpha = 0.75f),
+                                    textAlign = TextAlign.Center
                                 )
                             }
                         }
@@ -569,65 +647,74 @@ private fun ComplianceTab(
                 } else {
                     val doneCount = tasks.count { it.completed }
                     item {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = VakilNavy,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
+                        LuxuryDarkSummaryBanner {
                             Row(
-                                modifier = Modifier.padding(16.dp),
+                                modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column {
-                                    Text(
-                                        text = "Compliance Readiness",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = Color.White
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Service3DBadgeIcon(
+                                        kind = Home3DIconKind.ACTIVITY_TASKS,
+                                        accent = LuxuryGold,
+                                        modifier = Modifier.size(40.dp)
                                     )
-                                    Text(
-                                        text = "$doneCount of ${tasks.size} obligations filed",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = Color.White.copy(alpha = 0.78f)
-                                    )
+                                    Column {
+                                        Text(
+                                            text = "Compliance Readiness",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = Color.White
+                                        )
+                                        Text(
+                                            text = "$doneCount of ${tasks.size} obligations filed",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = Color.White.copy(alpha = 0.80f)
+                                        )
+                                    }
                                 }
                                 Text(
                                     text = "${(doneCount * 100) / tasks.size}%",
                                     style = MaterialTheme.typography.headlineMedium,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = VakilGold
+                                    color = LuxuryGold
                                 )
                             }
                         }
                     }
 
                     items(tasks, key = { it.id }) { task ->
-                        Card(
+                        Surface(
                             shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            color = Color.White,
+                            shadowElevation = 2.dp,
+                            border = BorderStroke(1.dp, Color(0xFFDCE6F5)),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { onToggle(task) }
+                                .luxuryBounceClick { onToggle(task) }
                                 .testTag("compliance_task_${task.id}")
                         ) {
                             Row(
-                                modifier = Modifier.padding(14.dp),
+                                modifier = Modifier.padding(13.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 Icon(
                                     imageVector = if (task.completed) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
                                     contentDescription = if (task.completed) "Completed" else "Pending",
-                                    tint = if (task.completed) VakilEmerald else MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(26.dp)
+                                    tint = if (task.completed) VakilEmerald else LuxuryNavyPrimary,
+                                    modifier = Modifier.size(25.dp)
                                 )
                                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(
                                         text = task.title,
                                         style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
                                         textDecoration = if (task.completed) TextDecoration.LineThrough else TextDecoration.None,
-                                        color = if (task.completed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+                                        color = if (task.completed) LuxuryNavySecondary.copy(alpha = 0.52f) else LuxuryNavyPrimary
                                     )
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
@@ -637,14 +724,14 @@ private fun ComplianceTab(
                                             Icon(
                                                 imageVector = Icons.Rounded.Schedule,
                                                 contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                tint = LuxuryNavySecondary.copy(alpha = 0.65f),
                                                 modifier = Modifier.size(13.dp)
                                             )
                                             Spacer(modifier = Modifier.width(3.dp))
                                             Text(
                                                 text = task.dueDateLabel,
                                                 style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                color = LuxuryNavySecondary.copy(alpha = 0.75f)
                                             )
                                         }
                                         StatusPill(label = task.priority, statusKey = task.priority)
@@ -654,7 +741,7 @@ private fun ComplianceTab(
                                     Icon(
                                         imageVector = Icons.Rounded.DeleteOutline,
                                         contentDescription = "Delete reminder",
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        tint = LuxuryNavySecondary.copy(alpha = 0.6f)
                                     )
                                 }
                             }
@@ -663,7 +750,7 @@ private fun ComplianceTab(
                 }
             }
         }
-        item { Spacer(modifier = Modifier.height(20.dp)) }
+        item { Spacer(modifier = Modifier.height(22.dp)) }
     }
 }
 
@@ -711,167 +798,181 @@ private fun ProfileTab(
     }
 
     LazyColumn(
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize()
     ) {
         item {
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = VakilNavy,
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            LuxuryDarkSummaryBanner {
                 Row(
-                    modifier = Modifier.padding(18.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     AvatarMonogram(
                         name = fullName.ifBlank { session?.displayName ?: "VakeelDesk" },
-                        containerColor = VakilGold,
+                        containerColor = LuxuryGold,
                         contentColor = VakilOnGold
                     )
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
                             text = fullName.ifBlank { session?.displayName ?: "VakeelDesk Member" },
                             style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold,
                             color = Color.White
                         )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Security,
-                                contentDescription = null,
-                                tint = VakilGold,
-                                modifier = Modifier.size(14.dp)
-                            )
+                            if (session?.authProvider == "GOOGLE") {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = Color.White,
+                                    modifier = Modifier.size(16.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        GoogleGLogo(size = 11.dp)
+                                    }
+                                }
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Rounded.Security,
+                                    contentDescription = null,
+                                    tint = LuxuryGold,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
                             val providerLabel = if (session?.authProvider == "GOOGLE") "Google Verified" else "Local Account"
                             Text(
                                 text = "Role: ${session?.role ?: "GUEST"} • $providerLabel",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color.White.copy(alpha = 0.82f)
+                                color = Color.White.copy(alpha = 0.84f)
                             )
                         }
                     }
+                    Image(
+                        painter = painterResource(id = R.drawable.img_vakeeldesk_crest_sticker),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(40.dp)
+                    )
                 }
             }
         }
 
         item {
-            Text(
-                text = "Business Entity Details",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-        }
-
-        item {
-            OutlinedTextField(
-                value = fullName,
-                onValueChange = { fullName = it.take(100) },
-                label = { Text("Founder / Contact Name") },
-                placeholder = { Text("e.g., Aarav Sharma") },
-                singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("profile_name_input")
-            )
-        }
-
-        item {
-            OutlinedTextField(
-                value = email,
-                onValueChange = { email = it.take(150) },
-                label = { Text("Business Email (Optional)") },
-                placeholder = { Text("founder@company.in") },
-                singleLine = true,
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = Color.White,
+                shadowElevation = 3.dp,
+                border = BorderStroke(1.dp, Color(0xFFDCE6F5)),
                 modifier = Modifier.fillMaxWidth()
-            )
-        }
-
-        item {
-            OutlinedTextField(
-                value = companyName,
-                onValueChange = { companyName = it.take(120) },
-                label = { Text("Company / Brand Name") },
-                placeholder = { Text("e.g., Horizon FinTech Pvt Ltd") },
-                singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("profile_company_input")
-            )
-        }
-
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(text = "Entity Structure", style = MaterialTheme.typography.titleSmall)
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    EntityTypeOption.entries.forEach { option ->
-                        FilterChip(
-                            selected = entityType == option.key,
-                            onClick = { entityType = option.key },
-                            label = { Text(option.label) }
-                        )
+                    Text(
+                        text = "Business Entity Details",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = LuxuryNavyPrimary
+                    )
+
+                    OutlinedTextField(
+                        value = fullName,
+                        onValueChange = { fullName = it.take(100) },
+                        label = { Text("Founder / Contact Name") },
+                        placeholder = { Text("e.g., Aarav Sharma") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("profile_name_input")
+                    )
+
+                    OutlinedTextField(
+                        value = email,
+                        onValueChange = { email = it.take(150) },
+                        label = { Text("Business Email (Optional)") },
+                        placeholder = { Text("founder@company.in") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    OutlinedTextField(
+                        value = companyName,
+                        onValueChange = { companyName = it.take(120) },
+                        label = { Text("Company / Brand Name") },
+                        placeholder = { Text("e.g., Horizon FinTech Pvt Ltd") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("profile_company_input")
+                    )
+
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(text = "Entity Structure", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            EntityTypeOption.entries.forEach { option ->
+                                FilterChip(
+                                    selected = entityType == option.key,
+                                    onClick = { entityType = option.key },
+                                    label = { Text(option.label) }
+                                )
+                            }
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = phone,
+                        onValueChange = { raw -> phone = raw.filter { it.isDigit() || it == '+' || it == ' ' }.take(20) },
+                        label = { Text("Mobile Number") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    OutlinedTextField(
+                        value = gstin,
+                        onValueChange = { gstin = it.uppercase().take(20) },
+                        label = { Text("GSTIN (Optional)") },
+                        placeholder = { Text("29ABCDE1234F1Z5") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Button(
+                        onClick = {
+                            onSaveProfile(
+                                fullName.ifBlank { "Founder" },
+                                email.ifBlank { null },
+                                phone.ifBlank { null },
+                                companyName.ifBlank { null },
+                                entityType,
+                                state.ifBlank { null },
+                                gstin.ifBlank { null }
+                            )
+                        },
+                        enabled = !isBusy,
+                        colors = ButtonDefaults.buttonColors(containerColor = VakilGold, contentColor = VakilOnGold),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                            .testTag("save_profile_button")
+                    ) {
+                        Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Save Business Profile", fontWeight = FontWeight.ExtraBold)
                     }
                 }
             }
         }
 
         item {
-            OutlinedTextField(
-                value = phone,
-                onValueChange = { raw -> phone = raw.filter { it.isDigit() || it == '+' || it == ' ' }.take(20) },
-                label = { Text("Mobile Number") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-
-        item {
-            OutlinedTextField(
-                value = gstin,
-                onValueChange = { gstin = it.uppercase().take(20) },
-                label = { Text("GSTIN (Optional)") },
-                placeholder = { Text("29ABCDE1234F1Z5") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-
-        item {
-            Button(
-                onClick = {
-                    onSaveProfile(
-                        fullName.ifBlank { "Founder" },
-                        email.ifBlank { null },
-                        phone.ifBlank { null },
-                        companyName.ifBlank { null },
-                        entityType,
-                        state.ifBlank { null },
-                        gstin.ifBlank { null }
-                    )
-                },
-                enabled = !isBusy,
-                colors = ButtonDefaults.buttonColors(containerColor = VakilGold, contentColor = VakilOnGold),
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-                    .testTag("save_profile_button")
-            ) {
-                Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Save Business Profile", fontWeight = FontWeight.Bold)
-            }
-        }
-
-        item {
-            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+            HorizontalDivider(color = Color(0xFFDCE6F5), modifier = Modifier.padding(vertical = 2.dp))
             Button(
                 onClick = onLogout,
                 colors = ButtonDefaults.buttonColors(containerColor = VakilNavy, contentColor = VakilGold),
@@ -883,7 +984,7 @@ private fun ProfileTab(
             ) {
                 Text(
                     text = if (session?.role == "GUEST") "Sign In / Register / Admin Portal" else "Switch Account / Sign Out",
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.ExtraBold
                 )
             }
             Spacer(modifier = Modifier.height(10.dp))
@@ -906,7 +1007,7 @@ private fun ProfileTab(
                 Text(
                     text = "Reset Local Workspace Data",
                     color = MaterialTheme.colorScheme.error,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
@@ -952,7 +1053,7 @@ private fun AddComplianceDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add Compliance Reminder") },
+        title = { Text("Add Compliance Reminder", fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
