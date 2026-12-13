@@ -593,7 +593,12 @@ private fun DirectoryAdvocateCard(
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                JudgeGavel3DIcon(modifier = Modifier.size(40.dp))
+                Image(
+                    painter = painterResource(id = R.drawable.img_sticker_advocate_gavel),
+                    contentDescription = "Bar Council Advocate",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(42.dp)
+                )
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = advocate.name,

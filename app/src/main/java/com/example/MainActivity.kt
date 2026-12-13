@@ -509,7 +509,7 @@ private fun VakeelDeskAppRoot() {
             }
 
             if (showCourtMarriageSheet) {
-                val cmPrice = activeServices.firstOrNull { it.id == "court_marriage" }?.startingPriceInr ?: 7999L
+                val cmPrice = activeServices.firstOrNull { it.id == "court_marriage" }?.startingPriceInr ?: 101L
                 CourtMarriageSheet(
                     startingPriceInr = cmPrice,
                     defaultPhone = defaultUserPhone,

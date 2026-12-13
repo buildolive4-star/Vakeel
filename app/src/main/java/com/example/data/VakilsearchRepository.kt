@@ -23,6 +23,15 @@ class VakilsearchRepository(
         }
         if (dao.getManagedServicesCount() == 0) {
             dao.insertManagedServicesIgnore(VakilsearchCatalog.defaultManagedServiceEntities())
+        } else {
+            // Migrate legacy seeded defaults (Court Marriage 7999 -> 101, Rent Agreement & Challan updates)
+            val existingCm = dao.getManagedServiceById("court_marriage")
+            if (existingCm != null && existingCm.startingPriceInr == 7999L) {
+                val defaults = VakilsearchCatalog.defaultManagedServiceEntities().associateBy { it.id }
+                listOf("court_marriage", "rent_agreement", "vehicle_challan").forEach { id ->
+                    defaults[id]?.let { dao.upsertManagedService(it) }
+                }
+            }
         }
         if (dao.getProfessionalsCount() == 0) {
             dao.insertProfessionalsIgnore(VakilsearchCatalog.defaultProfessionals())
@@ -32,6 +41,28 @@ class VakilsearchRepository(
         }
         if (dao.getApplicationsCount() == 0) {
             dao.insertApplicationsIgnore(VakilsearchCatalog.defaultSampleLeads())
+        } else {
+            dao.migrateSampleLead(
+                id = "lead_1042",
+                planName = "Arya Samaj - Court Marriage",
+                amount = 101L,
+                notes = "City: Ghaziabad • Sub-Registrar registration & witness check",
+                oldAmount = 7999L
+            )
+            dao.migrateSampleLead(
+                id = "lead_1043",
+                planName = "Digital Rent Draft",
+                amount = 499L,
+                notes = "City: Indirapuram • 11 Months • ₹15,000/mo • Stamp Duty Actuals",
+                oldAmount = 599L
+            )
+            dao.migrateSampleLead(
+                id = "lead_1044",
+                planName = "Court / Lok Adalat Settlement",
+                amount = 299L,
+                notes = "E-Court / Lok Adalat traffic challan disposal",
+                oldAmount = 799L
+            )
         }
     }
 
@@ -656,7 +687,12 @@ class VakilsearchRepository(
 
         val now = System.currentTimeMillis()
         val details = buildString {
-            append("Rent: ₹$monthlyRentInr/mo • Deposit: ₹$securityDepositInr • $tenureMonths mos • Est. E-Stamp: ₹$stampDutyInr")
+            append("Rent: ₹$monthlyRentInr/mo • Deposit: ₹$securityDepositInr • $tenureMonths mos")
+            if (stampDutyInr > 0L) {
+                append(" • Est. E-Stamp: ₹$stampDutyInr")
+            } else {
+                append(" • Stamp Duty: Actuals (State-wise)")
+            }
             append(" • Address: $cleanAddr")
             if (syncResult.syncedWithApi && !syncResult.remoteAgreementId.isNullOrBlank()) {
                 append(" • API ID: ${syncResult.remoteAgreementId}")

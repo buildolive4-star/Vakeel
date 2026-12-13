@@ -478,7 +478,7 @@ fun SingleScreenQuickHub(
                                 border = BorderStroke(1.dp, if (featured) LuxuryGold else MaterialTheme.colorScheme.outlineVariant),
                                 shadowElevation = 2.dp,
                                 modifier = Modifier
-                                    .width(178.dp)
+                                    .width(202.dp)
                                     .luxuryBounceClick { if (isPro) onOpenPartnerLeads() else onOpenAuthSwitch() }
                                     .testTag("partner_plan_${plan.id}")
                             ) {
@@ -487,7 +487,7 @@ fun SingleScreenQuickHub(
                                     verticalArrangement = Arrangement.spacedBy(3.dp)
                                 ) {
                                     Text(
-                                        text = "${plan.name} • ${plan.priceLabel}",
+                                        text = "${plan.name} • FREE",
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.ExtraBold,
                                         color = if (featured) LuxuryGold else MaterialTheme.colorScheme.onSurface,
@@ -495,7 +495,7 @@ fun SingleScreenQuickHub(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = if (isPro) "Open Partner Leads →" else "Join Bar/ICAI Desk →",
+                                        text = if (isPro) "Open Partner Leads →" else "FREE Registration • No Subscription →",
                                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
                                         color = if (featured) Color.White.copy(alpha = 0.84f) else MaterialTheme.colorScheme.onSurfaceVariant
                                     )

@@ -386,7 +386,12 @@ private fun CaCsServiceCard(
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                InstitutionalBuilding3DIcon(modifier = Modifier.size(42.dp))
+                Image(
+                    painter = painterResource(id = R.drawable.img_sticker_cacs_tax),
+                    contentDescription = "CA / CS Service",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(44.dp)
+                )
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -712,11 +717,28 @@ private fun ServiceCatalogCard(
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(11.dp)
             ) {
-                Service3DBadgeIcon(
-                    kind = iconKind,
-                    accent = accent,
-                    modifier = Modifier.size(44.dp)
-                )
+                val stickerRes = when {
+                    service.id == "court_marriage" -> R.drawable.img_sticker_court_marriage
+                    service.id == "rent_agreement" -> R.drawable.img_sticker_rent_agreement
+                    service.id == "vehicle_challan" -> R.drawable.img_sticker_vehicle_challan
+                    service.category == ServiceCategory.TAX_GST -> R.drawable.img_sticker_cacs_tax
+                    service.category == ServiceCategory.COURT_PERSONAL -> R.drawable.img_sticker_advocate_gavel
+                    else -> null
+                }
+                if (stickerRes != null) {
+                    Image(
+                        painter = painterResource(id = stickerRes),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(46.dp)
+                    )
+                } else {
+                    Service3DBadgeIcon(
+                        kind = iconKind,
+                        accent = accent,
+                        modifier = Modifier.size(44.dp)
+                    )
+                }
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,

@@ -4,10 +4,10 @@ object VakilsearchCatalog {
 
     val indianStates: List<String> = listOf(
         "Delhi NCR",
-        "Maharashtra",
         "Uttar Pradesh",
-        "Karnataka",
         "Haryana",
+        "Maharashtra",
+        "Karnataka",
         "Tamil Nadu",
         "Telangana",
         "Gujarat",
@@ -18,7 +18,27 @@ object VakilsearchCatalog {
         "Punjab",
         "Andhra Pradesh",
         "Bihar",
-        "Odisha"
+        "Odisha",
+        "Assam",
+        "Jharkhand",
+        "Chhattisgarh",
+        "Uttarakhand",
+        "Himachal Pradesh",
+        "Goa",
+        "Jammu & Kashmir",
+        "Chandigarh",
+        "Puducherry",
+        "Tripura",
+        "Meghalaya",
+        "Manipur",
+        "Nagaland",
+        "Arunachal Pradesh",
+        "Mizoram",
+        "Sikkim",
+        "Ladakh",
+        "Andaman & Nicobar",
+        "Dadra & Nagar Haveli",
+        "Lakshadweep"
     )
 
     val services: List<LegalServiceItem> = listOf(
@@ -26,11 +46,11 @@ object VakilsearchCatalog {
             id = "court_marriage",
             title = "Court Marriage Registration",
             shortTitle = "Court Marriage",
-            subtitle = "Same-day Arya Samaj / Special Marriage Act registration with valid Marriage Certificate.",
+            subtitle = "Arya Samaj, Nikah/Muslim Marriage, Special Marriage Act-1954 & Tatkal registration across PAN India.",
             category = ServiceCategory.COURT_PERSONAL,
-            startingPriceInr = 7999L,
-            govtFeeNote = "Includes advocate, affidavits & registrar filing",
-            turnaroundLabel = "1–2 Days (Tatkal)",
+            startingPriceInr = 101L,
+            govtFeeNote = "Registration ₹101 • Professional Fees – As Determined by the Advocate",
+            turnaroundLabel = "PAN India • Same-Day / 1–2 Days",
             rating = "4.9",
             popular = true,
             featuredTop = true,
@@ -38,26 +58,44 @@ object VakilsearchCatalog {
                 "Aadhaar / Passport / Voter ID of Bride & Groom",
                 "Age Proof (10th Marksheet / Birth Certificate)",
                 "4 Passport Photos each + 2 Witnesses with ID",
-                "Affidavit of Marital Status (Drafted by Advocate)"
+                "Affidavit / Nikahnama / Statutory Application (Advocate Assisted)"
             ),
             plans = listOf(
                 ServicePlan(
-                    name = "Standard",
-                    priceInr = 7999L,
+                    name = "Arya Samaj - Court Marriage",
+                    priceInr = 101L,
                     highlights = listOf(
-                        "Complete Legal Consultation & Document Check",
-                        "Affidavit & Application Drafting",
-                        "Marriage Registrar Appointment & Filing"
+                        "Only ₹101 Initial Registration Fee",
+                        "Arya Samaj Solemnization & Court Filing",
+                        "PAN India Advocate Desk Support"
                     )
                 ),
                 ServicePlan(
-                    name = "Tatkal Express",
-                    priceInr = 12999L,
+                    name = "Nikah/Muslim Marriage - Court Marriage",
+                    priceInr = 101L,
+                    highlights = listOf(
+                        "Only ₹101 Initial Registration Fee",
+                        "Nikahnama Verification & Marriage Registration",
+                        "PAN India Advocate & Registrar Support"
+                    )
+                ),
+                ServicePlan(
+                    name = "Special Marriage - Act-1954",
+                    priceInr = 101L,
+                    highlights = listOf(
+                        "Only ₹101 Initial Registration Fee",
+                        "30-Day Statutory Notice & Civil Filing",
+                        "Valid Inter-Faith / Civil Certificate"
+                    )
+                ),
+                ServicePlan(
+                    name = "Tatkal Same-Day - Court Marriage",
+                    priceInr = 101L,
                     badge = "Fastest",
                     highlights = listOf(
-                        "Same-Day Solemnization & Court Registration",
-                        "Dedicated Senior Family Law Advocate",
-                        "Gazetted Verification & Digital Certificate"
+                        "Only ₹101 Initial Registration Fee",
+                        "Same-Day Priority Advocate Assignment",
+                        "Professional Fees – As Determined by the Advocate"
                     )
                 )
             )
@@ -66,36 +104,36 @@ object VakilsearchCatalog {
             id = "rent_agreement",
             title = "Online Rent Agreement (E-Stamp)",
             shortTitle = "Rent Agreement",
-            subtitle = "Legally valid 11-month / registered rent agreement with E-Stamp & doorstep/PDF delivery.",
+            subtitle = "Legally valid 11, 35 & 59-month rent agreement drafting for Delhi NCR & Uttar Pradesh.",
             category = ServiceCategory.LEGAL_DOCS,
             startingPriceInr = 499L,
-            govtFeeNote = "+ State E-Stamp paper as applicable",
-            turnaroundLabel = "Instant / Same Day",
+            govtFeeNote = "Stamp duty excluded (varies by state & lease value)",
+            turnaroundLabel = "Delhi NCR & UP • Same Day",
             rating = "4.9",
             popular = true,
             featuredTop = true,
             requiredDocs = listOf(
                 "Landlord & Tenant Name + Aadhaar/PAN details",
-                "Complete Rented Property Address",
+                "Complete Rented Property Address (Delhi NCR / UP)",
                 "Monthly Rent, Security Deposit & Notice Period"
             ),
             plans = listOf(
                 ServicePlan(
-                    name = "Digital E-Stamp",
+                    name = "11 / 35 / 59-Month Digital Draft",
                     priceInr = 499L,
-                    badge = "Instant API",
+                    badge = "Flat ₹499",
                     highlights = listOf(
                         "Lawyer-Approved Rent Agreement Draft",
-                        "State E-Stamp Integration & Instant PDF",
-                        "Zero-Brokerage Standard Clauses Included"
+                        "1, 3 & 5 Yr Terms (11 / 35 / 59 Months)",
+                        "Stamp Duty Excluded (Payable Separately)"
                     )
                 ),
                 ServicePlan(
                     name = "Notarized + Doorstep",
                     priceInr = 999L,
-                    badge = "Most Popular",
+                    badge = "Delhi NCR & UP",
                     highlights = listOf(
-                        "Everything in Digital E-Stamp",
+                        "Everything in Digital Draft",
                         "Notary Attestation & Physical Hardcopy",
                         "Custom Lock-in & Maintenance Clauses"
                     )
@@ -106,11 +144,11 @@ object VakilsearchCatalog {
             id = "vehicle_challan",
             title = "Vehicle & Court Challan Settlement",
             shortTitle = "Vehicle / Court Challan",
-            subtitle = "Settle pending traffic e-Challans, Virtual Court notices & Lok Adalat rebates online.",
+            subtitle = "E-Court & Lok Adalat (₹299) or Virtual Court & RC/DL Release (₹499+) in Delhi NCR, UP & Haryana.",
             category = ServiceCategory.COURT_PERSONAL,
             startingPriceInr = 299L,
-            govtFeeNote = "+ Actual court/challan fine amount",
-            turnaroundLabel = "24–72 Hours",
+            govtFeeNote = "E-Court & Lok Adalat ₹299 • Virtual Court & RC/DL ₹499+",
+            turnaroundLabel = "Delhi NCR, UP & Haryana",
             rating = "4.9",
             popular = true,
             featuredTop = true,
@@ -121,21 +159,21 @@ object VakilsearchCatalog {
             ),
             plans = listOf(
                 ServicePlan(
-                    name = "Regular E-Challan",
+                    name = "E-Court & Lok Adalat",
                     priceInr = 299L,
                     highlights = listOf(
-                        "Pending Parivahan / Traffic Challan Check",
-                        "Online Disposal & Payment Receipt",
+                        "Pending Parivahan / E-Court Challan Check",
+                        "Lok Adalat Fine Settlement Filing",
                         "Zero Court Visit Required"
                     )
                 ),
                 ServicePlan(
-                    name = "Court / Lok Adalat",
-                    priceInr = 799L,
-                    badge = "Up to 70% Relief",
+                    name = "Virtual Court & RC/DL Release",
+                    priceInr = 499L,
+                    badge = "₹499+",
                     highlights = listOf(
-                        "Advocate Representation in Virtual / Traffic Court",
-                        "Lok Adalat Fine Reduction Filing",
+                        "Virtual Court Notice Disposal",
+                        "RC / DL Seizure Release Assistance",
                         "Official Court Disposal Receipt & NOC"
                     )
                 )
@@ -914,37 +952,38 @@ object VakilsearchCatalog {
     val partnerMembershipPlans: List<PartnerPlan> = listOf(
         PartnerPlan(
             id = "starter",
-            name = "Starter Listing",
-            priceLabel = "Free",
-            subtitle = "Basic Bar-verified profile in VakeelDesk Directory.",
+            name = "Advocate Registration",
+            priceLabel = "FREE Registration",
+            subtitle = "Zero subscription fee • Bar-verified profile in VakeelDesk Directory.",
+            badge = "FREE FOREVER",
             highlights = listOf(
-                "Verified Advocate / CA / CS Badge",
-                "Court & Practice Area Listing",
-                "Standard Client Enquiries"
+                "Verified Bar Council Badge",
+                "Court Marriage, Challan & Civil Leads",
+                "Zero Monthly Subscription"
             )
         ),
         PartnerPlan(
             id = "growth",
-            name = "Growth Partner",
-            priceLabel = "₹999 / month",
-            subtitle = "Priority directory placement & direct client leads.",
-            badge = "MOST POPULAR",
+            name = "CA / CS Desk",
+            priceLabel = "FREE Registration",
+            subtitle = "Free onboarding for Chartered Accountants & Company Secretaries.",
+            badge = "ZERO SUBSCRIPTION",
             highlights = listOf(
-                "Priority City & Practice Listing",
+                "Verified ICAI / ICSI Badge",
                 "Instant Dashboard & Lead Alerts",
-                "15+ Qualified Monthly Case Leads"
+                "GST, ITR & ROC Client Enquiries"
             )
         ),
         PartnerPlan(
             id = "premier",
-            name = "Premier Chamber",
-            priceLabel = "₹2,499 / month",
-            subtitle = "Dedicated lead flow for law firms & senior chambers.",
-            badge = "CHAMBERS",
+            name = "Law Firm / Chamber",
+            priceLabel = "FREE Registration",
+            subtitle = "Multi-practice legal desk across PAN India with zero joining cost.",
+            badge = "PAN INDIA",
             highlights = listOf(
-                "Top Featured Banner in Directory",
-                "Unlimited Case Enquiries & Team Seats",
-                "Dedicated Account & Filing Support"
+                "Featured Chamber Listing",
+                "Unlimited Client Enquiries & Callbacks",
+                "100% Free Registration • No Subscription"
             )
         )
     )
@@ -1000,8 +1039,8 @@ object VakilsearchCatalog {
                 serviceId = "court_marriage",
                 serviceTitle = "Court Marriage Registration",
                 category = ServiceCategory.COURT_PERSONAL.key,
-                planName = "Hindu Marriage Act (1–2 Days)",
-                amountInr = 7999L,
+                planName = "Arya Samaj - Court Marriage",
+                amountInr = 101L,
                 businessName = "Rohan & Neha",
                 applicantName = "Rohan Sharma",
                 phone = "+91 98110 44210",
@@ -1017,13 +1056,13 @@ object VakilsearchCatalog {
                 serviceId = "rent_agreement",
                 serviceTitle = "Online Rent Agreement (E-Stamp)",
                 category = ServiceCategory.LEGAL_DOCS.key,
-                planName = "Digital E-Stamp",
-                amountInr = 599L,
+                planName = "Digital Rent Draft",
+                amountInr = 499L,
                 businessName = "Amitabh Singh ↔ Verma Properties",
                 applicantName = "Amitabh Singh",
                 phone = "+91 98180 77312",
                 state = "Uttar Pradesh",
-                notes = "City: Indirapuram • 11 Months • ₹15,000/mo + ₹100 e-Stamp",
+                notes = "City: Indirapuram • 11 Months • ₹15,000/mo • Stamp Duty Actuals",
                 status = ApplicationStage.SUBMITTED.key,
                 referenceCode = "VD-1043",
                 createdAtMillis = now - 7_200_000L,
@@ -1034,13 +1073,13 @@ object VakilsearchCatalog {
                 serviceId = "vehicle_challan",
                 serviceTitle = "Vehicle & Court Challan Settlement",
                 category = ServiceCategory.COURT_PERSONAL.key,
-                planName = "Lok Adalat Settlement",
-                amountInr = 799L,
+                planName = "Court / Lok Adalat Settlement",
+                amountInr = 299L,
                 businessName = "UP14DQ8821",
                 applicantName = "Vikas Yadav",
                 phone = "+91 98991 12045",
                 state = "Delhi NCR",
-                notes = "Virtual Court / Lok Adalat traffic challan disposal",
+                notes = "E-Court / Lok Adalat traffic challan disposal",
                 status = ApplicationStage.SUBMITTED.key,
                 referenceCode = "VD-1044",
                 createdAtMillis = now - 10_800_000L,

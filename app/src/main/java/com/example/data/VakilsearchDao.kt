@@ -57,6 +57,9 @@ interface VakilsearchDao {
     @Query("SELECT COUNT(*) FROM managed_services")
     suspend fun getManagedServicesCount(): Int
 
+    @Query("SELECT * FROM managed_services WHERE id = :id LIMIT 1")
+    suspend fun getManagedServiceById(id: String): ManagedServiceEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertManagedService(service: ManagedServiceEntity)
 
@@ -129,6 +132,9 @@ interface VakilsearchDao {
 
     @Query("UPDATE service_applications SET status = :status, assignedAdvocateName = :advocateName, updatedAtMillis = :updatedAt WHERE id = :id")
     suspend fun acceptApplicationLead(id: String, advocateName: String, status: String, updatedAt: Long)
+
+    @Query("UPDATE service_applications SET planName = :planName, amountInr = :amount, notes = :notes WHERE id = :id AND amountInr = :oldAmount")
+    suspend fun migrateSampleLead(id: String, planName: String, amount: Long, notes: String, oldAmount: Long)
 
     @Query("DELETE FROM service_applications WHERE id = :id")
     suspend fun deleteApplicationById(id: String)

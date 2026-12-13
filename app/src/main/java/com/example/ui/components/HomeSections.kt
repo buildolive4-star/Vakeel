@@ -193,7 +193,7 @@ fun PartnerMembershipSection(
             subtitle = if (isProfessionalSignedIn) {
                 "Grow your chamber with verified client leads"
             } else {
-                "Join VakeelDesk Bar-Verified Partner Network"
+                "FREE Registration • Zero Subscription for Bar, ICAI & ICSI Experts"
             },
             modifier = Modifier.padding(horizontal = 20.dp)
         )
@@ -362,7 +362,7 @@ fun PartnerMembershipSection(
                                 .padding(top = 4.dp)
                         ) {
                             Text(
-                                text = if (isProfessionalSignedIn) "View Partner Leads" else if (plan.id == "starter") "Start Free Listing" else "Subscribe & Go Live",
+                                text = if (isProfessionalSignedIn) "View Partner Leads" else "FREE Registration",
                                 fontWeight = FontWeight.ExtraBold
                             )
                         }

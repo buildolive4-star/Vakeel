@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -21,9 +22,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Api
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DirectionsCar
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.HomeWork
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -45,11 +43,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.BuildConfig
+import com.example.R
 import com.example.data.VakilsearchCatalog
 import com.example.ui.theme.VakilEmerald
 import com.example.ui.theme.VakilGold
@@ -76,7 +79,7 @@ fun CourtMarriageSheet(
     ) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var marriageType by remember { mutableStateOf("Arya Samaj + Court (1–2 Days)") }
+    var marriageType by remember { mutableStateOf("Arya Samaj - Court Marriage") }
     var groomName by remember { mutableStateOf("") }
     var brideName by remember { mutableStateOf("") }
     var preferredDate by remember { mutableStateOf("18 Dec 2026") }
@@ -86,7 +89,7 @@ fun CourtMarriageSheet(
     var notes by remember { mutableStateOf("") }
     var errorText by remember { mutableStateOf<String?>(null) }
 
-    val fee = if (marriageType.contains("Tatkal")) startingPriceInr + 5000L else startingPriceInr
+    val fee = startingPriceInr.coerceAtLeast(101L)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -112,11 +115,16 @@ fun CourtMarriageSheet(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Rounded.Favorite, contentDescription = null, tint = VakilNavy, modifier = Modifier.size(26.dp))
+                    Image(
+                        painter = painterResource(id = R.drawable.img_sticker_court_marriage),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(44.dp)
+                    )
                     Column {
                         Text("Court Marriage Desk", style = MaterialTheme.typography.headlineSmall)
                         Text(
-                            "100% Legal • Registrar Certificate & Advocate Support",
+                            "100% Legal • PAN India Registrar & Advocate Support",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -133,9 +141,10 @@ fun CourtMarriageSheet(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 listOf(
-                    "Arya Samaj + Court (1–2 Days)",
-                    "Special Marriage Act (30 Days)",
-                    "Tatkal Same-Day Court Marriage"
+                    "Arya Samaj - Court Marriage",
+                    "Nikah/Muslim Marriage - Court Marriage",
+                    "Special Marriage - Act-1954",
+                    "Tatkal Same-Day - Court Marriage"
                 ).forEach { opt ->
                     FilterChip(
                         selected = marriageType == opt,
@@ -155,10 +164,15 @@ fun CourtMarriageSheet(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = if (marriageType.contains("Special")) {
-                            "Special Marriage Act: 30-day statutory notice, inter-faith/civil registration."
-                        } else {
-                            "Hindu Marriage Act / Arya Samaj: 1–2 working days solemnization & SDM certificate."
+                        text = when {
+                            marriageType.contains("Nikah", ignoreCase = true) ->
+                                "Nikah / Muslim Marriage: Nikahnama verification, Qazi solemnization & civil court marriage registration."
+                            marriageType.contains("Special", ignoreCase = true) ->
+                                "Special Marriage Act-1954: 30-day statutory notice & inter-faith / civil marriage certificate."
+                            marriageType.contains("Tatkal", ignoreCase = true) ->
+                                "Tatkal Same-Day Court Marriage: Priority same-day solemnization & registrar filing across PAN India."
+                            else ->
+                                "Arya Samaj - Court Marriage: 1–2 working days solemnization & SDM / Registrar certificate."
                         },
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
@@ -202,9 +216,12 @@ fun CourtMarriageSheet(
                     modifier = Modifier.weight(1f)
                 )
             }
-            Text("State", style = MaterialTheme.typography.titleSmall)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                VakilsearchCatalog.indianStates.take(6).forEach { st ->
+            Text("State / Location (PAN INDIA)", style = MaterialTheme.typography.titleSmall)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                VakilsearchCatalog.indianStates.forEach { st ->
                     FilterChip(selected = state == st, onClick = { state = st }, label = { Text(st) })
                 }
             }
@@ -249,9 +266,16 @@ fun CourtMarriageSheet(
                 if (isBusy) {
                     CircularProgressIndicator(modifier = Modifier.size(22.dp), color = VakilOnGold, strokeWidth = 2.dp)
                 } else {
-                    Text("Book Court Marriage • ${formatInr(fee)}", fontWeight = FontWeight.Bold)
+                    Text("Register Court Marriage • ${formatInr(fee)}", fontWeight = FontWeight.Bold)
                 }
             }
+            Text(
+                text = "Professional Fees – As Determined by the Advocate",
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 }
@@ -292,11 +316,7 @@ fun RentAgreementSheet(
 
     val monthlyRent = monthlyRentText.toLongOrNull() ?: 0L
     val deposit = depositText.toLongOrNull() ?: 0L
-    val estimatedStampDuty = when (state) {
-        "Maharashtra" -> ((monthlyRent * tenureMonths + deposit * 0.1) * 0.0025).toLong().coerceAtLeast(300L)
-        "Karnataka" -> 500L
-        else -> 100L
-    }
+    val stampDutyAmount = 0L
     val apiConfigured = adminApiUrl.isNotBlank() || com.example.data.RentAgreementApiClient.hasConfiguredBuildConfigUrl()
 
     ModalBottomSheet(
@@ -323,7 +343,12 @@ fun RentAgreementSheet(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Rounded.HomeWork, contentDescription = null, tint = VakilNavy, modifier = Modifier.size(26.dp))
+                    Image(
+                        painter = painterResource(id = R.drawable.img_sticker_rent_agreement),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(44.dp)
+                    )
                     Column {
                         Text("Online Rent Agreement", style = MaterialTheme.typography.headlineSmall)
                         Text(
@@ -428,8 +453,13 @@ fun RentAgreementSheet(
             }
 
             Text("Agreement Tenure & State", style = MaterialTheme.typography.titleSmall)
+            Text(
+                text = "1, 3 & 5 yr terms count 1 month less (11 / 35 / 59 mos) to save stamp duty",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(11, 24, 36).forEach { mos ->
+                listOf(11, 35, 59).forEach { mos ->
                     FilterChip(
                         selected = tenureMonths == mos,
                         onClick = { tenureMonths = mos },
@@ -438,7 +468,7 @@ fun RentAgreementSheet(
                 }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                VakilsearchCatalog.indianStates.take(6).forEach { st ->
+                listOf("Delhi NCR", "Uttar Pradesh").forEach { st ->
                     FilterChip(selected = state == st, onClick = { state = st }, label = { Text(st) })
                 }
             }
@@ -454,7 +484,10 @@ fun RentAgreementSheet(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
                         Text(
                             text = "Total Lease Value: ${formatInr(totalLeaseValue)}",
                             style = MaterialTheme.typography.labelSmall,
@@ -462,13 +495,14 @@ fun RentAgreementSheet(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Drafting ${formatInr(serviceFeeInr)} + Est. e-Stamp ${formatInr(estimatedStampDuty)}",
+                            text = "Drafting ${formatInr(serviceFeeInr)} • Stamp Duty excluded (varies by state & lease)",
                             style = MaterialTheme.typography.bodySmall,
                             color = androidx.compose.ui.graphics.Color.White
                         )
                     }
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = formatInr(serviceFeeInr + estimatedStampDuty),
+                        text = formatInr(serviceFeeInr),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.ExtraBold,
                         color = VakilGold
@@ -495,7 +529,7 @@ fun RentAgreementSheet(
                             errorText = null
                             onSubmit(
                                 landlordName, tenantName, propertyAddress, city, state,
-                                monthlyRent, deposit, tenureMonths, estimatedStampDuty, phone, serviceFeeInr
+                                monthlyRent, deposit, tenureMonths, stampDutyAmount, phone, serviceFeeInr
                             )
                         }
                     }
@@ -508,7 +542,7 @@ fun RentAgreementSheet(
                 if (isBusy) {
                     CircularProgressIndicator(modifier = Modifier.size(22.dp), color = VakilOnGold, strokeWidth = 2.dp)
                 } else {
-                    Text("Generate Rent Agreement • ${formatInr(serviceFeeInr + estimatedStampDuty)}", fontWeight = FontWeight.Bold)
+                    Text("Generate Rent Agreement • ${formatInr(serviceFeeInr)}", fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -546,9 +580,10 @@ fun VehicleChallanSheet(
     var notes by remember { mutableStateOf("") }
     var errorText by remember { mutableStateOf<String?>(null) }
 
-    val serviceFee = if (challanType.contains("Court") || challanType.contains("Lok Adalat")) {
-        startingPriceInr + 500L
-    } else startingPriceInr
+    val isHigherTier = challanType.contains("Virtual Court", ignoreCase = true) ||
+        challanType.contains("RC / DL", ignoreCase = true)
+    val serviceFee = if (isHigherTier) 499L else startingPriceInr
+    val feeLabel = if (isHigherTier) "${formatInr(serviceFee)}+" else formatInr(serviceFee)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -574,11 +609,16 @@ fun VehicleChallanSheet(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Rounded.DirectionsCar, contentDescription = null, tint = VakilNavy, modifier = Modifier.size(26.dp))
+                    Image(
+                        painter = painterResource(id = R.drawable.img_sticker_vehicle_challan),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(46.dp)
+                    )
                     Column {
                         Text("Vehicle / Court Challan", style = MaterialTheme.typography.headlineSmall)
                         Text(
-                            "Traffic e-Challan, Virtual Court & Lok Adalat Relief",
+                            "E-Court & Lok Adalat ₹299 • Virtual Court & RC/DL ₹499+",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -600,7 +640,12 @@ fun VehicleChallanSheet(
                     "Virtual Court Notice Disposal",
                     "RC / DL Seizure Release"
                 ).forEach { opt ->
-                    FilterChip(selected = challanType == opt, onClick = { challanType = opt }, label = { Text(opt) })
+                    val optFee = if (opt.contains("Virtual Court") || opt.contains("RC / DL")) "₹499+" else "₹299"
+                    FilterChip(
+                        selected = challanType == opt,
+                        onClick = { challanType = opt },
+                        label = { Text("$opt ($optFee)") }
+                    )
                 }
             }
 
@@ -664,7 +709,7 @@ fun VehicleChallanSheet(
 
             Text("State / RTO Jurisdiction", style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                VakilsearchCatalog.indianStates.take(6).forEach { st ->
+                listOf("Delhi NCR", "Uttar Pradesh", "Haryana").forEach { st ->
                     FilterChip(selected = state == st, onClick = { state = st }, label = { Text(st) })
                 }
             }
@@ -714,7 +759,7 @@ fun VehicleChallanSheet(
                 if (isBusy) {
                     CircularProgressIndicator(modifier = Modifier.size(22.dp), color = VakilOnGold, strokeWidth = 2.dp)
                 } else {
-                    Text("Submit Challan Request • ${formatInr(serviceFee)}", fontWeight = FontWeight.Bold)
+                    Text("Submit Challan Request • $feeLabel", fontWeight = FontWeight.Bold)
                 }
             }
         }

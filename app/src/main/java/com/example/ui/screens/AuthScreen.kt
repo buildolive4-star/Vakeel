@@ -217,9 +217,10 @@ fun AuthScreen(
                     }
                     Image(
                         painter = painterResource(id = R.drawable.img_vakeeldesk_advocate_sticker),
-                        contentDescription = "VakeelDesk verified advocate mascot",
+                        contentDescription = "VakeelDesk Advocate Couple",
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(106.dp)
+                        alignment = Alignment.BottomCenter,
+                        modifier = Modifier.size(116.dp)
                     )
                 }
 
@@ -361,8 +362,8 @@ fun AuthScreen(
                 ) {
                     val (title, subtitle) = when (activeTab) {
                         0 -> "Sign In with Email" to "Access your Client, ADV/CA/CS, or Admin account"
-                        1 -> "Create Client Account" to "Book Court Marriage, Rent Agreement, Challan & Expert Calls"
-                        2 -> "Register as ADV / CA / CS" to "Submit Bar Council / ICAI / ICSI credentials for Admin verification"
+                        1 -> "Create Client Account (FREE)" to "FREE Registration • Book Court Marriage, Rent Agreement & Challan"
+                        2 -> "FREE ADV / CA / CS Registration" to "Zero Subscription • Submit Bar Council / ICAI / ICSI credentials"
                         else -> if (hasAdminAccount) {
                             "Admin Panel Sign In" to "Manage service prices & approve ADV / CA / CS experts"
                         } else {
@@ -608,8 +609,8 @@ fun AuthScreen(
                         } else {
                             val btnLabel = when (activeTab) {
                                 0 -> "Sign In"
-                                1 -> "Register as Client"
-                                2 -> "Submit ADV / CA / CS Verification"
+                                1 -> "FREE Client Registration"
+                                2 -> "Submit FREE ADV / CA / CS Registration"
                                 else -> if (hasAdminAccount) "Sign In to Admin Panel" else "Activate Admin Account"
                             }
                             Text(

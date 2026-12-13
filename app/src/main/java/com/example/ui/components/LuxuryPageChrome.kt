@@ -221,9 +221,12 @@ fun SubPageSkyHeroHeader(
                     showAdvocateSticker -> {
                         Image(
                             painter = painterResource(id = R.drawable.img_vakeeldesk_advocate_sticker),
-                            contentDescription = "VakeelDesk verified advocate",
+                            contentDescription = "VakeelDesk Advocate Couple",
                             contentScale = ContentScale.Fit,
-                            modifier = Modifier.size(54.dp)
+                            alignment = Alignment.BottomCenter,
+                            modifier = Modifier
+                                .width(68.dp)
+                                .height(64.dp)
                         )
                     }
                 }

@@ -438,11 +438,12 @@ fun LuxuryHomeHeader(
 
                     Image(
                         painter = painterResource(id = R.drawable.img_vakeeldesk_advocate_sticker),
-                        contentDescription = "Verified Advocate with Justice Scales and Gavel",
+                        contentDescription = "VakeelDesk Advocate Couple",
                         contentScale = ContentScale.Fit,
+                        alignment = Alignment.BottomCenter,
                         modifier = Modifier
-                            .weight(0.85f)
-                            .height(104.dp)
+                            .weight(0.95f)
+                            .height(114.dp)
                             .graphicsLayer { translationY = stickerFloatY }
                     )
                 }
@@ -619,7 +620,12 @@ fun QuickLegalActionsSection(
                         )
                     }
                 }
-                JudgeGavel3DIcon(modifier = Modifier.size(28.dp))
+                Image(
+                    painter = painterResource(id = R.drawable.img_sticker_advocate_gavel),
+                    contentDescription = "Verified Legal Desk",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(34.dp)
+                )
             }
 
             // 3 Compact Pastel 3D Cards
@@ -641,7 +647,12 @@ fun QuickLegalActionsSection(
                         .weight(1f)
                         .testTag("top_btn_court_marriage")
                 ) {
-                    CourtMarriage3DIcon(modifier = Modifier.size(36.dp))
+                    Image(
+                        painter = painterResource(id = R.drawable.img_sticker_court_marriage),
+                        contentDescription = "Court Marriage",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(44.dp)
+                    )
                 }
 
                 Pastel3DActionCard(
@@ -658,7 +669,12 @@ fun QuickLegalActionsSection(
                         .weight(1f)
                         .testTag("top_btn_rent_agreement")
                 ) {
-                    RentAgreement3DIcon(modifier = Modifier.size(36.dp))
+                    Image(
+                        painter = painterResource(id = R.drawable.img_sticker_rent_agreement),
+                        contentDescription = "Rent Agreement",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(44.dp)
+                    )
                 }
 
                 Pastel3DActionCard(
@@ -675,7 +691,12 @@ fun QuickLegalActionsSection(
                         .weight(1f)
                         .testTag("top_btn_vehicle_challan")
                 ) {
-                    VehicleChallan3DIcon(modifier = Modifier.size(36.dp))
+                    Image(
+                        painter = painterResource(id = R.drawable.img_sticker_vehicle_challan),
+                        contentDescription = "Vehicle Challan",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(44.dp)
+                    )
                 }
             }
 
@@ -701,7 +722,12 @@ fun QuickLegalActionsSection(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        InstitutionalBuilding3DIcon(modifier = Modifier.size(28.dp))
+                        Image(
+                            painter = painterResource(id = R.drawable.img_sticker_cacs_tax),
+                            contentDescription = "CA CS Services",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(34.dp)
+                        )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "CA / CS Services",
@@ -752,7 +778,12 @@ fun QuickLegalActionsSection(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        JudgeGavel3DIcon(modifier = Modifier.size(28.dp))
+                        Image(
+                            painter = painterResource(id = R.drawable.img_sticker_advocate_gavel),
+                            contentDescription = "Advocate Services",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(34.dp)
+                        )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Advocate Services",
