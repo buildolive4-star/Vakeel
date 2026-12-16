@@ -51,13 +51,106 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import com.example.BuildConfig
 import com.example.R
 import com.example.data.VakilsearchCatalog
+import com.example.ui.theme.FrauncesFontFamily
+import com.example.ui.theme.LuxuryBorderSubtle
+import com.example.ui.theme.LuxuryGold
+import com.example.ui.theme.LuxuryGoldBurnished
+import com.example.ui.theme.LuxuryGoldChampagne
+import com.example.ui.theme.LuxuryNavyObsidian
+import com.example.ui.theme.LuxuryNavyPrimary
+import com.example.ui.theme.LuxuryNavyRoyal
 import com.example.ui.theme.VakilEmerald
 import com.example.ui.theme.VakilGold
 import com.example.ui.theme.VakilNavy
 import com.example.ui.theme.VakilOnGold
+
+@Composable
+private fun LuxurySheetHeaderCard(
+    stickerRes: Int,
+    title: String,
+    subtitle: String,
+    accentGradient: List<Color>,
+    borderTint: Color,
+    onDismiss: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = Color.Transparent,
+        border = BorderStroke(1.dp, borderTint.copy(alpha = 0.45f)),
+        shadowElevation = 3.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Brush.horizontalGradient(accentGradient))
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color.White.copy(alpha = 0.92f),
+                    border = BorderStroke(1.dp, borderTint.copy(alpha = 0.35f)),
+                    shadowElevation = 2.dp
+                ) {
+                    Image(
+                        painter = painterResource(id = stickerRes),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .padding(5.dp)
+                            .size(38.dp)
+                    )
+                }
+                Column {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = FrauncesFontFamily,
+                            fontSize = 18.5.sp
+                        ),
+                        fontWeight = FontWeight.Bold,
+                        color = LuxuryNavyObsidian
+                    )
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = LuxuryNavyPrimary.copy(alpha = 0.78f)
+                    )
+                }
+            }
+            Surface(
+                shape = CircleShape,
+                color = Color.White.copy(alpha = 0.92f),
+                border = BorderStroke(1.dp, LuxuryBorderSubtle),
+                modifier = Modifier.size(34.dp)
+            ) {
+                IconButton(onClick = onDismiss) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "Close",
+                        tint = LuxuryNavyObsidian,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -105,37 +198,16 @@ fun CourtMarriageSheet(
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_sticker_court_marriage),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(44.dp)
-                    )
-                    Column {
-                        Text("Court Marriage Desk", style = MaterialTheme.typography.headlineSmall)
-                        Text(
-                            "100% Legal • PAN India Registrar & Advocate Support",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Close")
-                }
-            }
+            LuxurySheetHeaderCard(
+                stickerRes = R.drawable.img_sticker_court_marriage,
+                title = "Court Marriage Desk",
+                subtitle = "100% Legal • PAN India Registrar & Advocate Support",
+                accentGradient = listOf(Color(0xFFFFF5F8), Color(0xFFFFE5EE)),
+                borderTint = Color(0xFFF48FB1),
+                onDismiss = onDismiss
+            )
 
-            Text("Select Registration Procedure", style = MaterialTheme.typography.titleSmall)
+            Text("Select Registration Procedure", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = LuxuryNavyObsidian)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -146,10 +218,10 @@ fun CourtMarriageSheet(
                     "Special Marriage - Act-1954",
                     "Tatkal Same-Day - Court Marriage"
                 ).forEach { opt ->
-                    FilterChip(
+                    LuxuryFilterChip(
                         selected = marriageType == opt,
                         onClick = { marriageType = opt },
-                        label = { Text(opt) }
+                        label = opt
                     )
                 }
             }
@@ -216,13 +288,13 @@ fun CourtMarriageSheet(
                     modifier = Modifier.weight(1f)
                 )
             }
-            Text("State / Location (PAN INDIA)", style = MaterialTheme.typography.titleSmall)
+            Text("State / Location (PAN INDIA)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = LuxuryNavyObsidian)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 VakilsearchCatalog.indianStates.forEach { st ->
-                    FilterChip(selected = state == st, onClick = { state = st }, label = { Text(st) })
+                    LuxuryFilterChip(selected = state == st, onClick = { state = st }, label = st)
                 }
             }
             OutlinedTextField(
@@ -333,35 +405,14 @@ fun RentAgreementSheet(
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_sticker_rent_agreement),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(44.dp)
-                    )
-                    Column {
-                        Text("Online Rent Agreement", style = MaterialTheme.typography.headlineSmall)
-                        Text(
-                            "Instant E-Stamp Draft • Ready for Rent Agreement API",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Close")
-                }
-            }
+            LuxurySheetHeaderCard(
+                stickerRes = R.drawable.img_sticker_rent_agreement,
+                title = "Online Rent Agreement",
+                subtitle = "Instant E-Stamp Draft • Ready for Rent Agreement API",
+                accentGradient = listOf(Color(0xFFF0F7FF), Color(0xFFDFEEFF)),
+                borderTint = Color(0xFF93C5FD),
+                onDismiss = onDismiss
+            )
 
             Surface(
                 shape = RoundedCornerShape(12.dp),
@@ -460,16 +511,16 @@ fun RentAgreementSheet(
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(11, 35, 59).forEach { mos ->
-                    FilterChip(
+                    LuxuryFilterChip(
                         selected = tenureMonths == mos,
                         onClick = { tenureMonths = mos },
-                        label = { Text("$mos Months") }
+                        label = "$mos Months"
                     )
                 }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Delhi NCR", "Uttar Pradesh").forEach { st ->
-                    FilterChip(selected = state == st, onClick = { state = st }, label = { Text(st) })
+                    LuxuryFilterChip(selected = state == st, onClick = { state = st }, label = st)
                 }
             }
 
@@ -599,37 +650,16 @@ fun VehicleChallanSheet(
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_sticker_vehicle_challan),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(46.dp)
-                    )
-                    Column {
-                        Text("Vehicle / Court Challan", style = MaterialTheme.typography.headlineSmall)
-                        Text(
-                            "E-Court & Lok Adalat ₹299 • Virtual Court & RC/DL ₹499+",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                IconButton(onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Close")
-                }
-            }
+            LuxurySheetHeaderCard(
+                stickerRes = R.drawable.img_sticker_vehicle_challan,
+                title = "Vehicle / Court Challan",
+                subtitle = "E-Court & Lok Adalat ₹299 • Virtual Court & RC/DL ₹499+",
+                accentGradient = listOf(Color(0xFFEEFDF6), Color(0xFFD2F9E6)),
+                borderTint = Color(0xFF6EE7B7),
+                onDismiss = onDismiss
+            )
 
-            Text("Challan Settlement Type", style = MaterialTheme.typography.titleSmall)
+            Text("Challan Settlement Type", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = LuxuryNavyObsidian)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -641,10 +671,10 @@ fun VehicleChallanSheet(
                     "RC / DL Seizure Release"
                 ).forEach { opt ->
                     val optFee = if (opt.contains("Virtual Court") || opt.contains("RC / DL")) "₹499+" else "₹299"
-                    FilterChip(
+                    LuxuryFilterChip(
                         selected = challanType == opt,
                         onClick = { challanType = opt },
-                        label = { Text("$opt ($optFee)") }
+                        label = "$opt ($optFee)"
                     )
                 }
             }
@@ -707,10 +737,10 @@ fun VehicleChallanSheet(
                 modifier = Modifier.fillMaxWidth().testTag("ch_phone_input")
             )
 
-            Text("State / RTO Jurisdiction", style = MaterialTheme.typography.titleSmall)
+            Text("State / RTO Jurisdiction", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = LuxuryNavyObsidian)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Delhi NCR", "Uttar Pradesh", "Haryana").forEach { st ->
-                    FilterChip(selected = state == st, onClick = { state = st }, label = { Text(st) })
+                    LuxuryFilterChip(selected = state == st, onClick = { state = st }, label = st)
                 }
             }
 

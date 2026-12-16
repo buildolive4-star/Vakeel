@@ -178,6 +178,25 @@ interface VakilsearchDao {
     @Query("DELETE FROM compliance_tasks WHERE id = :id")
     suspend fun deleteComplianceById(id: String)
 
+    // --- COURT CASE TRACKING ---
+    @Query("SELECT * FROM tracked_cases ORDER BY updatedAtMillis DESC")
+    fun observeTrackedCases(): Flow<List<TrackedCaseEntity>>
+
+    @Query("SELECT COUNT(*) FROM tracked_cases")
+    suspend fun getTrackedCasesCount(): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertTrackedCase(trackedCase: TrackedCaseEntity)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertTrackedCasesIgnore(cases: List<TrackedCaseEntity>)
+
+    @Query("UPDATE tracked_cases SET alertsEnabled = :enabled, updatedAtMillis = :updatedAt WHERE id = :id")
+    suspend fun updateTrackedCaseAlerts(id: String, enabled: Boolean, updatedAt: Long)
+
+    @Query("DELETE FROM tracked_cases WHERE id = :id")
+    suspend fun deleteTrackedCaseById(id: String)
+
     // --- RESET CLIENT WORKSPACE DATA ---
     @Query("DELETE FROM service_applications")
     suspend fun clearApplications()
@@ -187,6 +206,9 @@ interface VakilsearchDao {
 
     @Query("DELETE FROM compliance_tasks")
     suspend fun clearCompliances()
+
+    @Query("DELETE FROM tracked_cases")
+    suspend fun clearTrackedCases()
 
     @Query("DELETE FROM user_profile")
     suspend fun clearProfile()

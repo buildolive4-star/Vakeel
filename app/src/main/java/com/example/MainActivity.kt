@@ -75,13 +75,18 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.data.AccountRole
 import com.example.data.LegalServiceItem
+import com.example.data.RecommendedSpecialist
 import com.example.data.ServiceCategory
 import com.example.data.UiState
 import com.example.data.VakilsearchDatabase
 import com.example.data.VakilsearchRepository
 import com.example.data.VerificationStatus
+import com.example.data.configureAppCheck
 import com.example.ui.components.AdvocatePartnerLeadsSheet
+import com.example.ui.components.AiLegalAssistantSheet
 import com.example.ui.components.CourtMarriageSheet
+import com.example.ui.components.EmergencyLegalHelpSheet
+import com.example.ui.components.LegalDocGeneratorSheet
 import com.example.ui.components.MatchEnquirySheet
 import com.example.ui.components.NameAndTrademarkCheckerSheet
 import com.example.ui.components.RentAgreementSheet
@@ -96,17 +101,24 @@ import com.example.ui.screens.FilingsScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.ServiceApplicationSheet
 import com.example.ui.screens.ServicesScreen
+import com.example.ui.theme.LuxuryDockInactive
+import com.example.ui.theme.LuxuryDockSurface
 import com.example.ui.theme.LuxuryGold
+import com.example.ui.theme.LuxuryGoldBurnished
+import com.example.ui.theme.LuxuryGoldChampagne
 import com.example.ui.theme.LuxuryGoldDeep
 import com.example.ui.theme.LuxuryGoldLight
+import com.example.ui.theme.LuxuryNavyObsidian
 import com.example.ui.theme.LuxuryNavyPrimary
 import com.example.ui.theme.VakilOnGold
 import com.example.ui.theme.VakilsearchTheme
+import com.example.viewmodel.AiLegalViewModel
 import com.example.viewmodel.VakilsearchViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        configureAppCheck(this, intent)
         enableEdgeToEdge()
         setContent {
             VakilsearchTheme {
@@ -143,6 +155,10 @@ private fun VakeelDeskAppRoot() {
         }
     )
 
+    val aiViewModel: AiLegalViewModel = viewModel()
+    val aiAssistantState by aiViewModel.assistantState.collectAsStateWithLifecycle()
+    val aiDocDraftState by aiViewModel.docDraftState.collectAsStateWithLifecycle()
+
     val snackbarHostState = remember { SnackbarHostState() }
     val uiScope = rememberCoroutineScope()
 
@@ -163,6 +179,7 @@ private fun VakeelDeskAppRoot() {
     val applicationsState by viewModel.applicationsState.collectAsStateWithLifecycle()
     val consultationsState by viewModel.consultationsState.collectAsStateWithLifecycle()
     val compliancesState by viewModel.compliancesState.collectAsStateWithLifecycle()
+    val trackedCasesState by viewModel.trackedCasesState.collectAsStateWithLifecycle()
     val isBusy by viewModel.busy.collectAsStateWithLifecycle()
 
     LaunchedEffect(viewModel) {
@@ -244,6 +261,10 @@ private fun VakeelDeskAppRoot() {
             var matchCategoryToOpen by remember { mutableStateOf<String?>(null) }
             var showWriteReviewDialog by remember { mutableStateOf(false) }
             var showPartnerLeadsSheet by remember { mutableStateOf(false) }
+            var showAiAssistantSheet by remember { mutableStateOf(false) }
+            var showDocGeneratorSheet by remember { mutableStateOf(false) }
+            var showEmergencyHelpSheet by remember { mutableStateOf(false) }
+            var filingsInitialSegment by remember { mutableStateOf(0) }
 
             BackHandler(enabled = currentTab != MainTab.HOME) {
                 currentTab = MainTab.HOME
@@ -360,10 +381,20 @@ private fun VakeelDeskAppRoot() {
                                             showDirectoryMode = true
                                             currentTab = MainTab.CONSULT
                                         },
-                                        onGoToFilings = { currentTab = MainTab.FILINGS },
+                                        onGoToFilings = {
+                                            filingsInitialSegment = 0
+                                            currentTab = MainTab.FILINGS
+                                        },
                                         onOpenAuthSwitch = { viewModel.logout() },
                                         onOpenNameChecker = { showNameChecker = true },
                                         onOpenCalculator = { showCalculator = true },
+                                        onOpenAiAssistant = { showAiAssistantSheet = true },
+                                        onOpenDocGenerator = { showDocGeneratorSheet = true },
+                                        onOpenCaseTracker = {
+                                            filingsInitialSegment = 1
+                                            currentTab = MainTab.FILINGS
+                                        },
+                                        onOpenEmergencyHelp = { showEmergencyHelpSheet = true },
                                         onShowMessage = { msg ->
                                             uiScope.launch { snackbarHostState.showSnackbar(msg) }
                                         }
@@ -452,6 +483,8 @@ private fun VakeelDeskAppRoot() {
                                         profileState = profileState,
                                         applicationsState = applicationsState,
                                         compliancesState = compliancesState,
+                                        trackedCasesState = trackedCasesState,
+                                        initialSegment = filingsInitialSegment,
                                         isBusy = isBusy,
                                         onExploreServices = { currentTab = MainTab.SERVICES },
                                         onAdvanceApplication = { app -> viewModel.advanceApplicationStage(app) },
@@ -462,6 +495,18 @@ private fun VakeelDeskAppRoot() {
                                         },
                                         onToggleCompliance = { task -> viewModel.toggleComplianceTask(task) },
                                         onDeleteCompliance = { id -> viewModel.deleteComplianceTask(id) },
+                                        onAddTrackedCase = { num, title, court, type, status, nextDate, update ->
+                                            viewModel.addTrackedCase(num, title, court, type, status, nextDate, update)
+                                        },
+                                        onUpdateTrackedCaseHearing = { c, status, nextDate, note ->
+                                            viewModel.updateTrackedCaseHearing(c, status, nextDate, note)
+                                        },
+                                        onToggleTrackedCaseAlerts = { c ->
+                                            viewModel.toggleTrackedCaseAlerts(c)
+                                        },
+                                        onDeleteTrackedCase = { id ->
+                                            viewModel.deleteTrackedCase(id)
+                                        },
                                         onSaveProfile = { name, email, phone, company, entity, st, gstin ->
                                             viewModel.saveBusinessProfile(
                                                 fullName = name,
@@ -709,6 +754,80 @@ private fun VakeelDeskAppRoot() {
                     onDismiss = { showPartnerLeadsSheet = false }
                 )
             }
+
+            if (showAiAssistantSheet) {
+                AiLegalAssistantSheet(
+                    uiState = aiAssistantState,
+                    onSelectLanguage = { aiViewModel.setLanguageMode(it) },
+                    onAskQuestion = { aiViewModel.askLegalQuestion(it) },
+                    onClearChat = { aiViewModel.clearChat() },
+                    onSpecialistAction = { spec ->
+                        showAiAssistantSheet = false
+                        when (spec) {
+                            RecommendedSpecialist.COURT_MARRIAGE -> showCourtMarriageSheet = true
+                            RecommendedSpecialist.RENT_AGREEMENT -> showRentAgreementSheet = true
+                            RecommendedSpecialist.CHALLAN -> showVehicleChallanSheet = true
+                            RecommendedSpecialist.EMERGENCY -> showEmergencyHelpSheet = true
+                            RecommendedSpecialist.ADVOCATE,
+                            RecommendedSpecialist.CA,
+                            RecommendedSpecialist.CS -> {
+                                showDirectoryMode = false
+                                currentTab = MainTab.CONSULT
+                            }
+                        }
+                    },
+                    onDismiss = { showAiAssistantSheet = false }
+                )
+            }
+
+            if (showDocGeneratorSheet) {
+                LegalDocGeneratorSheet(
+                    uiState = aiDocDraftState,
+                    defaultUserName = defaultUserName,
+                    onGenerateWithAi = { type, lang, p1, p2, citySt, amt, date, terms ->
+                        aiViewModel.generateDocumentWithAi(type, lang, p1, p2, citySt, amt, date, terms)
+                    },
+                    onSetDirectDraft = { aiViewModel.setDirectDraftText(it) },
+                    onConsultAdvocateReview = {
+                        showDocGeneratorSheet = false
+                        showDirectoryMode = false
+                        currentTab = MainTab.CONSULT
+                    },
+                    onShowMessage = { msg ->
+                        uiScope.launch { snackbarHostState.showSnackbar(msg) }
+                    },
+                    onDismiss = { showDocGeneratorSheet = false }
+                )
+            }
+
+            if (showEmergencyHelpSheet) {
+                EmergencyLegalHelpSheet(
+                    availableExperts = approvedExperts,
+                    defaultName = defaultUserName,
+                    defaultPhone = defaultUserPhone,
+                    isBusy = isBusy,
+                    onSubmitEmergencyRequest = { name, phone, city, type, details, onDone ->
+                        viewModel.submitEmergencyLegalRequest(
+                            fullName = name,
+                            phone = phone,
+                            city = city,
+                            emergencyType = type,
+                            details = details,
+                            onSuccess = { srn ->
+                                onDone()
+                                trackDefaultRef = srn
+                                currentTab = MainTab.CONSULT
+                            }
+                        )
+                    },
+                    onConnectExpert = {
+                        showEmergencyHelpSheet = false
+                        showDirectoryMode = false
+                        currentTab = MainTab.CONSULT
+                    },
+                    onDismiss = { showEmergencyHelpSheet = false }
+                )
+            }
         }
     }
 }
@@ -723,14 +842,23 @@ private fun VakeelFloatingBottomBar(
         modifier = Modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = 14.dp, vertical = 7.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f)),
-            shadowElevation = 12.dp,
+            shape = RoundedCornerShape(30.dp),
+            color = Color.Transparent,
+            border = BorderStroke(
+                width = 1.2.dp,
+                brush = androidx.compose.ui.graphics.Brush.horizontalGradient(
+                    colors = listOf(
+                        LuxuryGoldBurnished.copy(alpha = 0.50f),
+                        LuxuryGoldChampagne.copy(alpha = 0.92f),
+                        LuxuryGoldBurnished.copy(alpha = 0.50f)
+                    )
+                )
+            ),
+            shadowElevation = 14.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 580.dp)
@@ -738,18 +866,27 @@ private fun VakeelFloatingBottomBar(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                    .background(
+                        androidx.compose.ui.graphics.Brush.horizontalGradient(
+                            colors = listOf(
+                                LuxuryNavyObsidian.copy(alpha = 0.97f),
+                                LuxuryDockSurface.copy(alpha = 0.97f),
+                                LuxuryNavyPrimary.copy(alpha = 0.97f)
+                            )
+                        )
+                    )
+                    .padding(horizontal = 7.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 tabs.forEach { tab ->
                     val selected = currentTab == tab
                     val contentColor by animateColorAsState(
-                        targetValue = if (selected) VakilOnGold else MaterialTheme.colorScheme.onSurfaceVariant,
+                        targetValue = if (selected) VakilOnGold else LuxuryDockInactive,
                         label = "nav_pill_fg"
                     )
                     val iconScale by animateFloatAsState(
-                        targetValue = if (selected) 1.08f else 1f,
+                        targetValue = if (selected) 1.10f else 1f,
                         animationSpec = spring(
                             dampingRatio = Spring.DampingRatioMediumBouncy,
                             stiffness = Spring.StiffnessMedium
@@ -758,21 +895,23 @@ private fun VakeelFloatingBottomBar(
                     )
 
                     Surface(
-                        shape = RoundedCornerShape(22.dp),
+                        shape = RoundedCornerShape(24.dp),
                         color = Color.Transparent,
-                        border = if (selected) BorderStroke(1.1.dp, LuxuryGoldDeep.copy(alpha = 0.55f)) else null,
-                        shadowElevation = if (selected) 3.dp else 0.dp,
+                        border = if (selected) {
+                            BorderStroke(1.dp, LuxuryGoldChampagne.copy(alpha = 0.9f))
+                        } else null,
+                        shadowElevation = if (selected) 5.dp else 0.dp,
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(22.dp))
+                            .clip(RoundedCornerShape(24.dp))
                             .then(
                                 if (selected) {
                                     Modifier.background(
                                         androidx.compose.ui.graphics.Brush.horizontalGradient(
                                             colors = listOf(
-                                                LuxuryGoldLight.copy(alpha = 0.45f),
-                                                LuxuryGold.copy(alpha = 0.55f),
-                                                LuxuryGoldLight.copy(alpha = 0.45f)
+                                                LuxuryGoldChampagne,
+                                                LuxuryGold,
+                                                Color(0xFFF0AE00)
                                             )
                                         )
                                     )
@@ -784,14 +923,14 @@ private fun VakeelFloatingBottomBar(
                         Column(
                             modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Icon(
                                 imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
                                 contentDescription = tab.label,
                                 tint = contentColor,
                                 modifier = Modifier
-                                    .size(22.dp)
+                                    .size(21.dp)
                                     .graphicsLayer {
                                         scaleX = iconScale
                                         scaleY = iconScale
@@ -805,14 +944,6 @@ private fun VakeelFloatingBottomBar(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            if (selected) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(width = 14.dp, height = 2.5.dp)
-                                        .clip(CircleShape)
-                                        .background(LuxuryGoldDeep)
-                                )
-                            }
                         }
                     }
                 }

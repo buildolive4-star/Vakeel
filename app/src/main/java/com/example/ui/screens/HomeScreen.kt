@@ -14,7 +14,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Gavel
+import androidx.compose.material.icons.rounded.TrackChanges
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -47,11 +50,24 @@ import com.example.ui.components.LuxuryHomeHeader
 import com.example.ui.components.QuickLegalActionsSection
 import com.example.ui.components.SingleScreenQuickHub
 import com.example.ui.components.SmartSearchModalSheet
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import com.example.ui.components.luxuryBounceClick
+import com.example.ui.components.luxurySheenSweep
 import com.example.ui.components.rememberGlowPulse
 import com.example.ui.components.rememberLuxuryMotionPhase
 import com.example.ui.components.rememberReducedMotion
+import com.example.ui.theme.LuxuryBorderSubtle
+import com.example.ui.theme.LuxuryGlassSurface
 import com.example.ui.theme.LuxuryGold
+import com.example.ui.theme.LuxuryGoldChampagne
+import com.example.ui.theme.LuxuryNavyObsidian
 import com.example.ui.theme.LuxuryNavyPrimary
+import com.example.ui.theme.LuxuryNavyRoyal
+import com.example.ui.theme.LuxuryRoyalBlue
+import com.example.ui.theme.LuxuryViolet
 
 @Composable
 fun HomeScreen(
@@ -82,6 +98,10 @@ fun HomeScreen(
     onOpenAuthSwitch: () -> Unit,
     onOpenNameChecker: () -> Unit,
     onOpenCalculator: () -> Unit,
+    onOpenAiAssistant: () -> Unit = {},
+    onOpenDocGenerator: () -> Unit = {},
+    onOpenCaseTracker: () -> Unit = {},
+    onOpenEmergencyHelp: () -> Unit = {},
     onShowMessage: (String) -> Unit = {}
 ) {
     val reducedMotion = rememberReducedMotion()
@@ -137,7 +157,8 @@ fun HomeScreen(
             onOpenAuthSwitch = onOpenAuthSwitch,
             onGoToConsult = onGoToConsult,
             onOpenMatchEnquiry = { onOpenMatchEnquiry("General Legal Consultation") },
-            onOpenTrackRequest = onOpenTrackRequest
+            onOpenTrackRequest = onOpenTrackRequest,
+            onOpenEmergencyHelp = onOpenEmergencyHelp
         )
 
         // Compact 1-Line Partner Leads Banner when logged in as ADV/CA/CS
@@ -193,6 +214,148 @@ fun HomeScreen(
             onGoToDirectory = onGoToDirectory
         )
 
+        // 2B. Compact Smart Legal Suite Strip (AI Legal Assistant + Document Generator + Case Tracker)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = Color.Transparent,
+                border = BorderStroke(1.1.dp, LuxuryGold.copy(alpha = 0.72f)),
+                shadowElevation = 5.dp,
+                modifier = Modifier
+                    .weight(1.28f)
+                    .luxuryBounceClick { onOpenAiAssistant() }
+                    .testTag("home_ai_legal_assistant_btn")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .background(
+                            Brush.horizontalGradient(
+                                colors = listOf(LuxuryNavyObsidian, LuxuryNavyPrimary, LuxuryNavyRoyal)
+                            )
+                        )
+                        .luxurySheenSweep(
+                            phase = motionPhase,
+                            reducedMotion = reducedMotion,
+                            sheenColor = LuxuryGoldChampagne,
+                            alpha = 0.24f
+                        )
+                        .padding(horizontal = 10.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.AutoAwesome,
+                        contentDescription = "AI Legal Assistant",
+                        tint = LuxuryGold,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "AI Legal Help",
+                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "हिंदी / EN Ask AI",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                            color = LuxuryGoldChampagne,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = LuxuryGlassSurface,
+                border = BorderStroke(1.dp, LuxuryViolet.copy(alpha = 0.34f)),
+                shadowElevation = 3.dp,
+                modifier = Modifier
+                    .weight(0.92f)
+                    .luxuryBounceClick { onOpenDocGenerator() }
+                    .testTag("home_doc_generator_btn")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Description,
+                        contentDescription = "Legal Document Generator",
+                        tint = LuxuryViolet,
+                        modifier = Modifier.size(17.dp)
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Doc Draft",
+                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
+                            fontWeight = FontWeight.ExtraBold,
+                            color = LuxuryNavyObsidian,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "NDA, POA",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                            color = LuxuryViolet,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = LuxuryGlassSurface,
+                border = BorderStroke(1.dp, LuxuryRoyalBlue.copy(alpha = 0.34f)),
+                shadowElevation = 3.dp,
+                modifier = Modifier
+                    .weight(0.92f)
+                    .luxuryBounceClick { onOpenCaseTracker() }
+                    .testTag("home_case_tracker_btn")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.TrackChanges,
+                        contentDescription = "Court Case Tracker",
+                        tint = LuxuryRoyalBlue,
+                        modifier = Modifier.size(17.dp)
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Case Track",
+                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
+                            fontWeight = FontWeight.ExtraBold,
+                            color = LuxuryNavyObsidian,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "Hearings",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                            color = LuxuryRoyalBlue,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+
         // 3. Compact Smart Search Pill + Voice Button
         CompactSearchPill(
             pulse = glowPulse,
@@ -236,6 +399,10 @@ fun HomeScreen(
             onOpenMatchEnquiry = onOpenMatchEnquiry,
             onOpenNameChecker = onOpenNameChecker,
             onOpenCalculator = onOpenCalculator,
+            onOpenAiAssistant = onOpenAiAssistant,
+            onOpenDocGenerator = onOpenDocGenerator,
+            onOpenCaseTracker = onOpenCaseTracker,
+            onOpenEmergencyHelp = onOpenEmergencyHelp,
             onOpenPartnerLeads = onOpenPartnerLeads,
             onOpenAuthSwitch = onOpenAuthSwitch,
             onOpenWriteReview = onOpenWriteReview

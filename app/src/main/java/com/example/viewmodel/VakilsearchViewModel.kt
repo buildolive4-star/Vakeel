@@ -20,6 +20,7 @@ import com.example.data.ProfessionalProfileEntity
 import com.example.data.ServiceApplication
 import com.example.data.ServiceCategory
 import com.example.data.ServicePlan
+import com.example.data.TrackedCaseEntity
 import com.example.data.UiState
 import com.example.data.UserAccount
 import com.example.data.UserProfile
@@ -215,6 +216,19 @@ class VakilsearchViewModel(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
                 initialValue = emptyList()
+            )
+
+    val trackedCasesState: StateFlow<UiState<List<TrackedCaseEntity>>> =
+        repository.observeTrackedCases()
+            .map<List<TrackedCaseEntity>, UiState<List<TrackedCaseEntity>>> { UiState.Success(it) }
+            .catch { error ->
+                if (error is CancellationException) throw error
+                emit(UiState.Error(error.localizedMessage ?: "Failed to load tracked cases"))
+            }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                initialValue = UiState.Loading
             )
 
     // --- AUTH ACTIONS ---
@@ -856,6 +870,91 @@ class VakilsearchViewModel(
                     onSuccess()
                 },
                 onFailure = { err -> _feedback.tryEmit(err.message ?: "Review submission failed") }
+            )
+        }
+    }
+
+    fun addTrackedCase(
+        caseNumber: String,
+        caseTitle: String,
+        courtName: String,
+        caseType: String,
+        currentStatus: String,
+        nextHearingDate: String,
+        latestUpdate: String
+    ) {
+        viewModelScope.launch {
+            _busy.value = true
+            val result = repository.addTrackedCase(
+                caseNumber, caseTitle, courtName, caseType, currentStatus, nextHearingDate, latestUpdate
+            )
+            _busy.value = false
+            result.fold(
+                onSuccess = { _feedback.tryEmit("Case $caseNumber added to Case Tracker!") },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Could not add case") }
+            )
+        }
+    }
+
+    fun updateTrackedCaseHearing(
+        trackedCase: TrackedCaseEntity,
+        newStatus: String,
+        newHearingDate: String,
+        updateNote: String
+    ) {
+        viewModelScope.launch {
+            val result = repository.updateTrackedCaseHearing(trackedCase, newStatus, newHearingDate, updateNote)
+            result.fold(
+                onSuccess = { _feedback.tryEmit("Case ${trackedCase.caseNumber} hearing updated!") },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Could not update case") }
+            )
+        }
+    }
+
+    fun toggleTrackedCaseAlerts(trackedCase: TrackedCaseEntity) {
+        viewModelScope.launch {
+            val next = !trackedCase.alertsEnabled
+            val result = repository.toggleTrackedCaseAlerts(trackedCase.id, next)
+            result.fold(
+                onSuccess = {
+                    _feedback.tryEmit(
+                        if (next) "Hearing notifications enabled for ${trackedCase.caseNumber}"
+                        else "Hearing notifications muted for ${trackedCase.caseNumber}"
+                    )
+                },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Could not toggle alerts") }
+            )
+        }
+    }
+
+    fun deleteTrackedCase(caseId: String) {
+        viewModelScope.launch {
+            val result = repository.deleteTrackedCase(caseId)
+            result.fold(
+                onSuccess = { _feedback.tryEmit("Case removed from tracker") },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Delete failed") }
+            )
+        }
+    }
+
+    fun submitEmergencyLegalRequest(
+        fullName: String,
+        phone: String,
+        city: String,
+        emergencyType: String,
+        details: String,
+        onSuccess: (String) -> Unit
+    ) {
+        viewModelScope.launch {
+            _busy.value = true
+            val result = repository.submitEmergencyLegalRequest(fullName, phone, city, emergencyType, details)
+            _busy.value = false
+            result.fold(
+                onSuccess = { srn ->
+                    _feedback.tryEmit("SOS Emergency Logged ($srn)! Priority advocate callback in < 5 mins.")
+                    onSuccess(srn)
+                },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Emergency submission failed") }
             )
         }
     }

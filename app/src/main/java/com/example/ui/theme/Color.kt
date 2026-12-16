@@ -52,3 +52,16 @@ val LuxuryRoyalBlue = Color(0xFF2563EB)
 val LuxuryViolet = Color(0xFF7C3AED)
 val LuxuryTeal = Color(0xFF0D9488)
 val LuxuryOrange = Color(0xFFEA580C)
+
+// Sovereign Executive Polish Tokens
+val LuxuryNavyObsidian = Color(0xFF041022)
+val LuxuryNavyRoyal = Color(0xFF153B6E)
+val LuxuryGoldChampagne = Color(0xFFFFE89E)
+val LuxuryGoldBurnished = Color(0xFFB57B00)
+val LuxuryPearlTop = Color(0xFFDCEBFF)
+val LuxuryPearlMid = Color(0xFFF0F6FF)
+val LuxuryGlassSurface = Color(0xFFFDFEFF)
+val LuxuryBorderSubtle = Color(0xFFD6E2F2)
+val LuxuryDockSurface = Color(0xFF071932)
+val LuxuryDockInactive = Color(0xFFAAC0DF)
+

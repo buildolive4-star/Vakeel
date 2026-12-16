@@ -74,10 +74,12 @@ import com.example.data.CompliancePreset
 import com.example.data.ComplianceTask
 import com.example.data.EntityTypeOption
 import com.example.data.ServiceApplication
+import com.example.data.TrackedCaseEntity
 import com.example.data.UiState
 import com.example.data.UserProfile
 import com.example.data.VakilsearchCatalog
 import com.example.ui.components.AvatarMonogram
+import com.example.ui.components.CaseTrackerTabContent
 import com.example.ui.components.GoogleGLogo
 import com.example.ui.components.Home3DIconKind
 import com.example.ui.components.LuxuryDarkSummaryBanner
@@ -107,6 +109,8 @@ fun FilingsScreen(
     profileState: UiState<UserProfile?>,
     applicationsState: UiState<List<ServiceApplication>>,
     compliancesState: UiState<List<ComplianceTask>>,
+    trackedCasesState: UiState<List<TrackedCaseEntity>>,
+    initialSegment: Int = 0,
     isBusy: Boolean,
     onExploreServices: () -> Unit,
     onAdvanceApplication: (ServiceApplication) -> Unit,
@@ -115,6 +119,23 @@ fun FilingsScreen(
     onAddCompliance: (title: String, category: String, due: String, priority: String, notes: String?) -> Unit,
     onToggleCompliance: (ComplianceTask) -> Unit,
     onDeleteCompliance: (String) -> Unit,
+    onAddTrackedCase: (
+        caseNumber: String,
+        caseTitle: String,
+        courtName: String,
+        caseType: String,
+        currentStatus: String,
+        nextHearingDate: String,
+        latestUpdate: String
+    ) -> Unit,
+    onUpdateTrackedCaseHearing: (
+        trackedCase: TrackedCaseEntity,
+        newStatus: String,
+        newHearingDate: String,
+        updateNote: String
+    ) -> Unit,
+    onToggleTrackedCaseAlerts: (TrackedCaseEntity) -> Unit,
+    onDeleteTrackedCase: (String) -> Unit,
     onSaveProfile: (
         fullName: String,
         email: String?,
@@ -127,10 +148,11 @@ fun FilingsScreen(
     onLogout: () -> Unit,
     onClearLocalData: () -> Unit
 ) {
-    var activeSegment by remember { mutableIntStateOf(0) }
+    var activeSegment by remember(initialSegment) { mutableIntStateOf(initialSegment) }
     var showAddComplianceDialog by remember { mutableStateOf(false) }
 
     val appsCount = (applicationsState as? UiState.Success)?.data?.size ?: 0
+    val casesCount = (trackedCasesState as? UiState.Success)?.data?.size ?: 0
     val pendingComplianceCount = (compliancesState as? UiState.Success)?.data?.count { !it.completed } ?: 0
 
     Column(
@@ -142,13 +164,14 @@ fun FilingsScreen(
         // Unified Sky-Courthouse Workspace Header with Crest + Advocate Sticker + Tabs
         SubPageSkyHeroHeader(
             title = "My Workspace",
-            subtitle = "$appsCount tracked filing(s) • $pendingComplianceCount compliance due",
+            subtitle = "$appsCount filings • $casesCount court cases • $pendingComplianceCount tasks",
             badgeLabel = "LIVE TRACKER",
             showAdvocateSticker = true,
             bottomSlot = {
                 LuxurySegmentedBar(
                     tabs = listOf(
-                        LuxurySegmentTab("Applications", "workspace_tab_applications"),
+                        LuxurySegmentTab("Filings", "workspace_tab_applications"),
+                        LuxurySegmentTab("Cases ($casesCount)", "workspace_tab_cases"),
                         LuxurySegmentTab("Compliance", "workspace_tab_compliance"),
                         LuxurySegmentTab("Profile", "workspace_tab_profile")
                     ),
@@ -166,7 +189,14 @@ fun FilingsScreen(
                 onCancel = onCancelApplication,
                 onDelete = onDeleteApplication
             )
-            1 -> ComplianceTab(
+            1 -> CaseTrackerTabContent(
+                casesState = trackedCasesState,
+                onAddCase = onAddTrackedCase,
+                onAddHearingUpdate = onUpdateTrackedCaseHearing,
+                onToggleAlerts = onToggleTrackedCaseAlerts,
+                onDeleteCase = onDeleteTrackedCase
+            )
+            2 -> ComplianceTab(
                 state = compliancesState,
                 onOpenCustomDialog = { showAddComplianceDialog = true },
                 onQuickAddPreset = { preset ->

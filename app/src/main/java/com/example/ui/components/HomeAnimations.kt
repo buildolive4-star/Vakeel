@@ -30,10 +30,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -292,3 +295,52 @@ private data class ParticleSpec(
     val seed: Float,
     val alpha: Float
 )
+
+fun Modifier.luxurySheenSweep(
+    phase: Float,
+    reducedMotion: Boolean = false,
+    sheenColor: Color = Color.White,
+    alpha: Float = 0.24f
+): Modifier = drawWithContent {
+    drawContent()
+    if (!reducedMotion && size.width > 0f && size.height > 0f) {
+        val travel = ((phase * 1.65f) % 1f) * 2.2f - 0.6f
+        val centerX = size.width * travel
+        val bandWidth = size.width * 0.34f
+        drawRect(
+            brush = Brush.linearGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    sheenColor.copy(alpha = alpha * 0.45f),
+                    sheenColor.copy(alpha = alpha),
+                    sheenColor.copy(alpha = alpha * 0.45f),
+                    Color.Transparent
+                ),
+                start = Offset(centerX - bandWidth, 0f),
+                end = Offset(centerX + bandWidth, size.height)
+            )
+        )
+    }
+}
+
+fun Modifier.luxuryTopSpecularRim(
+    cornerRadius: Dp = 20.dp,
+    highlightColor: Color = Color.White.copy(alpha = 0.78f)
+): Modifier = drawWithContent {
+    drawContent()
+    val r = cornerRadius.toPx()
+    drawRoundRect(
+        brush = Brush.verticalGradient(
+            colors = listOf(
+                highlightColor,
+                highlightColor.copy(alpha = 0.14f),
+                Color.Transparent
+            ),
+            startY = 0f,
+            endY = size.height * 0.42f
+        ),
+        cornerRadius = CornerRadius(r, r),
+        style = Stroke(width = 1.15.dp.toPx())
+    )
+}
+

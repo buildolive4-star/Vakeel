@@ -157,6 +157,22 @@ data class ComplianceTask(
     val updatedAtMillis: Long = System.currentTimeMillis()
 )
 
+@Entity(tableName = "tracked_cases")
+data class TrackedCaseEntity(
+    @PrimaryKey val id: String,
+    val caseNumber: String,
+    val caseTitle: String,
+    val courtName: String,
+    val caseType: String,
+    val currentStatus: String,
+    val nextHearingDate: String,
+    val latestUpdate: String,
+    val historyLog: String,
+    val alertsEnabled: Boolean = true,
+    val createdAtMillis: Long = System.currentTimeMillis(),
+    val updatedAtMillis: Long = System.currentTimeMillis()
+)
+
 // --- DOMAIN & CATALOG MODELS ---
 
 enum class AccountRole(val key: String, val label: String) {

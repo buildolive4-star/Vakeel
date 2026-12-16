@@ -37,6 +37,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -50,9 +52,15 @@ import com.example.data.PartnerPlan
 import com.example.data.PracticeAreaSolution
 import com.example.data.ServiceCategory
 import com.example.data.VakilsearchCatalog
+import com.example.ui.theme.LuxuryBorderSubtle
+import com.example.ui.theme.LuxuryGlassSurface
 import com.example.ui.theme.LuxuryGold
+import com.example.ui.theme.LuxuryGoldBurnished
+import com.example.ui.theme.LuxuryGoldChampagne
 import com.example.ui.theme.LuxuryGoldDeep
+import com.example.ui.theme.LuxuryNavyObsidian
 import com.example.ui.theme.LuxuryNavyPrimary
+import com.example.ui.theme.LuxuryNavyRoyal
 import com.example.ui.theme.LuxuryNavySecondary
 import com.example.ui.theme.LuxuryOrange
 import com.example.ui.theme.LuxuryRoyalBlue
@@ -91,10 +99,10 @@ fun CompactActivityStrip(
     onOpenTrackRequest: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shadowElevation = 2.dp,
+        shape = RoundedCornerShape(16.dp),
+        color = LuxuryGlassSurface,
+        border = BorderStroke(1.dp, LuxuryBorderSubtle),
+        shadowElevation = 4.dp,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 14.dp)
@@ -104,13 +112,14 @@ fun CompactActivityStrip(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 6.dp),
+                .luxuryTopSpecularRim(cornerRadius = 16.dp)
+                .padding(horizontal = 10.dp, vertical = 7.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
                 modifier = Modifier.weight(1f)
             ) {
                 MiniCounterChip(activeApps, "Active", LuxuryRoyalBlue, reducedMotion)
@@ -119,24 +128,27 @@ fun CompactActivityStrip(
             }
             Surface(
                 shape = RoundedCornerShape(50),
-                color = LuxuryRoyalBlue.copy(alpha = 0.10f),
-                modifier = Modifier.clickable { onOpenTrackRequest() }
+                color = LuxuryNavyPrimary,
+                border = BorderStroke(0.9.dp, LuxuryGold.copy(alpha = 0.6f)),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .clickable { onOpenTrackRequest() }
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     Text(
                         text = "Track",
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = LuxuryRoyalBlue
+                        fontWeight = FontWeight.ExtraBold,
+                        color = LuxuryGoldChampagne
                     )
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                         contentDescription = "Track requests",
-                        tint = LuxuryRoyalBlue,
+                        tint = LuxuryGold,
                         modifier = Modifier.size(12.dp)
                     )
                 }
@@ -156,9 +168,15 @@ private fun MiniCounterChip(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         modifier = Modifier
-            .background(accent.copy(alpha = 0.10f), RoundedCornerShape(50))
-            .padding(horizontal = 8.dp, vertical = 3.dp)
+            .background(accent.copy(alpha = 0.09f), RoundedCornerShape(50))
+            .padding(horizontal = 8.dp, vertical = 4.dp)
     ) {
+        Box(
+            modifier = Modifier
+                .size(5.dp)
+                .clip(RoundedCornerShape(50))
+                .background(accent)
+        )
         AnimatedCounterText(
             targetValue = count,
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
@@ -168,6 +186,7 @@ private fun MiniCounterChip(
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+            fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1
         )
@@ -185,6 +204,10 @@ fun SingleScreenQuickHub(
     onOpenMatchEnquiry: (String) -> Unit,
     onOpenNameChecker: () -> Unit,
     onOpenCalculator: () -> Unit,
+    onOpenAiAssistant: () -> Unit = {},
+    onOpenDocGenerator: () -> Unit = {},
+    onOpenCaseTracker: () -> Unit = {},
+    onOpenEmergencyHelp: () -> Unit = {},
     onOpenPartnerLeads: () -> Unit,
     onOpenAuthSwitch: () -> Unit,
     onOpenWriteReview: () -> Unit
@@ -245,23 +268,34 @@ fun SingleScreenQuickHub(
                 val selected = activeHubTab == tab
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = if (selected) LuxuryNavyPrimary else MaterialTheme.colorScheme.surface,
+                    color = Color.Transparent,
                     border = BorderStroke(
-                        width = 1.dp,
-                        color = if (selected) LuxuryGold else MaterialTheme.colorScheme.outlineVariant
+                        width = if (selected) 1.15.dp else 1.dp,
+                        color = if (selected) LuxuryGold else LuxuryBorderSubtle
                     ),
-                    shadowElevation = if (selected) 3.dp else 1.dp,
+                    shadowElevation = if (selected) 4.dp else 1.dp,
                     modifier = Modifier
+                        .clip(RoundedCornerShape(50))
                         .clickable { activeHubTab = tab }
                         .testTag("hub_tab_${tab.name.lowercase()}")
                 ) {
-                    Text(
-                        text = tab.label,
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                        fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
-                        color = if (selected) LuxuryGold else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 5.dp)
-                    )
+                    Box(
+                        modifier = Modifier.background(
+                            if (selected) {
+                                Brush.horizontalGradient(listOf(LuxuryNavyObsidian, LuxuryNavyPrimary, LuxuryNavyRoyal))
+                            } else {
+                                Brush.horizontalGradient(listOf(LuxuryGlassSurface, Color(0xFFF7FAFF)))
+                            }
+                        )
+                    ) {
+                        Text(
+                            text = tab.label,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                            color = if (selected) LuxuryGoldChampagne else LuxuryNavySecondary,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        )
+                    }
                 }
             }
         }
@@ -280,30 +314,38 @@ fun SingleScreenQuickHub(
                     ) {
                         items(exploreItems, key = { it.title }) { item ->
                             Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(1.dp, item.tint.copy(alpha = 0.20f)),
-                                shadowElevation = 2.dp,
+                                shape = RoundedCornerShape(18.dp),
+                                color = Color.Transparent,
+                                border = BorderStroke(1.dp, item.tint.copy(alpha = 0.24f)),
+                                shadowElevation = 3.dp,
                                 modifier = Modifier
-                                    .width(126.dp)
+                                    .width(134.dp)
                                     .luxuryBounceClick { item.onClick() }
                                     .testTag("category_tile_${item.title.lowercase().replace(" ", "_")}")
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(9.dp),
+                                    modifier = Modifier
+                                        .background(
+                                            Brush.linearGradient(
+                                                listOf(LuxuryGlassSurface, item.tint.copy(alpha = 0.06f))
+                                            )
+                                        )
+                                        .luxuryTopSpecularRim(cornerRadius = 18.dp)
+                                        .padding(10.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Service3DBadgeIcon(
                                         kind = item.iconKind,
                                         accent = item.tint,
-                                        modifier = Modifier.size(30.dp)
+                                        modifier = Modifier.size(32.dp)
                                     )
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = item.title,
                                             style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.Bold,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = LuxuryNavyObsidian,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -415,16 +457,105 @@ fun SingleScreenQuickHub(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
                             .padding(horizontal = 14.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(9.dp)
                     ) {
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = LuxuryNavyPrimary,
+                            border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.7f)),
+                            shadowElevation = 3.dp,
+                            modifier = Modifier
+                                .width(154.dp)
+                                .luxuryBounceClick { onOpenAiAssistant() }
+                                .testTag("tool_ai_assistant_card")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Service3DBadgeIcon(Home3DIconKind.COURT_DOCS, LuxuryGold, Modifier.size(32.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("AI Legal Help", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1)
+                                    Text("हिंदी & English", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp), color = LuxuryGoldChampagne)
+                                }
+                            }
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, LuxuryViolet.copy(alpha = 0.28f)),
+                            shadowElevation = 2.dp,
+                            modifier = Modifier
+                                .width(152.dp)
+                                .luxuryBounceClick { onOpenDocGenerator() }
+                                .testTag("tool_doc_generator_card")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Service3DBadgeIcon(Home3DIconKind.AGREEMENTS, LuxuryViolet, Modifier.size(32.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Doc Generator", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1)
+                                    Text("NDA, POA, Notice", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, LuxuryRoyalBlue.copy(alpha = 0.28f)),
+                            shadowElevation = 2.dp,
+                            modifier = Modifier
+                                .width(146.dp)
+                                .luxuryBounceClick { onOpenCaseTracker() }
+                                .testTag("tool_case_tracker_card")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Service3DBadgeIcon(Home3DIconKind.LEGAL_NOTICES, LuxuryRoyalBlue, Modifier.size(32.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Case Tracker", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1)
+                                    Text("Hearing & Status", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = Color(0xFFFFF5F5),
+                            border = BorderStroke(1.dp, VakilCrimson.copy(alpha = 0.35f)),
+                            shadowElevation = 2.dp,
+                            modifier = Modifier
+                                .width(150.dp)
+                                .luxuryBounceClick { onOpenEmergencyHelp() }
+                                .testTag("tool_emergency_sos_card")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Service3DBadgeIcon(Home3DIconKind.COMPLIANCE, VakilCrimson, Modifier.size(32.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("SOS & Helplines", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = VakilCrimson, maxLines = 1)
+                                    Text("100 • 1091 • 1915", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp), color = LuxuryNavySecondary)
+                                }
+                            }
+                        }
                         Surface(
                             shape = RoundedCornerShape(16.dp),
                             color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, LuxuryNavyPrimary.copy(alpha = 0.22f)),
                             shadowElevation = 2.dp,
                             modifier = Modifier
-                                .weight(1f)
+                                .width(142.dp)
                                 .luxuryBounceClick { onOpenNameChecker() }
                                 .testTag("tool_name_checker_card")
                         ) {
@@ -446,7 +577,7 @@ fun SingleScreenQuickHub(
                             border = BorderStroke(1.dp, LuxuryRoyalBlue.copy(alpha = 0.22f)),
                             shadowElevation = 2.dp,
                             modifier = Modifier
-                                .weight(1f)
+                                .width(142.dp)
                                 .luxuryBounceClick { onOpenCalculator() }
                                 .testTag("tool_calculator_card")
                         ) {

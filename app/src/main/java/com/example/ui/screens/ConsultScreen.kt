@@ -150,6 +150,9 @@ fun ConsultScreen(
     onRescheduleConsultation: (String, String, String) -> Unit
 ) {
     var selectedRole by remember { mutableStateOf<ExpertRole?>(null) }
+    var verifiedSearchQuery by remember { mutableStateOf("") }
+    var selectedCityFilter by remember { mutableStateOf("All Cities") }
+    var selectedSortMode by remember { mutableStateOf("Top Rated") }
     var bookingTarget by remember { mutableStateOf<Pair<ExpertSpecialist, String>?>(null) }
     var reschedulingItem by remember { mutableStateOf<ExpertConsultation?>(null) }
 
@@ -164,8 +167,27 @@ fun ConsultScreen(
     val pulse = rememberGlowPulse(reducedMotion).value
     val scalesSway = if (reducedMotion) 0f else sin(phase * 2f * PI.toFloat()) * 3f
 
-    val filteredExperts = remember(experts, selectedRole) {
-        experts.filter { selectedRole == null || it.role == selectedRole }
+    val availableCities = remember(experts) {
+        listOf("All Cities") + experts.map { it.city }.distinct().sorted()
+    }
+
+    val filteredExperts = remember(experts, selectedRole, verifiedSearchQuery, selectedCityFilter, selectedSortMode) {
+        val q = verifiedSearchQuery.trim().lowercase()
+        val matched = experts.filter { exp ->
+            val roleOk = selectedRole == null || exp.role == selectedRole
+            val cityOk = selectedCityFilter == "All Cities" || exp.city.equals(selectedCityFilter, ignoreCase = true)
+            val queryOk = q.isEmpty() ||
+                exp.name.lowercase().contains(q) ||
+                exp.city.lowercase().contains(q) ||
+                exp.practiceArea.lowercase().contains(q) ||
+                exp.credentials.lowercase().contains(q)
+            roleOk && cityOk && queryOk
+        }
+        when (selectedSortMode) {
+            "Experience" -> matched.sortedByDescending { it.experienceYears }
+            "Lowest Fee" -> matched.sortedBy { it.audioFeeInr }
+            else -> matched.sortedByDescending { it.rating.toDoubleOrNull() ?: 4.8 }
+        }
     }
 
     val filteredDirectory = remember(directoryAdvocates, dirQuery, dirPractice, dirState) {
@@ -484,12 +506,19 @@ fun ConsultScreen(
                     }
                 }
             } else {
-                // Verified Specialists
+                // Verified Specialists — Find a Lawyer by City/State, Practice Area, Experience, Rating & Fee
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         SectionHeader(
-                            title = "Verified ADV, CA & CS (${filteredExperts.size})",
-                            subtitle = "Admin-verified Bar Council, ICAI & ICSI specialists",
+                            title = "Find a Verified Lawyer / Expert (${filteredExperts.size})",
+                            subtitle = "Filter by City/State, Practice Area, Rating, Experience & Fee",
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                        LuxuryPillSearchField(
+                            query = verifiedSearchQuery,
+                            onQueryChange = { verifiedSearchQuery = it.take(60) },
+                            placeholder = "Search lawyer name, city, state or practice area...",
+                            testTag = "verified_lawyer_search_input",
                             modifier = Modifier.padding(horizontal = 16.dp)
                         )
                         LazyRow(
@@ -500,7 +529,7 @@ fun ConsultScreen(
                                 LuxuryFilterChip(
                                     selected = selectedRole == null,
                                     onClick = { selectedRole = null },
-                                    label = "All Verified",
+                                    label = "All Practice Roles",
                                     modifier = Modifier.testTag("expert_filter_all")
                                 )
                             }
@@ -513,16 +542,60 @@ fun ConsultScreen(
                                 )
                             }
                         }
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            items(availableCities) { cityName ->
+                                LuxuryFilterChip(
+                                    selected = selectedCityFilter == cityName,
+                                    onClick = { selectedCityFilter = cityName },
+                                    label = cityName
+                                )
+                            }
+                        }
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            items(listOf("Top Rated", "Experience", "Lowest Fee")) { sortLabel ->
+                                LuxuryFilterChip(
+                                    selected = selectedSortMode == sortLabel,
+                                    onClick = { selectedSortMode = sortLabel },
+                                    label = "Sort: $sortLabel"
+                                )
+                            }
+                        }
                     }
                 }
 
-                items(filteredExperts, key = { it.id }) { expert ->
-                    ExpertSpecialistCard(
-                        expert = expert,
-                        onBookAudio = { bookingTarget = expert to "AUDIO" },
-                        onBookVideo = { bookingTarget = expert to "VIDEO" },
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
+                if (filteredExperts.isEmpty()) {
+                    item {
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = Color.White,
+                            border = BorderStroke(1.dp, Color(0xFFDCE6F5)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp)
+                        ) {
+                            Text(
+                                text = "No verified lawyers matched your city/practice filters. Try clearing filters or explore the 11,512+ Bar Directory tab.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = LuxuryNavySecondary.copy(alpha = 0.78f),
+                                modifier = Modifier.padding(18.dp)
+                            )
+                        }
+                    }
+                } else {
+                    items(filteredExperts, key = { it.id }) { expert ->
+                        ExpertSpecialistCard(
+                            expert = expert,
+                            onBookAudio = { bookingTarget = expert to "AUDIO" },
+                            onBookVideo = { bookingTarget = expert to "VIDEO" },
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                    }
                 }
             }
         }

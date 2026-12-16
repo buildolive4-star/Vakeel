@@ -64,6 +64,41 @@ class VakilsearchRepository(
                 oldAmount = 799L
             )
         }
+        if (dao.getTrackedCasesCount() == 0) {
+            val now = System.currentTimeMillis()
+            dao.insertTrackedCasesIgnore(
+                listOf(
+                    TrackedCaseEntity(
+                        id = "case_seed_1",
+                        caseNumber = "DLCT01-003914-2026",
+                        caseTitle = "R. Kumar vs. Apex Infra Developers",
+                        courtName = "Tis Hazari District Court, Delhi",
+                        caseType = "Consumer / Property",
+                        currentStatus = "Arguments Scheduled",
+                        nextHearingDate = "24 Dec 2026 • 10:30 AM",
+                        latestUpdate = "Respondent filed reply affidavit; matter listed for final oral arguments before Court No. 14.",
+                        historyLog = "12 Dec 2026 — Reply affidavit taken on record\n28 Nov 2026 — Notice served & appearance recorded\n10 Nov 2026 — Petition filed via VakeelDesk Advocate",
+                        alertsEnabled = true,
+                        createdAtMillis = now - 86_400_000L * 4,
+                        updatedAtMillis = now - 3_600_000L
+                    ),
+                    TrackedCaseEntity(
+                        id = "case_seed_2",
+                        caseNumber = "UPGB04-001822-2026",
+                        caseTitle = "State / Traffic Challan Lok Adalat",
+                        courtName = "Virtual Traffic Court, Noida (UP)",
+                        caseType = "Motor Vehicles / Challan",
+                        currentStatus = "Filed / Notice Issued",
+                        nextHearingDate = "30 Dec 2026 • Lok Adalat Bench",
+                        latestUpdate = "Token allotted for National Lok Adalat settlement; expected fine rebate up to 50%.",
+                        historyLog = "14 Dec 2026 — Lok Adalat settlement token generated\n09 Dec 2026 — Challan contesting application filed",
+                        alertsEnabled = true,
+                        createdAtMillis = now - 86_400_000L * 2,
+                        updatedAtMillis = now - 7_200_000L
+                    )
+                )
+            )
+        }
     }
 
     // --- OBSERVERS ---
@@ -127,6 +162,8 @@ class VakilsearchRepository(
     fun observeConsultations(): Flow<List<ExpertConsultation>> = dao.observeConsultations()
 
     fun observeCompliances(): Flow<List<ComplianceTask>> = dao.observeCompliances()
+
+    fun observeTrackedCases(): Flow<List<TrackedCaseEntity>> = dao.observeTrackedCases()
 
     // --- AUTHENTICATION & REGISTRATION ---
     suspend fun registerClient(
@@ -1173,10 +1210,159 @@ class VakilsearchRepository(
         Result.failure(e)
     }
 
+    suspend fun addTrackedCase(
+        caseNumber: String,
+        caseTitle: String,
+        courtName: String,
+        caseType: String,
+        currentStatus: String,
+        nextHearingDate: String,
+        latestUpdate: String
+    ): Result<Unit> = try {
+        val cleanNo = caseNumber.trim().uppercase().take(32)
+        val cleanTitle = caseTitle.trim().take(120)
+        require(cleanNo.isNotEmpty()) { "Case / CNR number is required." }
+        require(cleanTitle.isNotEmpty()) { "Case title is required." }
+        val now = System.currentTimeMillis()
+        val initialHistory = buildString {
+            append("Added today — $currentStatus")
+            if (latestUpdate.isNotBlank()) append(": ${latestUpdate.trim()}")
+        }
+        dao.upsertTrackedCase(
+            TrackedCaseEntity(
+                id = UUID.randomUUID().toString(),
+                caseNumber = cleanNo,
+                caseTitle = cleanTitle,
+                courtName = courtName.trim().ifEmpty { "District Court" }.take(100),
+                caseType = caseType.trim().ifEmpty { "Civil" }.take(50),
+                currentStatus = currentStatus.trim().ifEmpty { "Filed / Notice Issued" }.take(60),
+                nextHearingDate = nextHearingDate.trim().ifEmpty { "Awaiting Date" }.take(50),
+                latestUpdate = latestUpdate.trim().take(300),
+                historyLog = initialHistory.take(1200),
+                alertsEnabled = true,
+                createdAtMillis = now,
+                updatedAtMillis = now
+            )
+        )
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun updateTrackedCaseHearing(
+        existing: TrackedCaseEntity,
+        newStatus: String,
+        newHearingDate: String,
+        updateNote: String
+    ): Result<Unit> = try {
+        val cleanNote = updateNote.trim().ifEmpty { "Status updated to $newStatus" }.take(260)
+        val entryLine = "$newHearingDate — $newStatus: $cleanNote"
+        val updatedHistory = if (existing.historyLog.isBlank()) {
+            entryLine
+        } else {
+            "$entryLine\n${existing.historyLog}".take(1600)
+        }
+        dao.upsertTrackedCase(
+            existing.copy(
+                currentStatus = newStatus.trim().ifEmpty { existing.currentStatus }.take(60),
+                nextHearingDate = newHearingDate.trim().ifEmpty { existing.nextHearingDate }.take(50),
+                latestUpdate = cleanNote,
+                historyLog = updatedHistory,
+                updatedAtMillis = System.currentTimeMillis()
+            )
+        )
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun toggleTrackedCaseAlerts(caseId: String, enabled: Boolean): Result<Unit> = try {
+        dao.updateTrackedCaseAlerts(caseId, enabled, System.currentTimeMillis())
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun deleteTrackedCase(caseId: String): Result<Unit> = try {
+        dao.deleteTrackedCaseById(caseId)
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun submitEmergencyLegalRequest(
+        fullName: String,
+        phone: String,
+        city: String,
+        emergencyType: String,
+        details: String
+    ): Result<String> = try {
+        val cleanName = fullName.trim().take(100)
+        val cleanPhone = phone.trim().take(20)
+        val cleanCity = city.trim().ifEmpty { "India" }.take(60)
+        val cleanDetails = details.trim().take(400)
+        require(cleanName.isNotEmpty()) { "Your name is required." }
+        require(cleanPhone.count { it.isDigit() } >= 8) { "Enter a valid mobile number." }
+        require(cleanDetails.isNotEmpty()) { "Please describe the urgent legal situation." }
+
+        val srn = "VD-SOS-${Random.nextInt(1000, 9999)}"
+        val now = System.currentTimeMillis()
+        dao.insertApplication(
+            ServiceApplication(
+                id = UUID.randomUUID().toString(),
+                serviceId = "emergency_sos",
+                serviceTitle = "SOS Emergency: $emergencyType",
+                category = ServiceCategory.COURT_PERSONAL.key,
+                planName = "Priority Emergency Response",
+                amountInr = 0L,
+                businessName = "$cleanName ($cleanCity)",
+                applicantName = cleanName,
+                phone = cleanPhone,
+                state = cleanCity,
+                notes = "URGENT SOS • $cleanDetails".take(500),
+                status = ApplicationStage.SUBMITTED.key,
+                referenceCode = srn,
+                createdAtMillis = now,
+                updatedAtMillis = now
+            )
+        )
+        dao.insertConsultation(
+            ExpertConsultation(
+                id = UUID.randomUUID().toString(),
+                expertType = ExpertRole.LAWYER.key,
+                expertName = "On-Duty Emergency Advocate",
+                practiceArea = emergencyType,
+                consultationMode = "AUDIO",
+                scheduledDate = "IMMEDIATE SOS",
+                scheduledSlot = "Priority Callback (< 5 Mins)",
+                feeInr = 99L,
+                topicSummary = "[$srn • $cleanCity • $cleanPhone] $cleanDetails".take(500),
+                language = "Hindi / English",
+                status = "SCHEDULED",
+                createdAtMillis = now,
+                updatedAtMillis = now
+            )
+        )
+        Result.success(srn)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
     suspend fun clearAllLocalData(): Result<Unit> = try {
         dao.clearApplications()
         dao.clearConsultations()
         dao.clearCompliances()
+        dao.clearTrackedCases()
         dao.clearProfile()
         Result.success(Unit)
     } catch (e: CancellationException) {

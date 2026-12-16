@@ -48,12 +48,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.theme.FrauncesFontFamily
 import com.example.ui.theme.LuxuryBackground
+import com.example.ui.theme.LuxuryBorderSubtle
+import com.example.ui.theme.LuxuryGlassSurface
 import com.example.ui.theme.LuxuryGold
+import com.example.ui.theme.LuxuryGoldBurnished
+import com.example.ui.theme.LuxuryGoldChampagne
 import com.example.ui.theme.LuxuryGoldDeep
 import com.example.ui.theme.LuxuryGoldLight
+import com.example.ui.theme.LuxuryNavyObsidian
 import com.example.ui.theme.LuxuryNavyPrimary
+import com.example.ui.theme.LuxuryNavyRoyal
 import com.example.ui.theme.LuxuryNavySecondary
+import com.example.ui.theme.LuxuryPearlMid
+import com.example.ui.theme.LuxuryPearlTop
 import com.example.ui.theme.LuxuryRoyalBlue
 import com.example.ui.theme.VakilOnGold
 
@@ -72,8 +81,8 @@ fun SubPageSkyHeroHeader(
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
-                        Color(0xFFD6E9FF),
-                        Color(0xFFECF4FF),
+                        LuxuryPearlTop,
+                        LuxuryPearlMid,
                         LuxuryBackground
                     )
                 )
@@ -83,6 +92,20 @@ fun SubPageSkyHeroHeader(
             val w = size.width
             val h = size.height
 
+            // Warm champagne studio halo behind trailing advocate couple
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        LuxuryGoldChampagne.copy(alpha = 0.38f),
+                        Color.Transparent
+                    ),
+                    center = Offset(w * 0.86f, h * 0.34f),
+                    radius = w * 0.28f
+                ),
+                center = Offset(w * 0.86f, h * 0.34f),
+                radius = w * 0.28f
+            )
+
             // Courthouse columns watermark
             val pediment = Path().apply {
                 moveTo(w * 0.52f, h * 0.34f)
@@ -90,11 +113,16 @@ fun SubPageSkyHeroHeader(
                 lineTo(w * 0.96f, h * 0.34f)
                 close()
             }
-            drawPath(pediment, color = Color(0xFFBBD3F2).copy(alpha = 0.32f))
+            drawPath(pediment, color = Color(0xFFB3CEF0).copy(alpha = 0.28f))
+            drawPath(
+                path = pediment,
+                color = LuxuryGoldDeep.copy(alpha = 0.18f),
+                style = Stroke(width = 0.9.dp.toPx())
+            )
             for (i in 0..4) {
                 val x = w * (0.55f + i * 0.082f)
                 drawRect(
-                    color = Color(0xFFC5DAF5).copy(alpha = 0.36f),
+                    color = Color(0xFFC0D7F4).copy(alpha = 0.34f),
                     topLeft = Offset(x, h * 0.35f),
                     size = Size(w * 0.03f, h * 0.38f)
                 )
@@ -113,8 +141,8 @@ fun SubPageSkyHeroHeader(
                 brush = Brush.horizontalGradient(
                     colors = listOf(
                         LuxuryBackground,
-                        LuxuryGoldLight.copy(alpha = 0.55f),
-                        LuxuryGoldDeep.copy(alpha = 0.85f)
+                        LuxuryGoldChampagne.copy(alpha = 0.65f),
+                        LuxuryGoldBurnished.copy(alpha = 0.85f)
                     )
                 )
             )
@@ -131,8 +159,8 @@ fun SubPageSkyHeroHeader(
                 brush = Brush.horizontalGradient(
                     colors = listOf(
                         LuxuryBackground,
-                        LuxuryRoyalBlue.copy(alpha = 0.72f),
-                        LuxuryNavyPrimary
+                        LuxuryNavyRoyal.copy(alpha = 0.78f),
+                        LuxuryNavyObsidian
                     )
                 )
             )
@@ -143,8 +171,8 @@ fun SubPageSkyHeroHeader(
             }
             drawPath(
                 path = rim,
-                brush = Brush.horizontalGradient(colors = listOf(LuxuryGoldLight, LuxuryGoldDeep)),
-                style = Stroke(width = 1.6.dp.toPx())
+                brush = Brush.horizontalGradient(colors = listOf(LuxuryGoldChampagne, LuxuryGold, LuxuryGoldBurnished)),
+                style = Stroke(width = 1.8.dp.toPx())
             )
         }
 
@@ -161,15 +189,25 @@ fun SubPageSkyHeroHeader(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_vakeeldesk_crest_sticker),
-                        contentDescription = "VakeelDesk royal crest logo",
-                        contentScale = ContentScale.Fit,
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = LuxuryNavyPrimary,
+                        border = BorderStroke(1.1.dp, LuxuryGold.copy(alpha = 0.8f)),
+                        shadowElevation = 3.dp,
                         modifier = Modifier.size(40.dp)
-                    )
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(3.dp)) {
+                            Image(
+                                painter = painterResource(id = R.drawable.img_vakeeldesk_crest_sticker),
+                                contentDescription = "VakeelDesk royal crest logo",
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.size(34.dp)
+                            )
+                        }
+                    }
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -177,9 +215,12 @@ fun SubPageSkyHeroHeader(
                         ) {
                             Text(
                                 text = title,
-                                style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp),
-                                fontWeight = FontWeight.ExtraBold,
-                                color = LuxuryNavyPrimary,
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontFamily = FrauncesFontFamily,
+                                    fontSize = 19.5.sp
+                                ),
+                                fontWeight = FontWeight.Bold,
+                                color = LuxuryNavyObsidian,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -187,17 +228,17 @@ fun SubPageSkyHeroHeader(
                                 Surface(
                                     shape = RoundedCornerShape(50),
                                     color = Color.Transparent,
-                                    border = BorderStroke(1.dp, LuxuryGoldDeep.copy(alpha = 0.65f))
+                                    border = BorderStroke(1.dp, LuxuryGoldBurnished.copy(alpha = 0.7f))
                                 ) {
                                     Text(
                                         text = badgeLabel,
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
                                         fontWeight = FontWeight.ExtraBold,
                                         color = VakilOnGold,
                                         modifier = Modifier
                                             .background(
                                                 Brush.horizontalGradient(
-                                                    colors = listOf(LuxuryGoldLight, LuxuryGold)
+                                                    colors = listOf(LuxuryGoldChampagne, LuxuryGold)
                                                 )
                                             )
                                             .padding(horizontal = 7.dp, vertical = 2.dp)
@@ -225,8 +266,8 @@ fun SubPageSkyHeroHeader(
                             contentScale = ContentScale.Fit,
                             alignment = Alignment.BottomCenter,
                             modifier = Modifier
-                                .width(68.dp)
-                                .height(64.dp)
+                                .width(72.dp)
+                                .height(66.dp)
                         )
                     }
                 }
@@ -432,9 +473,12 @@ fun LuxuryDarkSummaryBanner(
 
     Surface(
         shape = RoundedCornerShape(22.dp),
-        color = LuxuryNavyPrimary,
-        shadowElevation = 6.dp,
-        border = BorderStroke(1.2.dp, LuxuryGold.copy(alpha = 0.55f)),
+        color = LuxuryNavyObsidian,
+        shadowElevation = 8.dp,
+        border = BorderStroke(
+            width = 1.3.dp,
+            brush = Brush.linearGradient(listOf(LuxuryGoldChampagne, LuxuryGold, LuxuryGoldBurnished))
+        ),
         modifier = modifier.fillMaxWidth()
     ) {
         Box(
@@ -443,11 +487,17 @@ fun LuxuryDarkSummaryBanner(
                 .background(
                     Brush.linearGradient(
                         colors = listOf(
+                            LuxuryNavyObsidian,
                             LuxuryNavyPrimary,
-                            LuxuryNavySecondary,
-                            Color(0xFF173F74)
+                            LuxuryNavyRoyal
                         )
                     )
+                )
+                .luxurySheenSweep(
+                    phase = phase,
+                    reducedMotion = reducedMotion,
+                    sheenColor = LuxuryGoldChampagne,
+                    alpha = 0.12f
                 )
         ) {
             HeroAtmosphericCanvas(

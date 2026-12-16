@@ -81,7 +81,17 @@ import com.example.data.GoogleSignInHelper
 import com.example.data.UserAccount
 import com.example.ui.components.ContinueWithGoogleButton
 import com.example.ui.components.GoogleAccountChooserSheet
+import com.example.ui.components.HeroAtmosphericCanvas
 import com.example.ui.components.VakilBrandLogo
+import com.example.ui.components.rememberGlowPulse
+import com.example.ui.components.rememberLuxuryMotionPhase
+import com.example.ui.components.rememberReducedMotion
+import com.example.ui.theme.FrauncesFontFamily
+import com.example.ui.theme.LuxuryGold
+import com.example.ui.theme.LuxuryGoldChampagne
+import com.example.ui.theme.LuxuryNavyObsidian
+import com.example.ui.theme.LuxuryNavyPrimary
+import com.example.ui.theme.LuxuryNavyRoyal
 import com.example.ui.theme.VakilGold
 import com.example.ui.theme.VakilNavy
 import com.example.ui.theme.VakilNavyDark
@@ -148,17 +158,29 @@ fun AuthScreen(
     var city by remember { mutableStateOf("Delhi NCR") }
     var languages by remember { mutableStateOf("English, Hindi") }
 
+    val reducedMotion = rememberReducedMotion()
+    val motionPhase by rememberLuxuryMotionPhase(reducedMotion)
+    val glowPulse by rememberGlowPulse(reducedMotion)
+
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(VakilNavyDark, VakilNavy, MaterialTheme.colorScheme.background)
+                    colors = listOf(LuxuryNavyObsidian, LuxuryNavyPrimary, LuxuryNavyRoyal, MaterialTheme.colorScheme.background)
                 )
             )
             .windowInsetsPadding(WindowInsets.safeDrawing),
         contentAlignment = Alignment.TopCenter
     ) {
+        HeroAtmosphericCanvas(
+            phase = motionPhase,
+            pulse = glowPulse,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(340.dp)
+                .align(Alignment.TopCenter)
+        )
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -205,23 +227,40 @@ fun AuthScreen(
                     ) {
                         Text(
                             text = "India's Unified Legal, Tax & Court Desk",
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.ExtraBold,
+                            style = MaterialTheme.typography.headlineMedium.copy(
+                                fontFamily = FrauncesFontFamily
+                            ),
+                            fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
                         Text(
                             text = "Court Marriage, Rent Agreements, Challan Settlement, 239+ CA/CS Filings & ₹99/₹499 Verified Experts.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.84f)
+                            color = Color.White.copy(alpha = 0.86f)
                         )
                     }
-                    Image(
-                        painter = painterResource(id = R.drawable.img_vakeeldesk_advocate_sticker),
-                        contentDescription = "VakeelDesk Advocate Couple",
-                        contentScale = ContentScale.Fit,
-                        alignment = Alignment.BottomCenter,
-                        modifier = Modifier.size(116.dp)
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Box(
+                            modifier = Modifier
+                                .size(106.dp)
+                                .clip(androidx.compose.foundation.shape.CircleShape)
+                                .background(
+                                    Brush.radialGradient(
+                                        listOf(
+                                            LuxuryGoldChampagne.copy(alpha = 0.32f),
+                                            Color.Transparent
+                                        )
+                                    )
+                                )
+                        )
+                        Image(
+                            painter = painterResource(id = R.drawable.img_vakeeldesk_advocate_sticker),
+                            contentDescription = "VakeelDesk Advocate Couple",
+                            contentScale = ContentScale.Fit,
+                            alignment = Alignment.BottomCenter,
+                            modifier = Modifier.size(118.dp)
+                        )
+                    }
                 }
 
                 // Translucent Trust Stats Pills
@@ -238,8 +277,8 @@ fun AuthScreen(
             // Flagship Google Sign-In Card
             Surface(
                 shape = RoundedCornerShape(22.dp),
-                color = Color.White.copy(alpha = 0.12f),
-                border = BorderStroke(1.dp, VakilGold.copy(alpha = 0.45f)),
+                color = Color.White.copy(alpha = 0.13f),
+                border = BorderStroke(1.2.dp, LuxuryGoldChampagne.copy(alpha = 0.65f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
