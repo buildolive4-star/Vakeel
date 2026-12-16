@@ -14,7 +14,9 @@ import com.google.firebase.appcheck.recaptcha.RecaptchaAppCheckProviderFactory
  * Must be called from MainActivity.onCreate() before enableEdgeToEdge() / setContent().
  */
 fun configureAppCheck(context: Context, intent: Intent? = null) {
-    val app = FirebaseApp.initializeApp(context) ?: FirebaseApp.getInstance()
+    val app = FirebaseApp.initializeApp(context)
+        ?: runCatching { FirebaseApp.getInstance() }.getOrNull()
+        ?: return
     if (BuildConfig.DEBUG) {
         val debugToken = intent?.getStringExtra("FIREBASE_APPCHECK_DEBUG_TOKEN")
         if (!debugToken.isNullOrBlank()) {

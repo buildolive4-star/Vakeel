@@ -121,8 +121,13 @@ class AiLegalViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                val friendlyError = e.localizedMessage?.takeIf { it.isNotBlank() }
-                    ?: "Could not reach VakeelDesk AI. Check your internet connection and try again."
+                val rawErr = e.localizedMessage.orEmpty()
+                val friendlyError = when {
+                    rawErr.contains("Default FirebaseApp is not initialized", ignoreCase = true) ->
+                        "Firebase config (google-services.json) is missing in this APK build. Add GOOGLE_SERVICES_JSON in GitHub Secrets or app/google-services.json and rebuild."
+                    rawErr.isNotBlank() -> rawErr
+                    else -> "Could not reach VakeelDesk AI. Check your internet connection and try again."
+                }
                 _assistantState.update { state ->
                     state.copy(
                         isGenerating = false,
@@ -169,8 +174,13 @@ class AiLegalViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                val friendlyError = e.localizedMessage?.takeIf { it.isNotBlank() }
-                    ?: "Could not generate AI draft. Check internet connectivity and retry."
+                val rawErr = e.localizedMessage.orEmpty()
+                val friendlyError = when {
+                    rawErr.contains("Default FirebaseApp is not initialized", ignoreCase = true) ->
+                        "Firebase config (google-services.json) is missing in this APK build. Add GOOGLE_SERVICES_JSON in GitHub Secrets or app/google-services.json and rebuild."
+                    rawErr.isNotBlank() -> rawErr
+                    else -> "Could not generate AI draft. Check internet connectivity and retry."
+                }
                 _docDraftState.update {
                     it.copy(isGenerating = false, errorMessage = friendlyError)
                 }
