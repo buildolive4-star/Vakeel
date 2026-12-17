@@ -40,6 +40,10 @@ data class AppPricingConfig(
     val audioCallFeeInr: Long = 99L,
     val videoCallFeeInr: Long = 499L,
     val rentAgreementApiBaseUrl: String = "",
+    val courtsApiBaseUrl: String = "",
+    val courtsApiKey: String = "",
+    val razorpayKeyId: String = "",
+    val razorpayPaymentLinkUrl: String = "",
     val updatedAtMillis: Long = System.currentTimeMillis()
 )
 
@@ -58,6 +62,7 @@ data class ManagedServiceEntity(
     val popular: Boolean = false,
     val featuredTop: Boolean = false,
     val isActive: Boolean = true,
+    val requiredDocsCsv: String = "",
     val updatedAtMillis: Long = System.currentTimeMillis()
 )
 
@@ -341,6 +346,16 @@ data class CompliancePreset(
     val dueDateLabel: String,
     val priority: String,
     val notes: String
+)
+
+data class FreeLegalCourse(
+    val id: String,
+    val title: String,
+    val provider: String,
+    val duration: String,
+    val level: String,
+    val summary: String,
+    val url: String
 )
 
 sealed interface UiState<out T> {

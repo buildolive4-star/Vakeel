@@ -2,6 +2,8 @@ package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -22,18 +25,25 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Api
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -43,6 +53,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -51,22 +63,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import com.example.BuildConfig
 import com.example.R
+import com.example.data.RentAgreementApiClient
+import com.example.data.RentAgreementApiRequest
 import com.example.data.VakilsearchCatalog
 import com.example.ui.theme.FrauncesFontFamily
 import com.example.ui.theme.LuxuryBorderSubtle
-import com.example.ui.theme.LuxuryGold
-import com.example.ui.theme.LuxuryGoldBurnished
-import com.example.ui.theme.LuxuryGoldChampagne
 import com.example.ui.theme.LuxuryNavyObsidian
 import com.example.ui.theme.LuxuryNavyPrimary
-import com.example.ui.theme.LuxuryNavyRoyal
+import com.example.ui.theme.LuxuryNavySecondary
+import com.example.ui.theme.LuxuryRoyalBlue
 import com.example.ui.theme.VakilEmerald
 import com.example.ui.theme.VakilGold
 import com.example.ui.theme.VakilNavy
@@ -136,8 +142,7 @@ private fun LuxurySheetHeaderCard(
             Surface(
                 shape = CircleShape,
                 color = Color.White.copy(alpha = 0.92f),
-                border = BorderStroke(1.dp, LuxuryBorderSubtle),
-                modifier = Modifier.size(34.dp)
+                border = BorderStroke(1.dp, LuxuryBorderSubtle)
             ) {
                 IconButton(onClick = onDismiss) {
                     Icon(
@@ -149,6 +154,40 @@ private fun LuxurySheetHeaderCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun FormSectionBadge(step: String, title: String, subtitle: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = LuxuryNavyPrimary
+            ) {
+                Text(
+                    text = step,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = VakilGold,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                )
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.ExtraBold,
+                color = LuxuryNavyObsidian
+            )
+        }
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.labelSmall,
+            color = LuxuryNavySecondary.copy(alpha = 0.72f)
+        )
     }
 }
 
@@ -173,13 +212,21 @@ fun CourtMarriageSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var marriageType by remember { mutableStateOf("Arya Samaj - Court Marriage") }
+    var marriageStatus by remember { mutableStateOf("Not Married") }
     var groomName by remember { mutableStateOf("") }
+    var groomAge by remember { mutableStateOf("24") }
+    var applicantGender by remember { mutableStateOf("Male") }
     var brideName by remember { mutableStateOf("") }
+    var brideAge by remember { mutableStateOf("22") }
     var preferredDate by remember { mutableStateOf("18 Dec 2026") }
+    var contactTime by remember { mutableStateOf("Anytime") }
+    var witnessNeeded by remember { mutableStateOf("Yes") }
     var city by remember { mutableStateOf("New Delhi") }
     var state by remember { mutableStateOf("Delhi NCR") }
+    var fullAddress by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf(defaultPhone) }
     var notes by remember { mutableStateOf("") }
+    var consentChecked by remember { mutableStateOf(true) }
     var errorText by remember { mutableStateOf<String?>(null) }
 
     val fee = startingPriceInr.coerceAtLeast(101L)
@@ -200,14 +247,19 @@ fun CourtMarriageSheet(
         ) {
             LuxurySheetHeaderCard(
                 stickerRes = R.drawable.img_sticker_court_marriage,
-                title = "Court Marriage Desk",
+                title = "Court Marriage Registration",
                 subtitle = "100% Legal • PAN India Registrar & Advocate Support",
                 accentGradient = listOf(Color(0xFFFFF5F8), Color(0xFFFFE5EE)),
                 borderTint = Color(0xFFF48FB1),
                 onDismiss = onDismiss
             )
 
-            Text("Select Registration Procedure", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = LuxuryNavyObsidian)
+            Text(
+                text = "Marriage Type *",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = LuxuryNavyObsidian
+            )
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -216,7 +268,10 @@ fun CourtMarriageSheet(
                     "Arya Samaj - Court Marriage",
                     "Nikah/Muslim Marriage - Court Marriage",
                     "Special Marriage - Act-1954",
-                    "Tatkal Same-Day - Court Marriage"
+                    "Tatkal Same-Day - Court Marriage",
+                    "Hindu Marriage",
+                    "Interfaith Marriage",
+                    "Other"
                 ).forEach { opt ->
                     LuxuryFilterChip(
                         selected = marriageType == opt,
@@ -244,51 +299,89 @@ fun CourtMarriageSheet(
                             marriageType.contains("Tatkal", ignoreCase = true) ->
                                 "Tatkal Same-Day Court Marriage: Priority same-day solemnization & registrar filing across PAN India."
                             else ->
-                                "Arya Samaj - Court Marriage: 1–2 working days solemnization & SDM / Registrar certificate."
+                                "Arya Samaj / Court Marriage: Fast 1–2 working days solemnization & SDM / Registrar certificate."
                         },
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = VakilNavy
                     )
                     Text(
-                        text = "Docs: 1) Aadhaar/Passport/Voter ID  2) 10th Marksheet/Birth Proof  3) 4 Photos + 2 Witnesses  4) Advocate Affidavit",
+                        text = "Required Docs: Aadhaar/Passport/Voter ID • 10th Marksheet/Birth Proof • 4 Photos + 2 Witnesses • Advocate Affidavit",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
-            OutlinedTextField(
-                value = groomName,
-                onValueChange = { groomName = it.take(80) },
-                label = { Text("Groom Full Name (21+ yrs) *") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().testTag("cm_groom_input")
+            // Applicant & Partner Details
+            FormSectionBadge(
+                step = "STEP 1",
+                title = "Applicant & Partner Details",
+                subtitle = "Legal age verification (18+ Bride, 21+ Groom)"
             )
-            OutlinedTextField(
-                value = brideName,
-                onValueChange = { brideName = it.take(80) },
-                label = { Text("Bride Full Name (18+ yrs) *") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().testTag("cm_bride_input")
-            )
+
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
-                    value = preferredDate,
-                    onValueChange = { preferredDate = it.take(30) },
-                    label = { Text("Preferred Date") },
+                    value = groomName,
+                    onValueChange = { groomName = it.take(80) },
+                    label = { Text("Applicant / Groom Name *") },
                     singleLine = true,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1.45f)
+                        .testTag("cm_groom_input")
                 )
                 OutlinedTextField(
-                    value = city,
-                    onValueChange = { city = it.take(50) },
-                    label = { Text("City / Court") },
+                    value = groomAge,
+                    onValueChange = { raw -> groomAge = raw.filter { it.isDigit() }.take(2) },
+                    label = { Text("Age *") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(0.55f)
                 )
             }
-            Text("State / Location (PAN INDIA)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = LuxuryNavyObsidian)
+
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = brideName,
+                    onValueChange = { brideName = it.take(80) },
+                    label = { Text("Partner / Bride Name *") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .weight(1.45f)
+                        .testTag("cm_bride_input")
+                )
+                OutlinedTextField(
+                    value = brideAge,
+                    onValueChange = { raw -> brideAge = raw.filter { it.isDigit() }.take(2) },
+                    label = { Text("Age *") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.weight(0.55f)
+                )
+            }
+
+            Text("Applicant Gender *", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Male", "Female", "Other").forEach { g ->
+                    LuxuryFilterChip(selected = applicantGender == g, onClick = { applicantGender = g }, label = g)
+                }
+            }
+
+            Text("Marriage Status *", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Not Married", "Divorced", "Widowed").forEach { st ->
+                    LuxuryFilterChip(selected = marriageStatus == st, onClick = { marriageStatus = st }, label = st)
+                }
+            }
+
+            // Location & Schedule
+            FormSectionBadge(
+                step = "STEP 2",
+                title = "Location & Appointment Schedule",
+                subtitle = "PAN India registrar & advocate assistance across all states"
+            )
+
+            Text("State / Location (PAN INDIA) *", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -297,21 +390,84 @@ fun CourtMarriageSheet(
                     LuxuryFilterChip(selected = state == st, onClick = { state = st }, label = st)
                 }
             }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = city,
+                    onValueChange = { city = it.take(50) },
+                    label = { Text("City / Court *") },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    value = preferredDate,
+                    onValueChange = { preferredDate = it.take(30) },
+                    label = { Text("Preferred Marriage Date") },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            OutlinedTextField(
+                value = fullAddress,
+                onValueChange = { fullAddress = it.take(200) },
+                label = { Text("Full Current Address *") },
+                placeholder = { Text("House No, Street, Locality, PIN Code") },
+                minLines = 2,
+                maxLines = 3,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Text("Preferred Contact Time", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Anytime", "Morning", "Afternoon", "Evening").forEach { t ->
+                    LuxuryFilterChip(selected = contactTime == t, onClick = { contactTime = t }, label = t)
+                }
+            }
+
+            Text("Witness Arrangement Needed?", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Yes", "No").forEach { w ->
+                    LuxuryFilterChip(selected = witnessNeeded == w, onClick = { witnessNeeded = w }, label = w)
+                }
+            }
+
             OutlinedTextField(
                 value = phone,
                 onValueChange = { raw -> phone = raw.filter { it.isDigit() || it == '+' || it == ' ' }.take(20) },
                 label = { Text("WhatsApp / Mobile Number *") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth().testTag("cm_phone_input")
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("cm_phone_input")
             )
+
             OutlinedTextField(
                 value = notes,
                 onValueChange = { notes = it.take(300) },
-                label = { Text("Additional Details (Witness / Inter-religion / NRI)") },
-                singleLine = true,
+                label = { Text("Additional Details (Inter-religion / NRI / Special request)") },
+                minLines = 2,
+                maxLines = 3,
                 modifier = Modifier.fillMaxWidth()
             )
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { consentChecked = !consentChecked }
+            ) {
+                Checkbox(
+                    checked = consentChecked,
+                    onCheckedChange = { consentChecked = it }
+                )
+                Text(
+                    text = "I agree that VakeelDesk may contact me regarding my Court Marriage enquiry. *",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = LuxuryNavyPrimary
+                )
+            }
 
             if (errorText != null) {
                 Text(errorText ?: "", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -319,26 +475,52 @@ fun CourtMarriageSheet(
 
             Button(
                 onClick = {
+                    val gAgeInt = groomAge.toIntOrNull() ?: 0
+                    val bAgeInt = brideAge.toIntOrNull() ?: 0
                     when {
                         groomName.trim().isEmpty() || brideName.trim().isEmpty() ->
-                            errorText = "Please enter both Groom and Bride full names."
+                            errorText = "Please enter both Applicant/Groom and Partner/Bride full names."
+                        gAgeInt < 18 || bAgeInt < 18 ->
+                            errorText = "Both partners must be at least 18 years old."
+                        city.trim().isEmpty() || fullAddress.trim().isEmpty() ->
+                            errorText = "Please enter your City and Full Address."
                         phone.count { it.isDigit() } < 8 ->
                             errorText = "Please enter a valid mobile number."
+                        !consentChecked ->
+                            errorText = "Please accept the contact consent checkbox to proceed."
                         else -> {
                             errorText = null
-                            onSubmit(groomName, brideName, marriageType, preferredDate, city, state, phone, notes.ifBlank { null }, fee)
+                            val structuredNotes = buildString {
+                                append("Gender: $applicantGender | Ages: $groomAge / $brideAge | Status: $marriageStatus")
+                                append(" | Address: ${fullAddress.trim()} | Contact Time: $contactTime | Witness: $witnessNeeded")
+                                if (notes.isNotBlank()) append(" | Note: ${notes.trim()}")
+                            }
+                            onSubmit(
+                                brideName.trim(),
+                                groomName.trim(),
+                                marriageType,
+                                preferredDate.trim(),
+                                city.trim(),
+                                state,
+                                phone.trim(),
+                                structuredNotes,
+                                fee
+                            )
                         }
                     }
                 },
                 enabled = !isBusy,
                 colors = ButtonDefaults.buttonColors(containerColor = VakilGold, contentColor = VakilOnGold),
                 shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth().height(54.dp).testTag("cm_submit_button")
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
+                    .testTag("cm_submit_button")
             ) {
                 if (isBusy) {
                     CircularProgressIndicator(modifier = Modifier.size(22.dp), color = VakilOnGold, strokeWidth = 2.dp)
                 } else {
-                    Text("Register Court Marriage • ${formatInr(fee)}", fontWeight = FontWeight.Bold)
+                    Text("Book Your Appointment • ${formatInr(fee)}", fontWeight = FontWeight.ExtraBold)
                 }
             }
             Text(
@@ -371,25 +553,63 @@ fun RentAgreementSheet(
         tenureMonths: Int,
         stampDuty: Long,
         phone: String,
-        serviceFee: Long
+        serviceFee: Long,
+        apiRequest: RentAgreementApiRequest
     ) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var landlordName by remember { mutableStateOf("") }
-    var tenantName by remember { mutableStateOf("") }
-    var propertyAddress by remember { mutableStateOf("") }
+
+    // 1. Agreement Info
+    var agreementType by remember { mutableStateOf("Residential") }
+    var agreementDate by remember { mutableStateOf("18 Dec 2026") }
     var city by remember { mutableStateOf("Noida") }
     var state by remember { mutableStateOf("Delhi NCR") }
-    var monthlyRentText by remember { mutableStateOf("18000") }
-    var depositText by remember { mutableStateOf("36000") }
+
+    // 2. Property Info
+    var propertyAddress by remember { mutableStateOf("") }
+    var furnishedItems by remember { mutableStateOf("") }
+
+    // 3. Tenancy & Financial Terms
+    var tenancyStartDate by remember { mutableStateOf("01 Jan 2027") }
     var tenureMonths by remember { mutableIntStateOf(11) }
+    var monthlyRentText by remember { mutableStateOf("18000") }
+    var rentDueDay by remember { mutableStateOf("5th") }
+    var depositText by remember { mutableStateOf("36000") }
+    var maintenanceIncluded by remember { mutableStateOf(false) }
+    var lockInMonthsText by remember { mutableStateOf("0") }
+    var annualEscalationText by remember { mutableStateOf("5") }
+    var lateInterestText by remember { mutableStateOf("1.5") }
+    var additionalClauses by remember { mutableStateOf("") }
+
+    // 4. Landlord Details
+    var landlordPartyType by remember { mutableStateOf("Individual") }
+    var landlordName by remember { mutableStateOf("") }
+    var landlordIdType by remember { mutableStateOf("Aadhaar") }
+    var landlordIdNumber by remember { mutableStateOf("") }
+    var landlordAddress by remember { mutableStateOf("") }
+    var showCoLandlord by remember { mutableStateOf(false) }
+    var coLandlordName by remember { mutableStateOf("") }
+
+    // 5. Tenant Details
+    var tenantPartyType by remember { mutableStateOf("Individual") }
+    var tenantName by remember { mutableStateOf("") }
+    var tenantIdType by remember { mutableStateOf("Aadhaar") }
+    var tenantIdNumber by remember { mutableStateOf("") }
+    var tenantAddress by remember { mutableStateOf("") }
+    var showCoTenant by remember { mutableStateOf(false) }
+    var coTenantName by remember { mutableStateOf("") }
+
+    // Contact & Preview
     var phone by remember { mutableStateOf(defaultPhone) }
+    var showPreviewDialog by remember { mutableStateOf(false) }
     var errorText by remember { mutableStateOf<String?>(null) }
 
     val monthlyRent = monthlyRentText.toLongOrNull() ?: 0L
     val deposit = depositText.toLongOrNull() ?: 0L
-    val stampDutyAmount = 0L
-    val apiConfigured = adminApiUrl.isNotBlank() || com.example.data.RentAgreementApiClient.hasConfiguredBuildConfigUrl()
+    val stampDutyAmount = 0L // Excluded per client requirement (varies by state & lease)
+    val apiConfigured = adminApiUrl.isNotBlank() || RentAgreementApiClient.hasConfiguredBuildConfigUrl()
+    val idTypes = listOf("Aadhaar", "PAN", "Voter ID", "Driving License", "Passport")
+    val partyTypes = listOf("Individual", "Company", "Partnership")
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -408,12 +628,13 @@ fun RentAgreementSheet(
             LuxurySheetHeaderCard(
                 stickerRes = R.drawable.img_sticker_rent_agreement,
                 title = "Online Rent Agreement",
-                subtitle = "Instant E-Stamp Draft • Ready for Rent Agreement API",
+                subtitle = "₹499 E-Stamp Draft • Delhi NCR & UP • Live API Ready",
                 accentGradient = listOf(Color(0xFFF0F7FF), Color(0xFFDFEEFF)),
                 borderTint = Color(0xFF93C5FD),
                 onDismiss = onDismiss
             )
 
+            // API Bridge Status
             Surface(
                 shape = RoundedCornerShape(12.dp),
                 color = if (apiConfigured) VakilEmerald.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant,
@@ -433,9 +654,9 @@ fun RentAgreementSheet(
                     )
                     Text(
                         text = if (apiConfigured) {
-                            "Rent Agreement API Connected — live e-stamp sync active"
+                            "Rent Agreement API Connected — live JSON sync & e-stamp active"
                         } else {
-                            "API Bridge Ready — set Rent Agreement API URL in Admin Settings anytime"
+                            "Rent Agreement API Ready — Admin can paste Live API URL in Settings anytime"
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurface
@@ -443,71 +664,75 @@ fun RentAgreementSheet(
                 }
             }
 
-            OutlinedTextField(
-                value = landlordName,
-                onValueChange = { landlordName = it.take(80) },
-                label = { Text("Landlord / Owner Full Name *") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().testTag("ra_landlord_input")
+            // SECTION 1: Agreement Info
+            FormSectionBadge(
+                step = "1",
+                title = "Agreement Details",
+                subtitle = "Currently available for Delhi NCR & Uttar Pradesh"
             )
-            OutlinedTextField(
-                value = tenantName,
-                onValueChange = { tenantName = it.take(80) },
-                label = { Text("Tenant Full Name *") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().testTag("ra_tenant_input")
-            )
-            OutlinedTextField(
-                value = propertyAddress,
-                onValueChange = { propertyAddress = it.take(220) },
-                label = { Text("Rented Property Complete Address *") },
-                minLines = 2,
-                maxLines = 3,
-                modifier = Modifier.fillMaxWidth().testTag("ra_address_input")
-            )
-
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = monthlyRentText,
-                    onValueChange = { raw -> monthlyRentText = raw.filter { it.isDigit() }.take(7) },
-                    label = { Text("Monthly Rent (₹) *") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
-                OutlinedTextField(
-                    value = depositText,
-                    onValueChange = { raw -> depositText = raw.filter { it.isDigit() }.take(8) },
-                    label = { Text("Security Deposit (₹)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Residential", "Commercial").forEach { t ->
+                    LuxuryFilterChip(selected = agreementType == t, onClick = { agreementType = t }, label = t)
+                }
             }
-
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Delhi NCR", "Uttar Pradesh").forEach { st ->
+                    LuxuryFilterChip(selected = state == st, onClick = { state = st }, label = st)
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = agreementDate,
+                    onValueChange = { agreementDate = it.take(24) },
+                    label = { Text("Date of Agreement *") },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
                 OutlinedTextField(
                     value = city,
                     onValueChange = { city = it.take(50) },
-                    label = { Text("City") },
+                    label = { Text("City *") },
                     singleLine = true,
                     modifier = Modifier.weight(1f)
                 )
-                OutlinedTextField(
-                    value = phone,
-                    onValueChange = { raw -> phone = raw.filter { it.isDigit() || it == '+' || it == ' ' }.take(20) },
-                    label = { Text("Mobile Number *") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                    singleLine = true,
-                    modifier = Modifier.weight(1f).testTag("ra_phone_input")
-                )
             }
 
-            Text("Agreement Tenure & State", style = MaterialTheme.typography.titleSmall)
-            Text(
-                text = "1, 3 & 5 yr terms count 1 month less (11 / 35 / 59 mos) to save stamp duty",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            HorizontalDivider(color = Color(0xFFE5ECF6))
+
+            // SECTION 2: Property Details
+            FormSectionBadge(
+                step = "2",
+                title = "Property",
+                subtitle = "Where the rented property is located & furnished inventory"
+            )
+            OutlinedTextField(
+                value = propertyAddress,
+                onValueChange = { propertyAddress = it.take(240) },
+                label = { Text("Property Address *") },
+                placeholder = { Text("e.g., Flat 302, Sector 62, Noida 201309") },
+                minLines = 2,
+                maxLines = 3,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("ra_address_input")
+            )
+            OutlinedTextField(
+                value = furnishedItems,
+                onValueChange = { furnishedItems = it.take(300) },
+                label = { Text("Furnished Items (Optional — one per line)") },
+                placeholder = { Text("e.g., 2 ACs, 1 Bed, Wardrobe, Fridge") },
+                minLines = 2,
+                maxLines = 4,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            HorizontalDivider(color = Color(0xFFE5ECF6))
+
+            // SECTION 3: Tenancy & Financial Terms
+            FormSectionBadge(
+                step = "3",
+                title = "Tenancy & Rent Terms",
+                subtitle = "1, 3 & 5 yr terms count 1 month less (11 / 35 / 59 mos) to save stamp duty"
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(11, 35, 59).forEach { mos ->
@@ -518,12 +743,209 @@ fun RentAgreementSheet(
                     )
                 }
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = tenancyStartDate,
+                    onValueChange = { tenancyStartDate = it.take(24) },
+                    label = { Text("Tenancy Start Date *") },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    value = monthlyRentText,
+                    onValueChange = { raw -> monthlyRentText = raw.filter { it.isDigit() }.take(7) },
+                    label = { Text("Monthly Rent (₹) *") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = depositText,
+                    onValueChange = { raw -> depositText = raw.filter { it.isDigit() }.take(8) },
+                    label = { Text("Security Deposit (₹) *") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    value = lockInMonthsText,
+                    onValueChange = { raw -> lockInMonthsText = raw.filter { it.isDigit() }.take(2) },
+                    label = { Text("Lock-in (Months)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Text("Rent Due Day (Each Month)", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Delhi NCR", "Uttar Pradesh").forEach { st ->
-                    LuxuryFilterChip(selected = state == st, onClick = { state = st }, label = st)
+                listOf("1st", "5th", "7th", "10th").forEach { day ->
+                    LuxuryFilterChip(selected = rentDueDay == day, onClick = { rentDueDay = day }, label = day)
                 }
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = annualEscalationText,
+                    onValueChange = { raw -> annualEscalationText = raw.filter { it.isDigit() }.take(2) },
+                    label = { Text("Annual Escalation (%)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    value = lateInterestText,
+                    onValueChange = { raw -> lateInterestText = raw.filter { it.isDigit() || it == '.' }.take(4) },
+                    label = { Text("Late Interest (% / mo)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Society Maintenance Included in Rent?", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                Switch(checked = maintenanceIncluded, onCheckedChange = { maintenanceIncluded = it })
+            }
+            OutlinedTextField(
+                value = additionalClauses,
+                onValueChange = { additionalClauses = it.take(300) },
+                label = { Text("Additional Clauses (Optional)") },
+                placeholder = { Text("e.g., No pets, 1 month notice period, painting charges...") },
+                minLines = 2,
+                maxLines = 3,
+                modifier = Modifier.fillMaxWidth()
+            )
 
+            HorizontalDivider(color = Color(0xFFE5ECF6))
+
+            // SECTION 4: Landlord Details
+            FormSectionBadge(
+                step = "4",
+                title = "Landlord (Owner) Details",
+                subtitle = "Legal owner / lessor executing the agreement"
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                partyTypes.forEach { pt ->
+                    LuxuryFilterChip(selected = landlordPartyType == pt, onClick = { landlordPartyType = pt }, label = pt)
+                }
+            }
+            OutlinedTextField(
+                value = landlordName,
+                onValueChange = { landlordName = it.take(80) },
+                label = { Text("Landlord Full Name *") },
+                singleLine = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("ra_landlord_input")
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                idTypes.forEach { idt ->
+                    LuxuryFilterChip(selected = landlordIdType == idt, onClick = { landlordIdType = idt }, label = idt)
+                }
+            }
+            OutlinedTextField(
+                value = landlordIdNumber,
+                onValueChange = { landlordIdNumber = it.uppercase().take(24) },
+                label = { Text("Landlord $landlordIdType Number *") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = landlordAddress,
+                onValueChange = { landlordAddress = it.take(200) },
+                label = { Text("Landlord Current Address *") },
+                minLines = 2,
+                maxLines = 3,
+                modifier = Modifier.fillMaxWidth()
+            )
+            TextButton(onClick = { showCoLandlord = !showCoLandlord }) {
+                Icon(Icons.Rounded.PersonAdd, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(if (showCoLandlord) "Remove Co-Landlord" else "+ Add Co-Landlord (Optional)")
+            }
+            if (showCoLandlord) {
+                OutlinedTextField(
+                    value = coLandlordName,
+                    onValueChange = { coLandlordName = it.take(80) },
+                    label = { Text("Co-Landlord Full Name") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            HorizontalDivider(color = Color(0xFFE5ECF6))
+
+            // SECTION 5: Tenant Details
+            FormSectionBadge(
+                step = "5",
+                title = "Tenant Details",
+                subtitle = "Lessee / occupant signing the agreement"
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                partyTypes.forEach { pt ->
+                    LuxuryFilterChip(selected = tenantPartyType == pt, onClick = { tenantPartyType = pt }, label = pt)
+                }
+            }
+            OutlinedTextField(
+                value = tenantName,
+                onValueChange = { tenantName = it.take(80) },
+                label = { Text("Tenant Full Name *") },
+                singleLine = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("ra_tenant_input")
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                idTypes.forEach { idt ->
+                    LuxuryFilterChip(selected = tenantIdType == idt, onClick = { tenantIdType = idt }, label = idt)
+                }
+            }
+            OutlinedTextField(
+                value = tenantIdNumber,
+                onValueChange = { tenantIdNumber = it.uppercase().take(24) },
+                label = { Text("Tenant $tenantIdType Number *") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = tenantAddress,
+                onValueChange = { tenantAddress = it.take(200) },
+                label = { Text("Tenant Permanent / Current Address *") },
+                minLines = 2,
+                maxLines = 3,
+                modifier = Modifier.fillMaxWidth()
+            )
+            TextButton(onClick = { showCoTenant = !showCoTenant }) {
+                Icon(Icons.Rounded.PersonAdd, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(if (showCoTenant) "Remove Co-Tenant" else "+ Add Co-Tenant (Optional)")
+            }
+            if (showCoTenant) {
+                OutlinedTextField(
+                    value = coTenantName,
+                    onValueChange = { coTenantName = it.take(80) },
+                    label = { Text("Co-Tenant Full Name") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            OutlinedTextField(
+                value = phone,
+                onValueChange = { raw -> phone = raw.filter { it.isDigit() || it == '+' || it == ' ' }.take(20) },
+                label = { Text("WhatsApp / Mobile Number for Delivery *") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                singleLine = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("ra_phone_input")
+            )
+
+            // Fee Summary Banner
             val totalLeaseValue = monthlyRent * tenureMonths
             Surface(
                 shape = RoundedCornerShape(14.dp),
@@ -540,7 +962,7 @@ fun RentAgreementSheet(
                         modifier = Modifier.weight(1f)
                     ) {
                         Text(
-                            text = "Total Lease Value: ${formatInr(totalLeaseValue)}",
+                            text = "Total Lease Value: ${formatInr(totalLeaseValue)} ($tenureMonths Mos)",
                             style = MaterialTheme.typography.labelSmall,
                             color = VakilGold,
                             fontWeight = FontWeight.Bold
@@ -548,7 +970,7 @@ fun RentAgreementSheet(
                         Text(
                             text = "Drafting ${formatInr(serviceFeeInr)} • Stamp Duty excluded (varies by state & lease)",
                             style = MaterialTheme.typography.bodySmall,
-                            color = androidx.compose.ui.graphics.Color.White
+                            color = Color.White
                         )
                     }
                     Spacer(modifier = Modifier.width(8.dp))
@@ -565,38 +987,175 @@ fun RentAgreementSheet(
                 Text(errorText ?: "", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
 
-            Button(
-                onClick = {
-                    when {
-                        landlordName.trim().isEmpty() || tenantName.trim().isEmpty() ->
-                            errorText = "Enter both Landlord and Tenant names."
-                        propertyAddress.trim().isEmpty() ->
-                            errorText = "Enter the complete property address."
-                        monthlyRent <= 0L ->
-                            errorText = "Enter a valid monthly rent."
-                        phone.count { it.isDigit() } < 8 ->
-                            errorText = "Enter a valid mobile number."
-                        else -> {
-                            errorText = null
-                            onSubmit(
-                                landlordName, tenantName, propertyAddress, city, state,
-                                monthlyRent, deposit, tenureMonths, stampDutyAmount, phone, serviceFeeInr
-                            )
-                        }
-                    }
-                },
-                enabled = !isBusy,
-                colors = ButtonDefaults.buttonColors(containerColor = VakilGold, contentColor = VakilOnGold),
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth().height(54.dp).testTag("ra_submit_button")
+            // Preview + Proceed to Pay Row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                if (isBusy) {
-                    CircularProgressIndicator(modifier = Modifier.size(22.dp), color = VakilOnGold, strokeWidth = 2.dp)
-                } else {
-                    Text("Generate Rent Agreement • ${formatInr(serviceFeeInr)}", fontWeight = FontWeight.Bold)
+                OutlinedButton(
+                    onClick = { showPreviewDialog = true },
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.2.dp, LuxuryRoyalBlue),
+                    modifier = Modifier
+                        .height(54.dp)
+                        .testTag("ra_preview_button")
+                ) {
+                    Icon(Icons.Rounded.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Preview", fontWeight = FontWeight.Bold, color = LuxuryRoyalBlue)
+                }
+
+                Button(
+                    onClick = {
+                        when {
+                            propertyAddress.trim().isEmpty() ->
+                                errorText = "Enter the complete rented property address."
+                            monthlyRent <= 0L ->
+                                errorText = "Enter a valid monthly rent."
+                            landlordName.trim().isEmpty() || landlordIdNumber.trim().isEmpty() || landlordAddress.trim().isEmpty() ->
+                                errorText = "Complete Landlord Name, ID Number, and Address."
+                            tenantName.trim().isEmpty() || tenantIdNumber.trim().isEmpty() || tenantAddress.trim().isEmpty() ->
+                                errorText = "Complete Tenant Name, ID Number, and Address."
+                            phone.count { it.isDigit() } < 8 ->
+                                errorText = "Enter a valid mobile number."
+                            else -> {
+                                errorText = null
+                                val apiReq = RentAgreementApiRequest(
+                                    landlordName = landlordName.trim(),
+                                    tenantName = tenantName.trim(),
+                                    propertyAddress = propertyAddress.trim(),
+                                    city = city.trim(),
+                                    state = state,
+                                    monthlyRentInr = monthlyRent,
+                                    securityDepositInr = deposit,
+                                    tenureMonths = tenureMonths,
+                                    stampDutyInr = stampDutyAmount,
+                                    referenceCode = "",
+                                    phone = phone.trim(),
+                                    agreementType = agreementType,
+                                    agreementDate = agreementDate.trim(),
+                                    tenancyStartDate = tenancyStartDate.trim(),
+                                    furnishedItems = furnishedItems.trim(),
+                                    rentDueDay = rentDueDay,
+                                    maintenanceIncluded = maintenanceIncluded,
+                                    lockInMonths = lockInMonthsText.toIntOrNull() ?: 0,
+                                    annualEscalationPct = annualEscalationText.trim().ifBlank { "5" },
+                                    lateInterestPct = lateInterestText.trim(),
+                                    additionalClauses = additionalClauses.trim(),
+                                    landlordPartyType = landlordPartyType,
+                                    landlordIdType = landlordIdType,
+                                    landlordIdNumber = landlordIdNumber.trim(),
+                                    landlordAddress = landlordAddress.trim(),
+                                    coLandlordName = if (showCoLandlord) coLandlordName.trim() else "",
+                                    tenantPartyType = tenantPartyType,
+                                    tenantIdType = tenantIdType,
+                                    tenantIdNumber = tenantIdNumber.trim(),
+                                    tenantAddress = tenantAddress.trim(),
+                                    coTenantName = if (showCoTenant) coTenantName.trim() else ""
+                                )
+                                onSubmit(
+                                    landlordName.trim(),
+                                    tenantName.trim(),
+                                    propertyAddress.trim(),
+                                    city.trim(),
+                                    state,
+                                    monthlyRent,
+                                    deposit,
+                                    tenureMonths,
+                                    stampDutyAmount,
+                                    phone.trim(),
+                                    serviceFeeInr,
+                                    apiReq
+                                )
+                            }
+                        }
+                    },
+                    enabled = !isBusy,
+                    colors = ButtonDefaults.buttonColors(containerColor = VakilGold, contentColor = VakilOnGold),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(54.dp)
+                        .testTag("ra_submit_button")
+                ) {
+                    if (isBusy) {
+                        CircularProgressIndicator(modifier = Modifier.size(22.dp), color = VakilOnGold, strokeWidth = 2.dp)
+                    } else {
+                        Text("Pay ${formatInr(serviceFeeInr)} • Generate", fontWeight = FontWeight.ExtraBold)
+                    }
                 }
             }
         }
+    }
+
+    if (showPreviewDialog) {
+        AlertDialog(
+            onDismissRequest = { showPreviewDialog = false },
+            containerColor = Color.White,
+            title = {
+                Text("Rent Agreement Draft Preview", fontWeight = FontWeight.ExtraBold, color = LuxuryNavyPrimary)
+            },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "$agreementType Rent Agreement ($tenureMonths Months)",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = LuxuryRoyalBlue
+                    )
+                    Text("Date: $agreementDate | Start: $tenancyStartDate | Location: $city, $state", style = MaterialTheme.typography.bodySmall)
+                    Text("Property: ${propertyAddress.ifBlank { "(Not entered yet)" }}", style = MaterialTheme.typography.bodySmall)
+                    if (furnishedItems.isNotBlank()) {
+                        Text("Furnished Items: $furnishedItems", style = MaterialTheme.typography.bodySmall)
+                    }
+                    HorizontalDivider(color = Color(0xFFE5ECF6))
+                    Text(
+                        text = "Monthly Rent: ${formatInr(monthlyRent)} (Due $rentDueDay) • Security Deposit: ${formatInr(deposit)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "Maintenance Included: ${if (maintenanceIncluded) "Yes" else "No"} • Lock-in: ${lockInMonthsText}m • Escalation: $annualEscalationText%/yr • Late Interest: $lateInterestText%/mo",
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                    HorizontalDivider(color = Color(0xFFE5ECF6))
+                    Text(
+                        text = "Landlord ($landlordPartyType): ${landlordName.ifBlank { "—" }} | $landlordIdType: ${landlordIdNumber.ifBlank { "—" }}",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text("Address: ${landlordAddress.ifBlank { "—" }}", style = MaterialTheme.typography.labelSmall)
+                    if (showCoLandlord && coLandlordName.isNotBlank()) {
+                        Text("Co-Landlord: $coLandlordName", style = MaterialTheme.typography.labelSmall)
+                    }
+                    Text(
+                        text = "Tenant ($tenantPartyType): ${tenantName.ifBlank { "—" }} | $tenantIdType: ${tenantIdNumber.ifBlank { "—" }}",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text("Address: ${tenantAddress.ifBlank { "—" }}", style = MaterialTheme.typography.labelSmall)
+                    if (showCoTenant && coTenantName.isNotBlank()) {
+                        Text("Co-Tenant: $coTenantName", style = MaterialTheme.typography.labelSmall)
+                    }
+                    if (additionalClauses.isNotBlank()) {
+                        HorizontalDivider(color = Color(0xFFE5ECF6))
+                        Text("Clauses: $additionalClauses", style = MaterialTheme.typography.labelSmall)
+                    }
+                    Text(
+                        text = "Fee: ${formatInr(serviceFeeInr)} (Stamp Duty excluded, charged at actuals)",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = VakilEmerald,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showPreviewDialog = false }) {
+                    Text("Close Preview", fontWeight = FontWeight.Bold)
+                }
+            }
+        )
     }
 }
 
@@ -699,7 +1258,9 @@ fun VehicleChallanSheet(
                 label = { Text("Vehicle Registration Number *") },
                 placeholder = { Text("e.g., DL01AB1234 / UP16CD5678") },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth().testTag("ch_vehicle_input")
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("ch_vehicle_input")
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -725,7 +1286,9 @@ fun VehicleChallanSheet(
                 onValueChange = { applicantName = it.take(80) },
                 label = { Text("Vehicle Owner / Applicant Name *") },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth().testTag("ch_applicant_input")
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("ch_applicant_input")
             )
 
             OutlinedTextField(
@@ -734,7 +1297,9 @@ fun VehicleChallanSheet(
                 label = { Text("Mobile Number (WhatsApp Receipt) *") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth().testTag("ch_phone_input")
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("ch_phone_input")
             )
 
             Text("State / RTO Jurisdiction", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = LuxuryNavyObsidian)
@@ -784,12 +1349,15 @@ fun VehicleChallanSheet(
                 enabled = !isBusy,
                 colors = ButtonDefaults.buttonColors(containerColor = VakilGold, contentColor = VakilOnGold),
                 shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth().height(54.dp).testTag("ch_submit_button")
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(54.dp)
+                    .testTag("ch_submit_button")
             ) {
                 if (isBusy) {
                     CircularProgressIndicator(modifier = Modifier.size(22.dp), color = VakilOnGold, strokeWidth = 2.dp)
                 } else {
-                    Text("Submit Challan Request • $feeLabel", fontWeight = FontWeight.Bold)
+                    Text("Proceed to Pay • $feeLabel", fontWeight = FontWeight.ExtraBold)
                 }
             }
         }

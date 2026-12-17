@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -29,10 +31,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
@@ -43,8 +47,10 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -61,6 +67,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -84,6 +91,7 @@ import com.example.ui.components.LuxurySegmentTab
 import com.example.ui.components.LuxurySegmentedBar
 import com.example.ui.components.Service3DBadgeIcon
 import com.example.ui.components.SubPageSkyHeroHeader
+import com.example.ui.components.extractDisplayName
 import com.example.ui.components.formatInr
 import com.example.ui.components.luxuryBounceClick
 import com.example.ui.theme.LuxuryBackground
@@ -125,11 +133,13 @@ fun ServicesScreen(
     onToggleCaCsMode: (Boolean) -> Unit,
     onSelectCategory: (ServiceCategory?) -> Unit,
     onSelectService: (LegalServiceItem) -> Unit,
+    onOpenLawCourses: () -> Unit = {},
     onBookCaCsService: (
         item: CaCsServiceItem,
         clientName: String,
         phone: String,
         city: String,
+        attachedDocs: List<String>,
         onDone: () -> Unit
     ) -> Unit
 ) {
@@ -286,6 +296,70 @@ fun ServicesScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
+                    item {
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = LuxuryNavyPrimary,
+                            border = BorderStroke(1.2.dp, LuxuryGold.copy(alpha = 0.7f)),
+                            shadowElevation = 4.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .luxuryBounceClick { onOpenLawCourses() }
+                                .testTag("services_law_courses_banner")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .background(LuxuryGold, RoundedCornerShape(12.dp)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.School,
+                                            contentDescription = "Law Courses",
+                                            tint = VakilOnGold,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                    }
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            text = "BA.LL.B / LL.M Admissions + FREE Courses",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = Color.White,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = "Dr. Bhimrao Ambedkar Univ. • Reg ₹1,000 • ₹25k/yr • Free Hostel",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = LuxuryGoldLight,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                    contentDescription = "Open Law Courses",
+                                    tint = LuxuryGold,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
                     items(filteredServices, key = { it.id }) { service ->
                         ServiceCatalogCard(
                             service = service,
@@ -305,8 +379,8 @@ fun ServicesScreen(
             defaultPhone = defaultPhone,
             isBusy = isBusy,
             onDismiss = { selectedCaCsItem = null },
-            onSubmit = { clientName, phone, city ->
-                onBookCaCsService(item, clientName, phone, city) {
+            onSubmit = { clientName, phone, city, attachedDocs ->
+                onBookCaCsService(item, clientName, phone, city, attachedDocs) {
                     selectedCaCsItem = null
                 }
             }
@@ -444,17 +518,24 @@ private fun CaCsServiceCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp)
+                ) {
                     Text(
                         text = "Govt: ${formatInr(item.govtFeeInr)} • Fee: ${formatInr(item.serviceFeeInr)}",
                         style = MaterialTheme.typography.labelSmall,
-                        color = LuxuryNavySecondary.copy(alpha = 0.78f)
+                        color = LuxuryNavySecondary.copy(alpha = 0.78f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = "Total ${formatInr(item.totalFeeInr)}",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.ExtraBold,
-                        color = LuxuryNavyPrimary
+                        color = LuxuryNavyPrimary,
+                        maxLines = 1
                     )
                 }
                 Surface(
@@ -477,7 +558,9 @@ private fun CaCsServiceCard(
                             text = "Book Now",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.ExtraBold,
-                            color = VakilOnGold
+                            color = VakilOnGold,
+                            maxLines = 1,
+                            softWrap = false
                         )
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
@@ -492,7 +575,7 @@ private fun CaCsServiceCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun CaCsBookingSheet(
     item: CaCsServiceItem,
@@ -500,13 +583,24 @@ private fun CaCsBookingSheet(
     defaultPhone: String,
     isBusy: Boolean,
     onDismiss: () -> Unit,
-    onSubmit: (clientName: String, phone: String, city: String) -> Unit
+    onSubmit: (clientName: String, phone: String, city: String, attachedDocs: List<String>) -> Unit
 ) {
+    val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var clientName by remember { mutableStateOf(defaultName) }
     var phone by remember { mutableStateOf(defaultPhone) }
     var city by remember { mutableStateOf("Delhi NCR") }
+    var attachedDocs by remember { mutableStateOf<List<String>>(emptyList()) }
     var errorText by remember { mutableStateOf<String?>(null) }
+
+    val docPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            val names = uris.map { extractDisplayName(context, it) }
+            attachedDocs = (attachedDocs + names).distinct().take(10)
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -650,6 +744,65 @@ private fun CaCsBookingSheet(
                 modifier = Modifier.fillMaxWidth()
             )
 
+            // Zero-permission SAF Document Upload for CA & Company Registration
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = Color(0xFFF6F9FF),
+                border = BorderStroke(1.dp, Color(0xFFDCE6F5)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Upload Required Documents",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = LuxuryNavyPrimary
+                            )
+                            Text(
+                                text = "Attach PAN, Aadhaar, Address Proof or PDF/Images",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = LuxuryNavySecondary.copy(alpha = 0.72f)
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = { docPickerLauncher.launch(arrayOf("application/pdf", "image/*")) },
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.testTag("cacs_upload_docs_button")
+                        ) {
+                            Icon(Icons.Rounded.AttachFile, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Upload", fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    if (attachedDocs.isNotEmpty()) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            attachedDocs.forEach { docName ->
+                                InputChip(
+                                    selected = true,
+                                    onClick = { attachedDocs = attachedDocs - docName },
+                                    label = { Text(docName.take(26), maxLines = 1) },
+                                    trailingIcon = {
+                                        Icon(Icons.Rounded.Close, contentDescription = "Remove $docName", modifier = Modifier.size(14.dp))
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             if (errorText != null) {
                 Text(errorText ?: "", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
@@ -661,7 +814,7 @@ private fun CaCsBookingSheet(
                         phone.count { it.isDigit() } < 8 -> errorText = "Please enter a valid mobile number."
                         else -> {
                             errorText = null
-                            onSubmit(clientName.trim(), phone.trim(), city.trim())
+                            onSubmit(clientName.trim(), phone.trim(), city.trim(), attachedDocs)
                         }
                     }
                 },
@@ -676,7 +829,7 @@ private fun CaCsBookingSheet(
                 if (isBusy) {
                     CircularProgressIndicator(modifier = Modifier.size(22.dp), color = VakilOnGold, strokeWidth = 2.dp)
                 } else {
-                    Text("Confirm Filing • ${formatInr(item.totalFeeInr)}", fontWeight = FontWeight.ExtraBold)
+                    Text("Proceed to Pay • ${formatInr(item.totalFeeInr)}", fontWeight = FontWeight.ExtraBold)
                 }
             }
         }
@@ -808,7 +961,12 @@ private fun ServiceCatalogCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp)
+                ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -817,7 +975,8 @@ private fun ServiceCatalogCard(
                             text = formatInr(service.startingPriceInr),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.ExtraBold,
-                            color = LuxuryNavyPrimary
+                            color = LuxuryNavyPrimary,
+                            maxLines = 1
                         )
                         Surface(
                             shape = RoundedCornerShape(50),
@@ -838,7 +997,9 @@ private fun ServiceCatalogCard(
                                     text = service.turnaroundLabel,
                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                     fontWeight = FontWeight.Bold,
-                                    color = LuxurySuccess
+                                    color = LuxurySuccess,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
@@ -872,7 +1033,9 @@ private fun ServiceCatalogCard(
                             text = "View Plans",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.ExtraBold,
-                            color = VakilOnGold
+                            color = VakilOnGold,
+                            maxLines = 1,
+                            softWrap = false
                         )
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
@@ -905,6 +1068,7 @@ fun ServiceApplicationSheet(
         notes: String?
     ) -> Unit
 ) {
+    val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var selectedPlanIdx by remember(service.id) {
         mutableIntStateOf(if (service.plans.size > 1) 1 else 0)
@@ -926,7 +1090,17 @@ fun ServiceApplicationSheet(
         mutableStateOf(userProfile?.state?.takeIf { it.isNotBlank() } ?: "Maharashtra")
     }
     var notes by remember(service.id) { mutableStateOf("") }
+    var attachedDocs by remember(service.id) { mutableStateOf<List<String>>(emptyList()) }
     var formError by remember { mutableStateOf<String?>(null) }
+
+    val docPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            val names = uris.map { extractDisplayName(context, it) }
+            attachedDocs = (attachedDocs + names).distinct().take(10)
+        }
+    }
 
     val activePlan = service.plans.getOrElse(selectedPlanIdx) { service.plans.first() }
 
@@ -1104,6 +1278,46 @@ fun ServiceApplicationSheet(
                             color = LuxuryNavySecondary.copy(alpha = 0.82f)
                         )
                     }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (attachedDocs.isEmpty()) "Attach PDF / Photo Docs (Optional)" else "${attachedDocs.size} file(s) attached",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = LuxuryRoyalBlue
+                        )
+                        OutlinedButton(
+                            onClick = { docPickerLauncher.launch(arrayOf("application/pdf", "image/*")) },
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.testTag("service_upload_docs_button")
+                        ) {
+                            Icon(Icons.Rounded.AttachFile, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Upload Docs", fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    if (attachedDocs.isNotEmpty()) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            attachedDocs.forEach { docName ->
+                                InputChip(
+                                    selected = true,
+                                    onClick = { attachedDocs = attachedDocs - docName },
+                                    label = { Text(docName.take(26), maxLines = 1) },
+                                    trailingIcon = {
+                                        Icon(Icons.Rounded.Close, contentDescription = "Remove $docName", modifier = Modifier.size(14.dp))
+                                    }
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -1191,7 +1405,14 @@ fun ServiceApplicationSheet(
                         cleanPhone.count { it.isDigit() } < 6 -> formError = "Enter a valid phone number."
                         else -> {
                             formError = null
-                            onSubmit(activePlan, cleanBiz, cleanApp, cleanPhone, selectedState, notes.trim().ifEmpty { null })
+                            val combinedNotes = buildString {
+                                if (notes.trim().isNotEmpty()) append(notes.trim())
+                                if (attachedDocs.isNotEmpty()) {
+                                    if (isNotEmpty()) append(" | ")
+                                    append("Uploaded Docs: ${attachedDocs.joinToString(", ")}")
+                                }
+                            }.ifEmpty { null }
+                            onSubmit(activePlan, cleanBiz, cleanApp, cleanPhone, selectedState, combinedNotes)
                         }
                     }
                 },
@@ -1216,7 +1437,7 @@ fun ServiceApplicationSheet(
                     Text("Submitting Application...", fontWeight = FontWeight.Bold)
                 } else {
                     Text(
-                        text = "Submit Request • ${formatInr(activePlan.priceInr)}",
+                        text = "Proceed to Pay • ${formatInr(activePlan.priceInr)}",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.ExtraBold
                     )

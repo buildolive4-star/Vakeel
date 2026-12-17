@@ -525,12 +525,19 @@ class VakilsearchRepository(
         startingPriceInr: Long,
         standardPriceInr: Long,
         turnaroundLabel: String,
-        isActive: Boolean
+        isActive: Boolean,
+        requiredDocsCsv: String = ""
     ): Result<Unit> = try {
         requireAdminSession()
         val cleanTitle = title.trim().take(120)
         require(cleanTitle.isNotEmpty()) { "Service title is required." }
         require(startingPriceInr >= 0L && standardPriceInr >= 0L) { "Prices cannot be negative." }
+        val normalizedDocs = requiredDocsCsv
+            .split("|", "\n", ",")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .joinToString("|")
+            .take(800)
         dao.updateManagedServicePricing(
             id = id,
             title = cleanTitle,
@@ -538,6 +545,7 @@ class VakilsearchRepository(
             stdPrice = standardPriceInr.coerceAtLeast(startingPriceInr),
             turnaround = turnaroundLabel.trim().ifEmpty { "2–5 Days" }.take(40),
             isActive = isActive,
+            requiredDocsCsv = normalizedDocs,
             updatedAt = System.currentTimeMillis()
         )
         Result.success(Unit)
@@ -554,12 +562,19 @@ class VakilsearchRepository(
         startingPriceInr: Long,
         standardPriceInr: Long,
         govtFeeNote: String,
-        turnaroundLabel: String
+        turnaroundLabel: String,
+        requiredDocsCsv: String = ""
     ): Result<Unit> = try {
         requireAdminSession()
         val cleanTitle = title.trim().take(120)
         require(cleanTitle.isNotEmpty()) { "Service title is required." }
         require(startingPriceInr >= 0L) { "Price must be valid." }
+        val normalizedDocs = requiredDocsCsv
+            .split("|", "\n", ",")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .joinToString("|")
+            .take(800)
         val newEntity = ManagedServiceEntity(
             id = "custom_${UUID.randomUUID().toString().take(8)}",
             title = cleanTitle,
@@ -573,7 +588,8 @@ class VakilsearchRepository(
             rating = "4.9",
             popular = false,
             featuredTop = false,
-            isActive = true
+            isActive = true,
+            requiredDocsCsv = normalizedDocs
         )
         dao.upsertManagedService(newEntity)
         Result.success(Unit)
@@ -586,14 +602,30 @@ class VakilsearchRepository(
     suspend fun adminUpdatePricingConfig(
         audioCallFeeInr: Long,
         videoCallFeeInr: Long,
-        rentAgreementApiBaseUrl: String
+        rentAgreementApiBaseUrl: String,
+        courtsApiBaseUrl: String = "",
+        courtsApiKey: String = "",
+        razorpayKeyId: String = "",
+        razorpayPaymentLinkUrl: String = ""
     ): Result<Unit> = try {
         requireAdminSession()
-        require(audioCallFeeInr >= 1L && videoCallFeeInr >= 1L) { "Consultation fees must be greater than ₹0." }
-        val cleanUrl = rentAgreementApiBaseUrl.trim()
-        if (cleanUrl.isNotEmpty()) {
-            require(RentAgreementApiClient.isSafeExternalHttpsUrl(cleanUrl)) {
+        require(audioCallFeeInr >= 1L && videoCallFeeInr >= 1L) { "Callback fees must be greater than ₹0." }
+        val cleanRentUrl = rentAgreementApiBaseUrl.trim()
+        if (cleanRentUrl.isNotEmpty()) {
+            require(RentAgreementApiClient.isSafeExternalHttpsUrl(cleanRentUrl)) {
                 "Rent Agreement API URL must be a valid public HTTPS URL."
+            }
+        }
+        val cleanCourtsUrl = courtsApiBaseUrl.trim()
+        if (cleanCourtsUrl.isNotEmpty()) {
+            require(RentAgreementApiClient.isSafeExternalHttpsUrl(cleanCourtsUrl)) {
+                "All-Courts Case API URL must be a valid public HTTPS URL."
+            }
+        }
+        val cleanRzpLink = razorpayPaymentLinkUrl.trim()
+        if (cleanRzpLink.isNotEmpty()) {
+            require(RentAgreementApiClient.isSafeExternalHttpsUrl(cleanRzpLink)) {
+                "Razorpay Payment Link URL must be a valid public HTTPS URL."
             }
         }
         dao.upsertPricingConfig(
@@ -601,7 +633,11 @@ class VakilsearchRepository(
                 id = 1,
                 audioCallFeeInr = audioCallFeeInr,
                 videoCallFeeInr = videoCallFeeInr,
-                rentAgreementApiBaseUrl = cleanUrl,
+                rentAgreementApiBaseUrl = cleanRentUrl,
+                courtsApiBaseUrl = cleanCourtsUrl,
+                courtsApiKey = courtsApiKey.trim().take(160),
+                razorpayKeyId = razorpayKeyId.trim().take(80),
+                razorpayPaymentLinkUrl = cleanRzpLink,
                 updatedAtMillis = System.currentTimeMillis()
             )
         )
@@ -692,7 +728,8 @@ class VakilsearchRepository(
         tenureMonths: Int,
         stampDutyInr: Long,
         phone: String,
-        serviceFeeInr: Long
+        serviceFeeInr: Long,
+        extraRequest: RentAgreementApiRequest? = null
     ): Result<Pair<String, RentAgreementSyncResult>> = try {
         val cleanLandlord = landlordName.trim().take(80)
         val cleanTenant = tenantName.trim().take(80)
@@ -705,32 +742,49 @@ class VakilsearchRepository(
 
         val srn = "VD-RA-${Random.nextInt(1000, 9999)}"
         val config = dao.getPricingConfig() ?: AppPricingConfig()
+        val payload = (extraRequest ?: RentAgreementApiRequest(
+            landlordName = cleanLandlord,
+            tenantName = cleanTenant,
+            phone = cleanPhone,
+            state = state,
+            city = city.trim().ifEmpty { state },
+            propertyAddress = cleanAddr,
+            monthlyRentInr = monthlyRentInr,
+            securityDepositInr = securityDepositInr,
+            tenureMonths = tenureMonths,
+            stampDutyInr = stampDutyInr,
+            referenceCode = srn
+        )).copy(
+            landlordName = cleanLandlord,
+            tenantName = cleanTenant,
+            phone = cleanPhone,
+            state = state,
+            city = city.trim().ifEmpty { state },
+            propertyAddress = cleanAddr,
+            monthlyRentInr = monthlyRentInr,
+            securityDepositInr = securityDepositInr,
+            tenureMonths = tenureMonths,
+            stampDutyInr = stampDutyInr,
+            referenceCode = srn
+        )
+
         val syncResult = RentAgreementApiClient.submitIfConfigured(
             adminOverrideUrl = config.rentAgreementApiBaseUrl,
-            payload = RentAgreementApiRequest(
-                landlordName = cleanLandlord,
-                tenantName = cleanTenant,
-                phone = cleanPhone,
-                state = state,
-                city = city.trim().ifEmpty { state },
-                propertyAddress = cleanAddr,
-                monthlyRentInr = monthlyRentInr,
-                securityDepositInr = securityDepositInr,
-                tenureMonths = tenureMonths,
-                stampDutyInr = stampDutyInr,
-                referenceCode = srn
-            )
+            payload = payload
         )
 
         val now = System.currentTimeMillis()
         val details = buildString {
-            append("Rent: ₹$monthlyRentInr/mo • Deposit: ₹$securityDepositInr • $tenureMonths mos")
-            if (stampDutyInr > 0L) {
-                append(" • Est. E-Stamp: ₹$stampDutyInr")
-            } else {
-                append(" • Stamp Duty: Actuals (State-wise)")
-            }
+            append("${payload.agreementType} • Rent: ₹$monthlyRentInr/mo • Deposit: ₹$securityDepositInr • $tenureMonths mos")
+            if (payload.tenancyStartDate.isNotBlank()) append(" • Start: ${payload.tenancyStartDate}")
+            append(" • Due: ${payload.rentDueDay}")
+            if (payload.lockInMonths > 0) append(" • Lock-in: ${payload.lockInMonths}m")
+            append(" • Escalation: ${payload.annualEscalationPct}%")
+            append(" • Stamp Duty: Actuals")
             append(" • Address: $cleanAddr")
+            if (payload.landlordIdNumber.isNotBlank()) append(" • Landlord ID: ${payload.landlordIdType}")
+            if (payload.tenantIdNumber.isNotBlank()) append(" • Tenant ID: ${payload.tenantIdType}")
+            if (payload.paymentRef.isNotBlank()) append(" • Payment: ${payload.paymentRef}")
             if (syncResult.syncedWithApi && !syncResult.remoteAgreementId.isNullOrBlank()) {
                 append(" • API ID: ${syncResult.remoteAgreementId}")
             }
@@ -741,13 +795,13 @@ class VakilsearchRepository(
                 serviceId = "rent_agreement",
                 serviceTitle = "Online Rent Agreement (E-Stamp)",
                 category = ServiceCategory.LEGAL_DOCS.key,
-                planName = if (syncResult.syncedWithApi) "API Synced E-Stamp" else "Digital E-Stamp",
+                planName = if (syncResult.syncedWithApi) "API Synced (${payload.agreementType})" else "Digital Draft (${payload.agreementType})",
                 amountInr = serviceFeeInr + stampDutyInr,
                 businessName = "$cleanLandlord ↔ $cleanTenant",
                 applicantName = cleanTenant,
                 phone = cleanPhone,
                 state = state,
-                notes = details.take(500),
+                notes = details.take(650),
                 status = ApplicationStage.SUBMITTED.key,
                 referenceCode = srn,
                 createdAtMillis = now,
@@ -1057,7 +1111,9 @@ class VakilsearchRepository(
         service: CaCsServiceItem,
         clientName: String,
         phone: String,
-        city: String
+        city: String,
+        attachedDocs: List<String> = emptyList(),
+        paymentRef: String = ""
     ): Result<String> = try {
         val cleanClient = clientName.trim().take(100)
         val cleanPhone = phone.trim().take(20)
@@ -1067,6 +1123,15 @@ class VakilsearchRepository(
 
         val srn = "VD-${Random.nextInt(2000, 9999)}"
         val now = System.currentTimeMillis()
+        val notesSummary = buildString {
+            append("CA/CS Filing • Docs: ${service.docsHint}")
+            if (attachedDocs.isNotEmpty()) {
+                append(" • Uploaded (${attachedDocs.size}): ${attachedDocs.joinToString(", ")}")
+            }
+            if (paymentRef.isNotBlank()) {
+                append(" • Payment: $paymentRef")
+            }
+        }
         dao.insertApplication(
             ServiceApplication(
                 id = UUID.randomUUID().toString(),
@@ -1079,7 +1144,7 @@ class VakilsearchRepository(
                 applicantName = cleanClient,
                 phone = cleanPhone,
                 state = cleanCity,
-                notes = "CA/CS Filing • Docs: ${service.docsHint}".take(500),
+                notes = notesSummary.take(650),
                 status = ApplicationStage.SUBMITTED.key,
                 referenceCode = srn,
                 createdAtMillis = now,
@@ -1087,6 +1152,99 @@ class VakilsearchRepository(
             )
         )
         Result.success(srn)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun submitLawCourseAdmission(
+        studentName: String,
+        fatherName: String,
+        phone: String,
+        email: String,
+        cityState: String,
+        courseName: String,
+        qualification: String,
+        emiRequired: Boolean,
+        hostelRequired: Boolean,
+        attachedDocs: List<String>,
+        registrationFeeInr: Long,
+        paymentRef: String
+    ): Result<String> = try {
+        val cleanStudent = studentName.trim().take(100)
+        val cleanPhone = phone.trim().take(20)
+        require(cleanStudent.isNotEmpty()) { "Student full name is required." }
+        require(cleanPhone.count { it.isDigit() } >= 8) { "Enter a valid mobile / WhatsApp number." }
+
+        val srn = "VD-EDU-${Random.nextInt(1000, 9999)}"
+        val now = System.currentTimeMillis()
+        val summary = buildString {
+            append("University: Dr. Bhimrao Ambedkar University • Course: $courseName")
+            if (fatherName.isNotBlank()) append(" • Father: ${fatherName.trim()}")
+            if (qualification.isNotBlank()) append(" • Qual: ${qualification.trim()}")
+            append(" • Mode: Non-Attending • Monthly EMI: ${if (emiRequired) "Yes" else "No"} • Free Hostel: ${if (hostelRequired) "Yes" else "No"}")
+            if (email.isNotBlank()) append(" • Email: ${email.trim()}")
+            if (attachedDocs.isNotEmpty()) append(" • Uploaded Docs: ${attachedDocs.joinToString(", ")}")
+            if (paymentRef.isNotBlank()) append(" • Payment: $paymentRef")
+        }
+        dao.insertApplication(
+            ServiceApplication(
+                id = UUID.randomUUID().toString(),
+                serviceId = "law_course_admission",
+                serviceTitle = "Law Admission — $courseName",
+                category = ServiceCategory.COURT_PERSONAL.key,
+                planName = "Dr. Bhimrao Ambedkar Univ. (Reg. ₹$registrationFeeInr)",
+                amountInr = registrationFeeInr,
+                businessName = "$cleanStudent ($courseName)",
+                applicantName = cleanStudent,
+                phone = cleanPhone,
+                state = cityState.trim().ifEmpty { "Uttar Pradesh" },
+                notes = summary.take(700),
+                status = ApplicationStage.SUBMITTED.key,
+                referenceCode = srn,
+                createdAtMillis = now,
+                updatedAtMillis = now
+            )
+        )
+        Result.success(srn)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun fetchAndTrackCourtCase(
+        courtLevel: CourtLevel,
+        cnrOrCaseNumber: String
+    ): Result<CourtCaseLookupResult> = try {
+        val cleanCnr = cnrOrCaseNumber.trim().uppercase().take(32)
+        require(cleanCnr.length >= 4) { "Enter a valid CNR or Case Number." }
+        val config = dao.getPricingConfig() ?: AppPricingConfig()
+        val lookup = CourtCaseApiClient.fetchCaseStatus(
+            adminBaseUrl = config.courtsApiBaseUrl,
+            adminApiKey = config.courtsApiKey,
+            courtLevel = courtLevel,
+            cnrOrCaseNumber = cleanCnr
+        )
+        val now = System.currentTimeMillis()
+        dao.upsertTrackedCase(
+            TrackedCaseEntity(
+                id = "case_${cleanCnr.replace(Regex("[^A-Z0-9]"), "_")}",
+                caseNumber = lookup.caseNumber,
+                caseTitle = lookup.caseTitle,
+                courtName = lookup.courtName,
+                caseType = lookup.caseType,
+                currentStatus = lookup.currentStatus,
+                nextHearingDate = lookup.nextHearingDate,
+                latestUpdate = lookup.latestUpdate,
+                historyLog = "Synced today (${courtLevel.label}) — ${lookup.currentStatus}: ${lookup.latestUpdate}".take(1200),
+                alertsEnabled = true,
+                createdAtMillis = now,
+                updatedAtMillis = now
+            )
+        )
+        Result.success(lookup)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {

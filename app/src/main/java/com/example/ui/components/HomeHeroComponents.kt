@@ -270,17 +270,17 @@ fun LuxuryHomeHeader(
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
-                                color = LuxuryNavyPrimary,
-                                border = BorderStroke(1.1.dp, LuxuryGold.copy(alpha = 0.8f)),
+                                color = Color(0xFFFFFDF7),
+                                border = BorderStroke(1.2.dp, LuxuryGold.copy(alpha = 0.88f)),
                                 shadowElevation = 3.dp,
                                 modifier = Modifier.size(38.dp)
                             ) {
-                                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(3.dp)) {
+                                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(2.dp)) {
                                     Image(
                                         painter = painterResource(id = R.drawable.img_vakeeldesk_crest_sticker),
                                         contentDescription = "VakeelDesk royal crest logo",
                                         contentScale = ContentScale.Fit,
-                                        modifier = Modifier.size(32.dp)
+                                        modifier = Modifier.size(34.dp)
                                     )
                                 }
                             }
@@ -1477,8 +1477,17 @@ fun ConsultationHeroBanner(
                         maxLines = 1
                     )
 
+                    Text(
+                        text = "Direct Connect FREE • Priority Callback Slots",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        fontWeight = FontWeight.SemiBold,
+                        color = LuxuryGoldChampagne.copy(alpha = 0.92f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Surface(
@@ -1498,17 +1507,18 @@ fun ConsultationHeroBanner(
                                             listOf(LuxuryGoldChampagne, LuxuryGold, Color(0xFFEBA800))
                                         )
                                     )
-                                    .padding(horizontal = 12.dp),
+                                    .padding(horizontal = 9.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
-                                Icon(Icons.Rounded.Call, contentDescription = null, tint = VakilOnGold, modifier = Modifier.size(13.dp))
+                                Icon(Icons.Rounded.Call, contentDescription = null, tint = VakilOnGold, modifier = Modifier.size(12.dp))
                                 Text(
-                                    text = "Audio ${formatInr(pricingConfig.audioCallFeeInr)}",
-                                    style = MaterialTheme.typography.labelSmall,
+                                    text = "Audio Callback ${formatInr(pricingConfig.audioCallFeeInr)}",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                     fontWeight = FontWeight.ExtraBold,
                                     color = VakilOnGold,
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                         }
@@ -1523,17 +1533,18 @@ fun ConsultationHeroBanner(
                                 .testTag("hero_video_call_button")
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 11.dp),
+                                modifier = Modifier.padding(horizontal = 9.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
-                                Icon(Icons.Rounded.Videocam, contentDescription = null, tint = LuxuryGoldChampagne, modifier = Modifier.size(13.dp))
+                                Icon(Icons.Rounded.Videocam, contentDescription = null, tint = LuxuryGoldChampagne, modifier = Modifier.size(12.dp))
                                 Text(
-                                    text = "Video ${formatInr(pricingConfig.videoCallFeeInr)}",
-                                    style = MaterialTheme.typography.labelSmall,
+                                    text = "Video Callback ${formatInr(pricingConfig.videoCallFeeInr)}+",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White,
-                                    maxLines = 1
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                             }
                         }

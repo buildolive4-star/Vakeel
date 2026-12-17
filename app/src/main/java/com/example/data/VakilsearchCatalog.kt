@@ -584,7 +584,8 @@ object VakilsearchCatalog {
             rating = s.rating,
             popular = s.popular,
             featuredTop = s.featuredTop,
-            isActive = true
+            isActive = true,
+            requiredDocsCsv = s.requiredDocs.joinToString("|")
         )
     }
 
@@ -621,6 +622,16 @@ object VakilsearchCatalog {
                 )
             )
         }
+        val parsedDocs = entity.requiredDocsCsv
+            .split("|", "\n")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .ifEmpty {
+                base?.requiredDocs ?: listOf(
+                    "Aadhaar & PAN Card of Applicant",
+                    "Supporting Case / Property / Business Documents"
+                )
+            }
         return LegalServiceItem(
             id = entity.id,
             title = entity.title,
@@ -634,10 +645,7 @@ object VakilsearchCatalog {
             popular = entity.popular,
             featuredTop = entity.featuredTop,
             isActive = entity.isActive,
-            requiredDocs = base?.requiredDocs ?: listOf(
-                "Aadhaar & PAN Card of Applicant",
-                "Supporting Case / Property / Business Documents"
-            ),
+            requiredDocs = parsedDocs,
             plans = updatedPlans
         )
     }
@@ -1087,4 +1095,63 @@ object VakilsearchCatalog {
             )
         )
     }
+
+    const val AMBEDKAR_UNIVERSITY_URL = "https://share.google/ESrHKhDhp6HeLrzxt"
+
+    val freeLegalCourses: List<FreeLegalCourse> = listOf(
+        FreeLegalCourse(
+            id = "swayam_law",
+            title = "Constitutional, Criminal & Business Law (MOOCs)",
+            provider = "SWAYAM / Govt. of India (NPTEL & NLU)",
+            duration = "Self-Paced • 4–12 Weeks",
+            level = "100% FREE",
+            summary = "Official Ministry of Education free online law courses from National Law Universities & IITs.",
+            url = "https://swayam.gov.in/explorer?category=LAW"
+        ),
+        FreeLegalCourse(
+            id = "epg_pathshala_law",
+            title = "UGC e-PG Pathshala — Complete Legal Studies",
+            provider = "UGC / INFLIBNET (Govt. of India)",
+            duration = "Open Access Modules",
+            level = "100% FREE",
+            summary = "Free postgraduate-level video lectures & e-texts on Constitutional, Criminal, Corporate & Family Law.",
+            url = "https://epgp.inflibnet.ac.in/"
+        ),
+        FreeLegalCourse(
+            id = "ignou_egyankosh_law",
+            title = "IGNOU eGyanKosh — School of Law Study Material",
+            provider = "IGNOU National Digital Repository",
+            duration = "Unlimited Free PDFs",
+            level = "100% FREE",
+            summary = "Free study books covering RTI, Consumer Protection, Cyber Law, Human Rights & IPR.",
+            url = "https://egyankosh.ac.in/handle/123456789/2654"
+        ),
+        FreeLegalCourse(
+            id = "india_code_bns",
+            title = "India Code — Official Bare Acts (BNS, BNSS, BSA)",
+            provider = "Legislative Dept., Ministry of Law & Justice",
+            duration = "Always Updated",
+            level = "100% FREE",
+            summary = "Read complete Central & State Bare Acts including Bharatiya Nyaya Sanhita & Special Marriage Act.",
+            url = "https://www.indiacode.nic.in/"
+        ),
+        FreeLegalCourse(
+            id = "nalsa_legal_literacy",
+            title = "Citizen Legal Rights, Free Aid & Lok Adalat Guide",
+            provider = "NALSA — Supreme Court Legal Services",
+            duration = "Quick Citizen Handbook",
+            level = "100% FREE",
+            summary = "Practical free legal literacy modules on FIR rights, women & senior citizen protections, and Lok Adalat.",
+            url = "https://nalsa.gov.in/"
+        ),
+        FreeLegalCourse(
+            id = "doj_ecourts_training",
+            title = "eCourts & Digital Legal Awareness Portal",
+            provider = "Department of Justice, Govt. of India",
+            duration = "Free Video Guides",
+            level = "100% FREE",
+            summary = "Learn e-Filing, CNR case tracking, Virtual Courts & tele-law legal remedies step by step.",
+            url = "https://doj.gov.in/"
+        )
+    )
 }

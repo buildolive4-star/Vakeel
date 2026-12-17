@@ -86,12 +86,23 @@ fun VakilBrandLogo(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Image(
-            painter = painterResource(id = R.drawable.img_vakeeldesk_crest_sticker),
-            contentDescription = "VakeelDesk royal crest logo",
-            contentScale = ContentScale.Fit,
-            modifier = Modifier.size(44.dp)
-        )
+        Surface(
+            shape = RoundedCornerShape(13.dp),
+            color = Color(0xFFFFFDF7),
+            shadowElevation = 3.dp,
+            modifier = Modifier
+                .size(46.dp)
+                .border(1.2.dp, VakilGold.copy(alpha = 0.85f), RoundedCornerShape(13.dp))
+        ) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(3.dp)) {
+                Image(
+                    painter = painterResource(id = R.drawable.img_vakeeldesk_crest_sticker),
+                    contentDescription = "VakeelDesk royal crest logo",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(40.dp)
+                )
+            }
+        }
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(

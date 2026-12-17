@@ -86,9 +86,12 @@ import com.example.ui.components.AdvocatePartnerLeadsSheet
 import com.example.ui.components.AiLegalAssistantSheet
 import com.example.ui.components.CourtMarriageSheet
 import com.example.ui.components.EmergencyLegalHelpSheet
+import com.example.ui.components.LawCoursesSheet
 import com.example.ui.components.LegalDocGeneratorSheet
 import com.example.ui.components.MatchEnquirySheet
 import com.example.ui.components.NameAndTrademarkCheckerSheet
+import com.example.ui.components.PendingRazorpayPayment
+import com.example.ui.components.RazorpayCheckoutSheet
 import com.example.ui.components.RentAgreementSheet
 import com.example.ui.components.StartupAndGstCalculatorSheet
 import com.example.ui.components.TrackRequestSheet
@@ -264,6 +267,8 @@ private fun VakeelDeskAppRoot() {
             var showAiAssistantSheet by remember { mutableStateOf(false) }
             var showDocGeneratorSheet by remember { mutableStateOf(false) }
             var showEmergencyHelpSheet by remember { mutableStateOf(false) }
+            var showLawCoursesSheet by remember { mutableStateOf(false) }
+            var pendingPayment by remember { mutableStateOf<PendingRazorpayPayment?>(null) }
             var filingsInitialSegment by remember { mutableStateOf(0) }
 
             BackHandler(enabled = currentTab != MainTab.HOME) {
@@ -394,7 +399,8 @@ private fun VakeelDeskAppRoot() {
                                             filingsInitialSegment = 1
                                             currentTab = MainTab.FILINGS
                                         },
-                                        onOpenEmergencyHelp = { showEmergencyHelpSheet = true },
+                                         onOpenEmergencyHelp = { showEmergencyHelpSheet = true },
+                                        onOpenLawCourses = { showLawCoursesSheet = true },
                                         onShowMessage = { msg ->
                                             uiScope.launch { snackbarHostState.showSnackbar(msg) }
                                         }
@@ -410,6 +416,7 @@ private fun VakeelDeskAppRoot() {
                                         isBusy = isBusy,
                                         onToggleCaCsMode = { showCaCsCatalogMode = it },
                                         onSelectCategory = { selectedCategory = it },
+                                        onOpenLawCourses = { showLawCoursesSheet = true },
                                         onSelectService = { service ->
                                             when (service.id) {
                                                 "court_marriage" -> showCourtMarriageSheet = true
@@ -421,16 +428,28 @@ private fun VakeelDeskAppRoot() {
                                                 }
                                             }
                                         },
-                                        onBookCaCsService = { item, clientName, phone, city, onDone ->
-                                            viewModel.submitCaCsBooking(
-                                                service = item,
-                                                clientName = clientName,
-                                                phone = phone,
-                                                city = city,
-                                                onSuccess = { srn ->
-                                                    onDone()
-                                                    trackDefaultRef = srn
-                                                    currentTab = MainTab.FILINGS
+                                        onBookCaCsService = { item, clientName, phone, city, attachedDocs, onDone ->
+                                            pendingPayment = PendingRazorpayPayment(
+                                                title = item.name,
+                                                subtitle = "$clientName • ${item.category}" +
+                                                    if (attachedDocs.isNotEmpty()) " • ${attachedDocs.size} doc(s)" else "",
+                                                amountInr = item.totalFeeInr,
+                                                feeCaption = "CA/CS Filing & Professional Desk • Razorpay Checkout",
+                                                onPaid = { payRef ->
+                                                    pendingPayment = null
+                                                    viewModel.submitCaCsBooking(
+                                                        service = item,
+                                                        clientName = clientName,
+                                                        phone = phone,
+                                                        city = city,
+                                                        attachedDocs = attachedDocs,
+                                                        paymentRef = payRef,
+                                                        onSuccess = { srn ->
+                                                            onDone()
+                                                            trackDefaultRef = srn
+                                                            currentTab = MainTab.FILINGS
+                                                        }
+                                                    )
                                                 }
                                             )
                                         }
@@ -447,24 +466,46 @@ private fun VakeelDeskAppRoot() {
                                         isBusy = isBusy,
                                         onToggleDirectoryMode = { showDirectoryMode = it },
                                         onBookConsultation = { expert, mode, date, slot, lang, topic, onDone ->
-                                            viewModel.bookExpertConsultation(
-                                                expert = expert,
-                                                mode = mode,
-                                                scheduledDate = date,
-                                                scheduledSlot = slot,
-                                                language = lang,
-                                                topicSummary = topic,
-                                                onSuccess = onDone
+                                            val callbackFee = if (mode == "AUDIO") expert.audioFeeInr else expert.videoFeeInr
+                                            val modeLabel = if (mode == "AUDIO") "Audio Callback" else "Video Callback"
+                                            pendingPayment = PendingRazorpayPayment(
+                                                title = "$modeLabel • ${expert.name}",
+                                                subtitle = "$date • $slot ($lang)",
+                                                amountInr = callbackFee,
+                                                feeCaption = "Callback Appointment Fee • Direct expert connect is FREE",
+                                                onPaid = { payRef ->
+                                                    pendingPayment = null
+                                                    viewModel.bookExpertConsultation(
+                                                        expert = expert,
+                                                        mode = mode,
+                                                        scheduledDate = date,
+                                                        scheduledSlot = slot,
+                                                        language = lang,
+                                                        topicSummary = "$topic | Razorpay Ref: $payRef",
+                                                        onSuccess = onDone
+                                                    )
+                                                }
                                             )
                                         },
                                         onBookDirectoryAdvocate = { adv, mode, name, phone, topic, onDone ->
-                                            viewModel.bookDirectoryAdvocate(
-                                                advocate = adv,
-                                                mode = mode,
-                                                clientName = name,
-                                                phone = phone,
-                                                topicSummary = topic,
-                                                onSuccess = onDone
+                                            val callbackFee = if (mode == "AUDIO") pricingConfig.audioCallFeeInr else pricingConfig.videoCallFeeInr
+                                            val modeLabel = if (mode == "AUDIO") "Audio Callback" else "Video Callback"
+                                            pendingPayment = PendingRazorpayPayment(
+                                                title = "$modeLabel • ${adv.name}",
+                                                subtitle = "${adv.courts} • ${adv.barCouncil}",
+                                                amountInr = callbackFee,
+                                                feeCaption = "Callback Appointment Fee • Direct expert connect is FREE",
+                                                onPaid = { payRef ->
+                                                    pendingPayment = null
+                                                    viewModel.bookDirectoryAdvocate(
+                                                        advocate = adv,
+                                                        mode = mode,
+                                                        clientName = name,
+                                                        phone = phone,
+                                                        topicSummary = "$topic | Razorpay Ref: $payRef",
+                                                        onSuccess = onDone
+                                                    )
+                                                }
                                             )
                                         },
                                         onMarkCompleted = { id ->
@@ -484,6 +525,7 @@ private fun VakeelDeskAppRoot() {
                                         applicationsState = applicationsState,
                                         compliancesState = compliancesState,
                                         trackedCasesState = trackedCasesState,
+                                        courtsApiBaseUrl = pricingConfig.courtsApiBaseUrl,
                                         initialSegment = filingsInitialSegment,
                                         isBusy = isBusy,
                                         onExploreServices = { currentTab = MainTab.SERVICES },
@@ -497,6 +539,9 @@ private fun VakeelDeskAppRoot() {
                                         onDeleteCompliance = { id -> viewModel.deleteComplianceTask(id) },
                                         onAddTrackedCase = { num, title, court, type, status, nextDate, update ->
                                             viewModel.addTrackedCase(num, title, court, type, status, nextDate, update)
+                                        },
+                                        onFetchCaseFromApi = { level, cnr, onDone ->
+                                            viewModel.fetchCourtCaseFromApi(level, cnr) { onDone() }
                                         },
                                         onUpdateTrackedCaseHearing = { c, status, nextDate, note ->
                                             viewModel.updateTrackedCaseHearing(c, status, nextDate, note)
@@ -529,14 +574,39 @@ private fun VakeelDeskAppRoot() {
                                         applications = applications,
                                         consultations = consultations,
                                         isBusy = isBusy,
-                                        onUpdatePricingConfig = { audio, video, url ->
-                                            viewModel.adminUpdatePricingConfig(audio, video, url)
+                                        onUpdatePricingConfig = { audio, video, rentUrl, courtsUrl, courtsKey, rzpKey, rzpLink ->
+                                            viewModel.adminUpdatePricingConfig(
+                                                audioCallFeeInr = audio,
+                                                videoCallFeeInr = video,
+                                                rentAgreementApiBaseUrl = rentUrl,
+                                                courtsApiBaseUrl = courtsUrl,
+                                                courtsApiKey = courtsKey,
+                                                razorpayKeyId = rzpKey,
+                                                razorpayPaymentLinkUrl = rzpLink
+                                            )
                                         },
-                                        onUpdateService = { id, title, start, std, turnaround, active ->
-                                            viewModel.adminUpdateService(id, title, start, std, turnaround, active)
+                                        onUpdateService = { id, title, start, std, turnaround, active, docsCsv ->
+                                            viewModel.adminUpdateService(
+                                                id = id,
+                                                title = title,
+                                                startingPriceInr = start,
+                                                standardPriceInr = std,
+                                                turnaroundLabel = turnaround,
+                                                isActive = active,
+                                                requiredDocsCsv = docsCsv
+                                            )
                                         },
-                                        onAddService = { title, sub, cat, start, std, note, turnaround ->
-                                            viewModel.adminAddService(title, sub, cat, start, std, note, turnaround)
+                                        onAddService = { title, sub, cat, start, std, note, turnaround, docsCsv ->
+                                            viewModel.adminAddService(
+                                                title = title,
+                                                subtitle = sub,
+                                                category = cat,
+                                                startingPriceInr = start,
+                                                standardPriceInr = std,
+                                                govtFeeNote = note,
+                                                turnaroundLabel = turnaround,
+                                                requiredDocsCsv = docsCsv
+                                            )
                                         },
                                         onApproveProfessional = { proId ->
                                             viewModel.adminSetProfessionalVerification(proId, VerificationStatus.APPROVED)
@@ -560,20 +630,33 @@ private fun VakeelDeskAppRoot() {
                     defaultPhone = defaultUserPhone,
                     isBusy = isBusy,
                     onDismiss = { showCourtMarriageSheet = false },
-                    onSubmit = { groom, bride, type, date, city, st, phone, notes, fee ->
-                        viewModel.submitCourtMarriage(
-                            brideName = bride,
-                            groomName = groom,
-                            marriageType = type,
-                            preferredDate = date,
-                            city = city,
-                            state = st,
-                            phone = phone,
-                            notes = notes,
-                            feeInr = fee,
-                            onSuccess = {
-                                showCourtMarriageSheet = false
-                                currentTab = MainTab.FILINGS
+                    onSubmit = { bride, groom, type, date, city, st, phone, notes, fee ->
+                        pendingPayment = PendingRazorpayPayment(
+                            title = "Court Marriage Appointment",
+                            subtitle = "$bride & $groom • $type ($st)",
+                            amountInr = fee,
+                            feeCaption = "Professional Fees – As Determined by the Advocate",
+                            onPaid = { payRef ->
+                                pendingPayment = null
+                                val enrichedNotes = buildString {
+                                    if (!notes.isNullOrBlank()) append(notes).append(" | ")
+                                    append("Razorpay Ref: $payRef")
+                                }
+                                viewModel.submitCourtMarriage(
+                                    brideName = bride,
+                                    groomName = groom,
+                                    marriageType = type,
+                                    preferredDate = date,
+                                    city = city,
+                                    state = st,
+                                    phone = phone,
+                                    notes = enrichedNotes,
+                                    feeInr = fee,
+                                    onSuccess = {
+                                        showCourtMarriageSheet = false
+                                        currentTab = MainTab.FILINGS
+                                    }
+                                )
                             }
                         )
                     }
@@ -588,22 +671,32 @@ private fun VakeelDeskAppRoot() {
                     defaultPhone = defaultUserPhone,
                     isBusy = isBusy,
                     onDismiss = { showRentAgreementSheet = false },
-                    onSubmit = { landlord, tenant, addr, city, st, rent, dep, tenure, stamp, phone, fee ->
-                        viewModel.submitRentAgreement(
-                            landlordName = landlord,
-                            tenantName = tenant,
-                            propertyAddress = addr,
-                            city = city,
-                            state = st,
-                            monthlyRentInr = rent,
-                            securityDepositInr = dep,
-                            tenureMonths = tenure,
-                            stampDutyInr = stamp,
-                            phone = phone,
-                            serviceFeeInr = fee,
-                            onSuccess = {
-                                showRentAgreementSheet = false
-                                currentTab = MainTab.FILINGS
+                    onSubmit = { landlord, tenant, addr, city, st, rent, dep, tenure, stamp, phone, fee, apiReq ->
+                        pendingPayment = PendingRazorpayPayment(
+                            title = "Rent Agreement ($tenure Months)",
+                            subtitle = "$landlord & $tenant • $city, $st",
+                            amountInr = fee,
+                            feeCaption = "Stamp Duty excluded (charged at actuals) • Drafting & API Sync",
+                            onPaid = { payRef ->
+                                pendingPayment = null
+                                viewModel.submitRentAgreement(
+                                    landlordName = landlord,
+                                    tenantName = tenant,
+                                    propertyAddress = addr,
+                                    city = city,
+                                    state = st,
+                                    monthlyRentInr = rent,
+                                    securityDepositInr = dep,
+                                    tenureMonths = tenure,
+                                    stampDutyInr = stamp,
+                                    phone = phone,
+                                    serviceFeeInr = fee,
+                                    extraRequest = apiReq.copy(paymentRef = payRef),
+                                    onSuccess = {
+                                        showRentAgreementSheet = false
+                                        currentTab = MainTab.FILINGS
+                                    }
+                                )
                             }
                         )
                     }
@@ -619,19 +712,32 @@ private fun VakeelDeskAppRoot() {
                     isBusy = isBusy,
                     onDismiss = { showVehicleChallanSheet = false },
                     onSubmit = { veh, chNo, type, fine, name, st, phone, notes, fee ->
-                        viewModel.submitVehicleChallan(
-                            vehicleNumber = veh,
-                            challanNumber = chNo,
-                            challanType = type,
-                            estimatedFineInr = fine,
-                            applicantName = name,
-                            state = st,
-                            phone = phone,
-                            notes = notes,
-                            serviceFeeInr = fee,
-                            onSuccess = {
-                                showVehicleChallanSheet = false
-                                currentTab = MainTab.FILINGS
+                        pendingPayment = PendingRazorpayPayment(
+                            title = "Traffic Challan • $veh",
+                            subtitle = "$type • $st",
+                            amountInr = fee,
+                            feeCaption = "e-Court/Lok Adalat ₹299 • Virtual Court & RC/DL ₹499+",
+                            onPaid = { payRef ->
+                                pendingPayment = null
+                                val enrichedNotes = buildString {
+                                    if (!notes.isNullOrBlank()) append(notes).append(" | ")
+                                    append("Razorpay Ref: $payRef")
+                                }
+                                viewModel.submitVehicleChallan(
+                                    vehicleNumber = veh,
+                                    challanNumber = chNo,
+                                    challanType = type,
+                                    estimatedFineInr = fine,
+                                    applicantName = name,
+                                    state = st,
+                                    phone = phone,
+                                    notes = enrichedNotes,
+                                    serviceFeeInr = fee,
+                                    onSuccess = {
+                                        showVehicleChallanSheet = false
+                                        currentTab = MainTab.FILINGS
+                                    }
+                                )
                             }
                         )
                     }
@@ -647,18 +753,31 @@ private fun VakeelDeskAppRoot() {
                     isBusy = isBusy,
                     onDismiss = { activeServiceForSheet = null },
                     onSubmit = { plan, bizName, applicant, phone, state, notes ->
-                        viewModel.submitServiceApplication(
-                            service = service,
-                            plan = plan,
-                            businessName = bizName,
-                            applicantName = applicant,
-                            phone = phone,
-                            state = state,
-                            notes = notes,
-                            onSuccess = { srn ->
-                                activeServiceForSheet = null
-                                trackDefaultRef = srn
-                                currentTab = MainTab.FILINGS
+                        pendingPayment = PendingRazorpayPayment(
+                            title = "${service.title} (${plan.name})",
+                            subtitle = "$bizName • $state",
+                            amountInr = plan.priceInr,
+                            feeCaption = service.govtFeeNote,
+                            onPaid = { payRef ->
+                                pendingPayment = null
+                                val enrichedNotes = buildString {
+                                    if (!notes.isNullOrBlank()) append(notes).append(" | ")
+                                    append("Razorpay Ref: $payRef")
+                                }
+                                viewModel.submitServiceApplication(
+                                    service = service,
+                                    plan = plan,
+                                    businessName = bizName,
+                                    applicantName = applicant,
+                                    phone = phone,
+                                    state = state,
+                                    notes = enrichedNotes,
+                                    onSuccess = { srn ->
+                                        activeServiceForSheet = null
+                                        trackDefaultRef = srn
+                                        currentTab = MainTab.FILINGS
+                                    }
+                                )
                             }
                         )
                     }
@@ -826,6 +945,54 @@ private fun VakeelDeskAppRoot() {
                         currentTab = MainTab.CONSULT
                     },
                     onDismiss = { showEmergencyHelpSheet = false }
+                )
+            }
+
+            if (showLawCoursesSheet) {
+                LawCoursesSheet(
+                    defaultName = defaultUserName,
+                    defaultPhone = defaultUserPhone,
+                    defaultEmail = activeSession.email.ifBlank { userProfile?.email.orEmpty() },
+                    isBusy = isBusy,
+                    onDismiss = { showLawCoursesSheet = false },
+                    onSubmitAdmission = { studentName, fatherName, phone, email, cityState, courseName, qualification, emiRequired, hostelRequired, attachedDocs, feeInr ->
+                        pendingPayment = PendingRazorpayPayment(
+                            title = "Law Admission • $courseName",
+                            subtitle = "$studentName • Dr. Bhimrao Ambedkar University",
+                            amountInr = feeInr,
+                            feeCaption = "Total 1-Yr Fee ₹25,000 • Monthly EMI • Free Hostel • No Hidden Charges",
+                            onPaid = { payRef ->
+                                pendingPayment = null
+                                viewModel.submitLawCourseAdmission(
+                                    studentName = studentName,
+                                    fatherName = fatherName,
+                                    phone = phone,
+                                    email = email,
+                                    cityState = cityState,
+                                    courseName = courseName,
+                                    qualification = qualification,
+                                    emiRequired = emiRequired,
+                                    hostelRequired = hostelRequired,
+                                    attachedDocs = attachedDocs,
+                                    registrationFeeInr = feeInr,
+                                    paymentRef = payRef,
+                                    onSuccess = { srn ->
+                                        showLawCoursesSheet = false
+                                        trackDefaultRef = srn
+                                        currentTab = MainTab.FILINGS
+                                    }
+                                )
+                            }
+                        )
+                    }
+                )
+            }
+
+            pendingPayment?.let { payment ->
+                RazorpayCheckoutSheet(
+                    payment = payment,
+                    pricingConfig = pricingConfig,
+                    onDismiss = { pendingPayment = null }
                 )
             }
         }

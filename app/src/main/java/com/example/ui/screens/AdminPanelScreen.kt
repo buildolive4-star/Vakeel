@@ -94,9 +94,34 @@ fun AdminPanelScreen(
     applications: List<ServiceApplication>,
     consultations: List<ExpertConsultation>,
     isBusy: Boolean,
-    onUpdatePricingConfig: (audioFee: Long, videoFee: Long, rentApiUrl: String) -> Unit,
-    onUpdateService: (id: String, title: String, startPrice: Long, stdPrice: Long, turnaround: String, isActive: Boolean) -> Unit,
-    onAddService: (title: String, subtitle: String, cat: ServiceCategory, startPrice: Long, stdPrice: Long, govtNote: String, turnaround: String) -> Unit,
+    onUpdatePricingConfig: (
+        audioFee: Long,
+        videoFee: Long,
+        rentApiUrl: String,
+        courtsApiUrl: String,
+        courtsApiKey: String,
+        razorpayKeyId: String,
+        razorpayPaymentLinkUrl: String
+    ) -> Unit,
+    onUpdateService: (
+        id: String,
+        title: String,
+        startPrice: Long,
+        stdPrice: Long,
+        turnaround: String,
+        isActive: Boolean,
+        requiredDocsCsv: String
+    ) -> Unit,
+    onAddService: (
+        title: String,
+        subtitle: String,
+        cat: ServiceCategory,
+        startPrice: Long,
+        stdPrice: Long,
+        govtNote: String,
+        turnaround: String,
+        requiredDocsCsv: String
+    ) -> Unit,
     onApproveProfessional: (String) -> Unit,
     onRejectProfessional: (String, String) -> Unit,
     onAdvanceApplication: (ServiceApplication) -> Unit
@@ -166,8 +191,8 @@ fun AdminPanelScreen(
         EditServicePricingDialog(
             service = svc,
             onDismiss = { editingService = null },
-            onSave = { title, start, std, turnaround, active ->
-                onUpdateService(svc.id, title, start, std, turnaround, active)
+            onSave = { title, start, std, turnaround, active, docsCsv ->
+                onUpdateService(svc.id, title, start, std, turnaround, active, docsCsv)
                 editingService = null
             }
         )
@@ -176,8 +201,8 @@ fun AdminPanelScreen(
     if (showAddServiceDialog) {
         AddNewServiceDialog(
             onDismiss = { showAddServiceDialog = false },
-            onAdd = { title, sub, cat, start, std, note, turnaround ->
-                onAddService(title, sub, cat, start, std, note, turnaround)
+            onAdd = { title, sub, cat, start, std, note, turnaround, docsCsv ->
+                onAddService(title, sub, cat, start, std, note, turnaround, docsCsv)
                 showAddServiceDialog = false
             }
         )
@@ -189,7 +214,7 @@ private fun AdminPricingAndServicesTab(
     pricingConfig: AppPricingConfig,
     managedServices: List<ManagedServiceEntity>,
     isBusy: Boolean,
-    onSaveConfig: (Long, Long, String) -> Unit,
+    onSaveConfig: (Long, Long, String, String, String, String, String) -> Unit,
     onEditService: (ManagedServiceEntity) -> Unit,
     onOpenAddService: () -> Unit
 ) {
@@ -201,6 +226,18 @@ private fun AdminPricingAndServicesTab(
     }
     var rentApiUrl by remember(pricingConfig.updatedAtMillis) {
         mutableStateOf(pricingConfig.rentAgreementApiBaseUrl)
+    }
+    var courtsApiUrl by remember(pricingConfig.updatedAtMillis) {
+        mutableStateOf(pricingConfig.courtsApiBaseUrl)
+    }
+    var courtsApiKey by remember(pricingConfig.updatedAtMillis) {
+        mutableStateOf(pricingConfig.courtsApiKey)
+    }
+    var razorpayKeyId by remember(pricingConfig.updatedAtMillis) {
+        mutableStateOf(pricingConfig.razorpayKeyId)
+    }
+    var razorpayLinkUrl by remember(pricingConfig.updatedAtMillis) {
+        mutableStateOf(pricingConfig.razorpayPaymentLinkUrl)
     }
 
     LazyColumn(
@@ -232,13 +269,13 @@ private fun AdminPricingAndServicesTab(
                         )
                         Column {
                             Text(
-                                text = "ADV / CA / CS Consultation Fees & API",
+                                text = "Callback Fees, Razorpay & Live APIs",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = LuxuryNavyPrimary
                             )
                             Text(
-                                text = "Live call fee & Rent Agreement endpoint sync",
+                                text = "Direct connect is FREE • Configure Callback fees, Razorpay, Rent & Courts APIs",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = LuxuryNavySecondary.copy(alpha = 0.72f)
                             )
@@ -249,7 +286,7 @@ private fun AdminPricingAndServicesTab(
                         OutlinedTextField(
                             value = audioFeeText,
                             onValueChange = { audioFeeText = it.filter { ch -> ch.isDigit() }.take(5) },
-                            label = { Text("Audio Call (₹)") },
+                            label = { Text("Audio Callback (₹)") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             modifier = Modifier
@@ -259,7 +296,7 @@ private fun AdminPricingAndServicesTab(
                         OutlinedTextField(
                             value = videoFeeText,
                             onValueChange = { videoFeeText = it.filter { ch -> ch.isDigit() }.take(5) },
-                            label = { Text("Video Call (₹)") },
+                            label = { Text("Video Callback (₹)") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             modifier = Modifier
@@ -267,6 +304,26 @@ private fun AdminPricingAndServicesTab(
                                 .testTag("admin_video_fee_input")
                         )
                     }
+                    OutlinedTextField(
+                        value = razorpayKeyId,
+                        onValueChange = { razorpayKeyId = it.take(100) },
+                        label = { Text("Razorpay Key ID (Live / Test)") },
+                        placeholder = { Text("rzp_live_XXXXXXXXXXXXXX") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("admin_razorpay_key_input")
+                    )
+                    OutlinedTextField(
+                        value = razorpayLinkUrl,
+                        onValueChange = { razorpayLinkUrl = it.take(240) },
+                        label = { Text("Razorpay Payment Link / Checkout URL (HTTPS)") },
+                        placeholder = { Text("https://rzp.io/l/vakeeldesk") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("admin_razorpay_link_input")
+                    )
                     OutlinedTextField(
                         value = rentApiUrl,
                         onValueChange = { rentApiUrl = it.take(200) },
@@ -277,12 +334,36 @@ private fun AdminPricingAndServicesTab(
                             .fillMaxWidth()
                             .testTag("admin_rent_api_url_input")
                     )
+                    OutlinedTextField(
+                        value = courtsApiUrl,
+                        onValueChange = { courtsApiUrl = it.take(200) },
+                        label = { Text("All-Courts Case API Base URL (HTTPS)") },
+                        placeholder = { Text("https://api.ecourts-partner.in/v1/") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("admin_courts_api_url_input")
+                    )
+                    OutlinedTextField(
+                        value = courtsApiKey,
+                        onValueChange = { courtsApiKey = it.take(140) },
+                        label = { Text("All-Courts API Key (Optional)") },
+                        placeholder = { Text("Bearer token or partner API key") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("admin_courts_api_key_input")
+                    )
                     Button(
                         onClick = {
                             onSaveConfig(
                                 audioFeeText.toLongOrNull() ?: 99L,
                                 videoFeeText.toLongOrNull() ?: 499L,
-                                rentApiUrl.trim()
+                                rentApiUrl.trim(),
+                                courtsApiUrl.trim(),
+                                courtsApiKey.trim(),
+                                razorpayKeyId.trim(),
+                                razorpayLinkUrl.trim()
                             )
                         },
                         enabled = !isBusy,
@@ -295,7 +376,7 @@ private fun AdminPricingAndServicesTab(
                     ) {
                         Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Save Call Fees & API Config", fontWeight = FontWeight.ExtraBold)
+                        Text("Save Fees, Razorpay & API Config", fontWeight = FontWeight.ExtraBold)
                     }
                 }
             }
@@ -736,17 +817,20 @@ private fun AdminOrdersOverviewTab(
 private fun EditServicePricingDialog(
     service: ManagedServiceEntity,
     onDismiss: () -> Unit,
-    onSave: (title: String, startPrice: Long, stdPrice: Long, turnaround: String, isActive: Boolean) -> Unit
+    onSave: (title: String, startPrice: Long, stdPrice: Long, turnaround: String, isActive: Boolean, requiredDocsCsv: String) -> Unit
 ) {
     var title by remember { mutableStateOf(service.title) }
     var startPrice by remember { mutableStateOf(service.startingPriceInr.toString()) }
     var stdPrice by remember { mutableStateOf(service.standardPriceInr.toString()) }
     var turnaround by remember { mutableStateOf(service.turnaroundLabel) }
+    var requiredDocsText by remember {
+        mutableStateOf(service.requiredDocsCsv.replace("|", "\n"))
+    }
     var isActive by remember { mutableStateOf(service.isActive) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Update Service & Price", fontWeight = FontWeight.Bold) },
+        title = { Text("Update Service, Price & Docs", fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
@@ -781,6 +865,15 @@ private fun EditServicePricingDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                OutlinedTextField(
+                    value = requiredDocsText,
+                    onValueChange = { requiredDocsText = it.take(400) },
+                    label = { Text("Required Documents (one per line)") },
+                    placeholder = { Text("PAN & Aadhaar\nAddress Proof\nPassport Photo") },
+                    minLines = 2,
+                    maxLines = 4,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -794,12 +887,18 @@ private fun EditServicePricingDialog(
         confirmButton = {
             Button(
                 onClick = {
+                    val normalizedDocs = requiredDocsText
+                        .split("\n", "|", ",")
+                        .map { it.trim() }
+                        .filter { it.isNotEmpty() }
+                        .joinToString("|")
                     onSave(
                         title,
                         startPrice.toLongOrNull() ?: service.startingPriceInr,
                         stdPrice.toLongOrNull() ?: service.standardPriceInr,
                         turnaround,
-                        isActive
+                        isActive,
+                        normalizedDocs
                     )
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = VakilGold, contentColor = VakilOnGold)
@@ -815,7 +914,7 @@ private fun EditServicePricingDialog(
 @Composable
 private fun AddNewServiceDialog(
     onDismiss: () -> Unit,
-    onAdd: (String, String, ServiceCategory, Long, Long, String, String) -> Unit
+    onAdd: (String, String, ServiceCategory, Long, Long, String, String, String) -> Unit
 ) {
     var title by remember { mutableStateOf("") }
     var subtitle by remember { mutableStateOf("") }
@@ -824,10 +923,11 @@ private fun AddNewServiceDialog(
     var stdPrice by remember { mutableStateOf("1999") }
     var govtNote by remember { mutableStateOf("Fixed professional fee") }
     var turnaround by remember { mutableStateOf("2–3 Days") }
+    var requiredDocsText by remember { mutableStateOf("PAN & Aadhaar\nAddress Proof\nSupporting Affidavit") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add New Legal Service", fontWeight = FontWeight.Bold) },
+        title = { Text("Add New Legal / CA Service", fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
@@ -874,12 +974,25 @@ private fun AddNewServiceDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                OutlinedTextField(
+                    value = requiredDocsText,
+                    onValueChange = { requiredDocsText = it.take(400) },
+                    label = { Text("Required Documents (one per line)") },
+                    minLines = 2,
+                    maxLines = 3,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         },
         confirmButton = {
             Button(
                 onClick = {
                     if (title.trim().isNotEmpty()) {
+                        val normalizedDocs = requiredDocsText
+                            .split("\n", "|", ",")
+                            .map { it.trim() }
+                            .filter { it.isNotEmpty() }
+                            .joinToString("|")
                         onAdd(
                             title.trim(),
                             subtitle.trim(),
@@ -887,7 +1000,8 @@ private fun AddNewServiceDialog(
                             startPrice.toLongOrNull() ?: 999L,
                             stdPrice.toLongOrNull() ?: 1999L,
                             govtNote,
-                            turnaround
+                            turnaround,
+                            normalizedDocs
                         )
                     }
                 },

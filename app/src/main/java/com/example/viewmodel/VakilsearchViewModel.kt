@@ -9,6 +9,7 @@ import com.example.data.AppPricingConfig
 import com.example.data.CaCsServiceItem
 import com.example.data.ClientReview
 import com.example.data.ComplianceTask
+import com.example.data.CourtLevel
 import com.example.data.DirectoryAdvocate
 import com.example.data.ExpertConsultation
 import com.example.data.ExpertRole
@@ -17,6 +18,7 @@ import com.example.data.GoogleSignInHelper
 import com.example.data.LegalServiceItem
 import com.example.data.ManagedServiceEntity
 import com.example.data.ProfessionalProfileEntity
+import com.example.data.RentAgreementApiRequest
 import com.example.data.ServiceApplication
 import com.example.data.ServiceCategory
 import com.example.data.ServicePlan
@@ -385,6 +387,7 @@ class VakilsearchViewModel(
         standardPriceInr: Long,
         turnaroundLabel: String,
         isActive: Boolean,
+        requiredDocsCsv: String = "",
         onDone: () -> Unit = {}
     ) {
         viewModelScope.launch {
@@ -395,12 +398,13 @@ class VakilsearchViewModel(
                 startingPriceInr = startingPriceInr,
                 standardPriceInr = standardPriceInr,
                 turnaroundLabel = turnaroundLabel,
-                isActive = isActive
+                isActive = isActive,
+                requiredDocsCsv = requiredDocsCsv
             )
             _busy.value = false
             result.fold(
                 onSuccess = {
-                    _feedback.tryEmit("Service pricing updated live!")
+                    _feedback.tryEmit("Service pricing & documents updated live!")
                     onDone()
                 },
                 onFailure = { err -> _feedback.tryEmit(err.message ?: "Update failed") }
@@ -416,6 +420,7 @@ class VakilsearchViewModel(
         standardPriceInr: Long,
         govtFeeNote: String,
         turnaroundLabel: String,
+        requiredDocsCsv: String = "",
         onDone: () -> Unit = {}
     ) {
         viewModelScope.launch {
@@ -427,7 +432,8 @@ class VakilsearchViewModel(
                 startingPriceInr = startingPriceInr,
                 standardPriceInr = standardPriceInr,
                 govtFeeNote = govtFeeNote,
-                turnaroundLabel = turnaroundLabel
+                turnaroundLabel = turnaroundLabel,
+                requiredDocsCsv = requiredDocsCsv
             )
             _busy.value = false
             result.fold(
@@ -443,19 +449,27 @@ class VakilsearchViewModel(
     fun adminUpdatePricingConfig(
         audioCallFeeInr: Long,
         videoCallFeeInr: Long,
-        rentAgreementApiBaseUrl: String
+        rentAgreementApiBaseUrl: String,
+        courtsApiBaseUrl: String = "",
+        courtsApiKey: String = "",
+        razorpayKeyId: String = "",
+        razorpayPaymentLinkUrl: String = ""
     ) {
         viewModelScope.launch {
             _busy.value = true
             val result = repository.adminUpdatePricingConfig(
                 audioCallFeeInr = audioCallFeeInr,
                 videoCallFeeInr = videoCallFeeInr,
-                rentAgreementApiBaseUrl = rentAgreementApiBaseUrl
+                rentAgreementApiBaseUrl = rentAgreementApiBaseUrl,
+                courtsApiBaseUrl = courtsApiBaseUrl,
+                courtsApiKey = courtsApiKey,
+                razorpayKeyId = razorpayKeyId,
+                razorpayPaymentLinkUrl = razorpayPaymentLinkUrl
             )
             _busy.value = false
             result.fold(
                 onSuccess = {
-                    _feedback.tryEmit("Call fees (Audio ₹$audioCallFeeInr / Video ₹$videoCallFeeInr) & API saved!")
+                    _feedback.tryEmit("Callback fees, Razorpay & Courts/Rent APIs saved!")
                 },
                 onFailure = { err -> _feedback.tryEmit(err.message ?: "Save failed") }
             )
@@ -524,13 +538,14 @@ class VakilsearchViewModel(
         stampDutyInr: Long,
         phone: String,
         serviceFeeInr: Long,
+        extraRequest: RentAgreementApiRequest? = null,
         onSuccess: () -> Unit
     ) {
         viewModelScope.launch {
             _busy.value = true
             val result = repository.submitRentAgreement(
                 landlordName, tenantName, propertyAddress, city, state,
-                monthlyRentInr, securityDepositInr, tenureMonths, stampDutyInr, phone, serviceFeeInr
+                monthlyRentInr, securityDepositInr, tenureMonths, stampDutyInr, phone, serviceFeeInr, extraRequest
             )
             _busy.value = false
             result.fold(
@@ -667,7 +682,7 @@ class VakilsearchViewModel(
             result.fold(
                 onSuccess = {
                     val fee = if (mode == "AUDIO") expert.audioFeeInr else expert.videoFeeInr
-                    _feedback.tryEmit("${if (mode == "AUDIO") "Audio" else "Video"} Call (₹$fee) booked with ${expert.name}")
+                    _feedback.tryEmit("${if (mode == "AUDIO") "Audio" else "Video"} Callback (₹$fee) booked with ${expert.name}")
                     onSuccess()
                 },
                 onFailure = { err ->
@@ -791,11 +806,13 @@ class VakilsearchViewModel(
         clientName: String,
         phone: String,
         city: String,
+        attachedDocs: List<String> = emptyList(),
+        paymentRef: String = "",
         onSuccess: (String) -> Unit
     ) {
         viewModelScope.launch {
             _busy.value = true
-            val result = repository.submitCaCsBooking(service, clientName, phone, city)
+            val result = repository.submitCaCsBooking(service, clientName, phone, city, attachedDocs, paymentRef)
             _busy.value = false
             result.fold(
                 onSuccess = { srn ->
@@ -803,6 +820,71 @@ class VakilsearchViewModel(
                     onSuccess(srn)
                 },
                 onFailure = { err -> _feedback.tryEmit(err.message ?: "Booking failed") }
+            )
+        }
+    }
+
+    fun submitLawCourseAdmission(
+        studentName: String,
+        fatherName: String,
+        phone: String,
+        email: String,
+        cityState: String,
+        courseName: String,
+        qualification: String,
+        emiRequired: Boolean,
+        hostelRequired: Boolean,
+        attachedDocs: List<String>,
+        registrationFeeInr: Long,
+        paymentRef: String,
+        onSuccess: (String) -> Unit
+    ) {
+        viewModelScope.launch {
+            _busy.value = true
+            val result = repository.submitLawCourseAdmission(
+                studentName = studentName,
+                fatherName = fatherName,
+                phone = phone,
+                email = email,
+                cityState = cityState,
+                courseName = courseName,
+                qualification = qualification,
+                emiRequired = emiRequired,
+                hostelRequired = hostelRequired,
+                attachedDocs = attachedDocs,
+                registrationFeeInr = registrationFeeInr,
+                paymentRef = paymentRef
+            )
+            _busy.value = false
+            result.fold(
+                onSuccess = { srn ->
+                    _feedback.tryEmit("Law Course Registration Confirmed! Admission ID: $srn")
+                    onSuccess(srn)
+                },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Admission submission failed") }
+            )
+        }
+    }
+
+    fun fetchCourtCaseFromApi(
+        courtLevel: CourtLevel,
+        cnrOrCaseNumber: String,
+        onDone: (String) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            _busy.value = true
+            val result = repository.fetchAndTrackCourtCase(courtLevel, cnrOrCaseNumber)
+            _busy.value = false
+            result.fold(
+                onSuccess = { lookup ->
+                    _feedback.tryEmit(lookup.note)
+                    onDone(lookup.note)
+                },
+                onFailure = { err ->
+                    val msg = err.message ?: "Court case lookup failed"
+                    _feedback.tryEmit(msg)
+                    onDone(msg)
+                }
             )
         }
     }

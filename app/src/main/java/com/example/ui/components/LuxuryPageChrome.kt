@@ -194,17 +194,17 @@ fun SubPageSkyHeroHeader(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = LuxuryNavyPrimary,
-                        border = BorderStroke(1.1.dp, LuxuryGold.copy(alpha = 0.8f)),
+                        color = Color(0xFFFFFDF7),
+                        border = BorderStroke(1.2.dp, LuxuryGold.copy(alpha = 0.88f)),
                         shadowElevation = 3.dp,
                         modifier = Modifier.size(40.dp)
                     ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(3.dp)) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(2.dp)) {
                             Image(
                                 painter = painterResource(id = R.drawable.img_vakeeldesk_crest_sticker),
                                 contentDescription = "VakeelDesk royal crest logo",
                                 contentScale = ContentScale.Fit,
-                                modifier = Modifier.size(34.dp)
+                                modifier = Modifier.size(35.dp)
                             )
                         }
                     }

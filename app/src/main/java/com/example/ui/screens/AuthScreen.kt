@@ -80,6 +80,7 @@ import com.example.data.ExpertRole
 import com.example.data.GoogleSignInHelper
 import com.example.data.UserAccount
 import com.example.ui.components.ContinueWithGoogleButton
+import com.example.ui.components.DesireKidsTrustFooter
 import com.example.ui.components.GoogleAccountChooserSheet
 import com.example.ui.components.HeroAtmosphericCanvas
 import com.example.ui.components.VakilBrandLogo
@@ -136,8 +137,9 @@ fun AuthScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    // 0 = Login, 1 = Client Sign Up, 2 = ADV/CA/CS Register, 3 = Admin Portal
+    // 0 = Login, 1 = Client Sign Up, 2 = ADV/CA/CS Register, 3 = Hidden Admin Portal (5-tap logo)
     var activeTab by remember { mutableIntStateOf(0) }
+    var logoTapCount by remember { mutableIntStateOf(0) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
     var showPassword by remember { mutableStateOf(false) }
     var showGoogleChooser by remember { mutableStateOf(false) }
@@ -200,14 +202,25 @@ fun AuthScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    VakilBrandLogo(lightOnDark = true)
+                    Box(
+                        modifier = Modifier.clickable {
+                            logoTapCount++
+                            if (logoTapCount >= 5) {
+                                logoTapCount = 0
+                                activeTab = 3
+                                errorMsg = null
+                            }
+                        }
+                    ) {
+                        VakilBrandLogo(lightOnDark = true)
+                    }
                     Surface(
                         shape = RoundedCornerShape(50),
                         color = Color(0xFF10B981).copy(alpha = 0.22f),
                         border = BorderStroke(1.dp, Color(0xFF34D399).copy(alpha = 0.55f))
                     ) {
                         Text(
-                            text = "10-Min Assignment",
+                            text = "FREE Direct Connect",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF6EE7B7),
@@ -234,7 +247,7 @@ fun AuthScreen(
                             color = Color.White
                         )
                         Text(
-                            text = "Court Marriage, Rent Agreements, Challan Settlement, 239+ CA/CS Filings & ₹99/₹499 Verified Experts.",
+                            text = "Court Marriage, Rent Agreements, Challan Settlement, 239+ CA/CS Filings & FREE Direct Expert Connect (₹99/₹499+ Callback Appointments).",
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.White.copy(alpha = 0.86f)
                         )
@@ -362,7 +375,7 @@ fun AuthScreen(
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                listOf("Login", "Client", "ADV/CA/CS", "Admin").forEachIndexed { idx, label ->
+                listOf("Login", "Client", "ADV/CA/CS").forEachIndexed { idx, label ->
                     val selected = activeTab == idx
                     Box(
                         modifier = Modifier
@@ -400,11 +413,11 @@ fun AuthScreen(
                     verticalArrangement = Arrangement.spacedBy(13.dp)
                 ) {
                     val (title, subtitle) = when (activeTab) {
-                        0 -> "Sign In with Email" to "Access your Client, ADV/CA/CS, or Admin account"
-                        1 -> "Create Client Account (FREE)" to "FREE Registration • Book Court Marriage, Rent Agreement & Challan"
+                        0 -> "Sign In with Email" to "Access your Client or ADV / CA / CS account"
+                        1 -> "Create Client Account (FREE)" to "FREE Registration • Direct Expert Connect is FREE"
                         2 -> "FREE ADV / CA / CS Registration" to "Zero Subscription • Submit Bar Council / ICAI / ICSI credentials"
                         else -> if (hasAdminAccount) {
-                            "Admin Panel Sign In" to "Manage service prices & approve ADV / CA / CS experts"
+                            "Admin Panel Sign In" to "Manage service prices, APIs & approve ADV / CA / CS experts"
                         } else {
                             "Setup Admin Account" to "First-time setup: claim owner access for VakeelDesk Admin Panel"
                         }
@@ -676,6 +689,8 @@ fun AuthScreen(
                     textAlign = TextAlign.Center
                 )
             }
+
+            DesireKidsTrustFooter(darkBackground = false)
         }
     }
 

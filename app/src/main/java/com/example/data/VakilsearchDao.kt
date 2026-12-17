@@ -66,7 +66,7 @@ interface VakilsearchDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertManagedServicesIgnore(services: List<ManagedServiceEntity>)
 
-    @Query("UPDATE managed_services SET title = :title, startingPriceInr = :startPrice, standardPriceInr = :stdPrice, turnaroundLabel = :turnaround, isActive = :isActive, updatedAtMillis = :updatedAt WHERE id = :id")
+    @Query("UPDATE managed_services SET title = :title, startingPriceInr = :startPrice, standardPriceInr = :stdPrice, turnaroundLabel = :turnaround, isActive = :isActive, requiredDocsCsv = :requiredDocsCsv, updatedAtMillis = :updatedAt WHERE id = :id")
     suspend fun updateManagedServicePricing(
         id: String,
         title: String,
@@ -74,6 +74,7 @@ interface VakilsearchDao {
         stdPrice: Long,
         turnaround: String,
         isActive: Boolean,
+        requiredDocsCsv: String,
         updatedAt: Long
     )
 

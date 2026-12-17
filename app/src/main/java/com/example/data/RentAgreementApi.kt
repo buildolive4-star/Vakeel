@@ -20,7 +20,28 @@ data class RentAgreementApiRequest(
     val securityDepositInr: Long,
     val tenureMonths: Int,
     val stampDutyInr: Long,
-    val referenceCode: String
+    val referenceCode: String,
+    val agreementType: String = "Residential",
+    val agreementDate: String = "",
+    val furnishedItems: String = "",
+    val tenancyStartDate: String = "",
+    val rentDueDay: String = "5th",
+    val maintenanceIncluded: Boolean = false,
+    val lockInMonths: Int = 0,
+    val annualEscalationPct: String = "5",
+    val lateInterestPct: String = "1.5",
+    val additionalClauses: String = "",
+    val landlordPartyType: String = "Individual",
+    val landlordIdType: String = "Aadhaar",
+    val landlordIdNumber: String = "",
+    val landlordAddress: String = "",
+    val coLandlordName: String = "",
+    val tenantPartyType: String = "Individual",
+    val tenantIdType: String = "Aadhaar",
+    val tenantIdNumber: String = "",
+    val tenantAddress: String = "",
+    val coTenantName: String = "",
+    val paymentRef: String = ""
 )
 
 data class RentAgreementSyncResult(
@@ -97,17 +118,51 @@ object RentAgreementApiClient {
             }
 
             val bodyJson = JSONObject().apply {
-                put("landlordName", payload.landlordName)
-                put("tenantName", payload.tenantName)
-                put("phone", payload.phone)
+                put("referenceCode", payload.referenceCode)
+                put("agreementType", payload.agreementType)
+                put("agreementDate", payload.agreementDate)
                 put("state", payload.state)
                 put("city", payload.city)
                 put("propertyAddress", payload.propertyAddress)
-                put("monthlyRentInr", payload.monthlyRentInr)
-                put("securityDepositInr", payload.securityDepositInr)
+                put("furnishedItems", payload.furnishedItems)
+                put("tenancyStartDate", payload.tenancyStartDate)
                 put("tenureMonths", payload.tenureMonths)
+                put("monthlyRentInr", payload.monthlyRentInr)
+                put("rentDueDay", payload.rentDueDay)
+                put("securityDepositInr", payload.securityDepositInr)
+                put("maintenanceIncluded", payload.maintenanceIncluded)
+                put("lockInMonths", payload.lockInMonths)
+                put("annualEscalationPct", payload.annualEscalationPct)
+                put("lateInterestPct", payload.lateInterestPct)
+                put("additionalClauses", payload.additionalClauses)
                 put("stampDutyInr", payload.stampDutyInr)
-                put("referenceCode", payload.referenceCode)
+                put("phone", payload.phone)
+                put("paymentRef", payload.paymentRef)
+                put(
+                    "landlord",
+                    JSONObject().apply {
+                        put("partyType", payload.landlordPartyType)
+                        put("fullName", payload.landlordName)
+                        put("idType", payload.landlordIdType)
+                        put("idNumber", payload.landlordIdNumber)
+                        put("currentAddress", payload.landlordAddress)
+                        if (payload.coLandlordName.isNotBlank()) put("coLandlordName", payload.coLandlordName)
+                    }
+                )
+                put(
+                    "tenant",
+                    JSONObject().apply {
+                        put("partyType", payload.tenantPartyType)
+                        put("fullName", payload.tenantName)
+                        put("idType", payload.tenantIdType)
+                        put("idNumber", payload.tenantIdNumber)
+                        put("currentAddress", payload.tenantAddress)
+                        if (payload.coTenantName.isNotBlank()) put("coTenantName", payload.coTenantName)
+                    }
+                )
+                // Flat legacy keys for backward API compatibility
+                put("landlordName", payload.landlordName)
+                put("tenantName", payload.tenantName)
             }
 
             OutputStreamWriter(connection.outputStream, Charsets.UTF_8).use { writer ->
@@ -121,7 +176,8 @@ object RentAgreementApiClient {
                 val parsed = runCatching { JSONObject(respText) }.getOrNull()
                 RentAgreementSyncResult(
                     syncedWithApi = true,
-                    remoteAgreementId = parsed?.optString("agreementId")?.takeIf { it.isNotBlank() },
+                    remoteAgreementId = parsed?.optString("agreementId")?.takeIf { it.isNotBlank() }
+                        ?: parsed?.optString("id")?.takeIf { it.isNotBlank() },
                     note = parsed?.optString("message")?.takeIf { it.isNotBlank() }
                         ?: "Synced with Rent Agreement API successfully."
                 )

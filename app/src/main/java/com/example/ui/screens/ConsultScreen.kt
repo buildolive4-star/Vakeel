@@ -272,15 +272,15 @@ fun ConsultScreen(
                                     size = 6.dp
                                 )
                                 Text(
-                                    text = "INSTANT ADV, CA & CS CALL",
+                                    text = "FREE DIRECT CONNECT • CALLBACK APPOINTMENTS",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = LuxuryGold
                                 )
                             }
                             Text(
-                                text = "Talk to Verified Legal & Tax Pros",
-                                style = MaterialTheme.typography.titleLarge,
+                                text = "Direct Connect is FREE • Scheduled Callbacks:",
+                                style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = Color.White
                             )
@@ -300,7 +300,7 @@ fun ConsultScreen(
                                                     colors = listOf(LuxuryGoldLight, LuxuryGold)
                                                 )
                                             )
-                                            .padding(horizontal = 11.dp, vertical = 6.dp),
+                                            .padding(horizontal = 10.dp, vertical = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
@@ -308,13 +308,15 @@ fun ConsultScreen(
                                             Icons.Rounded.Call,
                                             contentDescription = null,
                                             tint = VakilOnGold,
-                                            modifier = Modifier.size(14.dp)
+                                            modifier = Modifier.size(13.dp)
                                         )
                                         Text(
-                                            text = "Audio ${formatInr(pricingConfig.audioCallFeeInr)}",
-                                            style = MaterialTheme.typography.labelMedium,
+                                            text = "Audio Callback ${formatInr(pricingConfig.audioCallFeeInr)}",
+                                            style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.ExtraBold,
-                                            color = VakilOnGold
+                                            color = VakilOnGold,
+                                            maxLines = 1,
+                                            softWrap = false
                                         )
                                     }
                                 }
@@ -324,7 +326,7 @@ fun ConsultScreen(
                                     border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.65f))
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
@@ -332,13 +334,15 @@ fun ConsultScreen(
                                             Icons.Rounded.Videocam,
                                             contentDescription = null,
                                             tint = LuxuryGold,
-                                            modifier = Modifier.size(14.dp)
+                                            modifier = Modifier.size(13.dp)
                                         )
                                         Text(
-                                            text = "Video ${formatInr(pricingConfig.videoCallFeeInr)}",
-                                            style = MaterialTheme.typography.labelMedium,
+                                            text = "Video Callback ${formatInr(pricingConfig.videoCallFeeInr)}",
+                                            style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.ExtraBold,
-                                            color = Color.White
+                                            color = Color.White,
+                                            maxLines = 1,
+                                            softWrap = false
                                         )
                                     }
                                 }
@@ -820,8 +824,8 @@ private fun DirectoryAdvocateCallbackSheet(
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 listOf(
-                    Triple("AUDIO", "Audio Call", pricingConfig.audioCallFeeInr),
-                    Triple("VIDEO", "Video Call", pricingConfig.videoCallFeeInr)
+                    Triple("AUDIO", "Audio Callback", pricingConfig.audioCallFeeInr),
+                    Triple("VIDEO", "Video Callback", pricingConfig.videoCallFeeInr)
                 ).forEach { (key, label, price) ->
                     val selected = mode == key
                     Surface(
@@ -1056,17 +1060,19 @@ private fun ExpertSpecialistCard(
                         .testTag("book_audio_${expert.id}")
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Rounded.Call, contentDescription = null, tint = LuxuryNavyPrimary, modifier = Modifier.size(15.dp))
-                        Spacer(modifier = Modifier.width(5.dp))
+                        Icon(Icons.Rounded.Call, contentDescription = null, tint = LuxuryNavyPrimary, modifier = Modifier.size(14.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Audio ${formatInr(expert.audioFeeInr)}",
-                            style = MaterialTheme.typography.labelLarge,
+                            text = "Audio Callback ${formatInr(expert.audioFeeInr)}",
+                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
                             fontWeight = FontWeight.ExtraBold,
-                            color = LuxuryNavyPrimary
+                            color = LuxuryNavyPrimary,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
@@ -1087,17 +1093,19 @@ private fun ExpertSpecialistCard(
                                     colors = listOf(LuxuryGoldLight, LuxuryGold, Color(0xFFF5B700))
                                 )
                             )
-                            .padding(horizontal = 10.dp, vertical = 10.dp),
+                            .padding(horizontal = 8.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Rounded.Videocam, contentDescription = null, tint = VakilOnGold, modifier = Modifier.size(15.dp))
-                        Spacer(modifier = Modifier.width(5.dp))
+                        Icon(Icons.Rounded.Videocam, contentDescription = null, tint = VakilOnGold, modifier = Modifier.size(14.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Video ${formatInr(expert.videoFeeInr)}",
-                            style = MaterialTheme.typography.labelLarge,
+                            text = "Video Callback ${formatInr(expert.videoFeeInr)}",
+                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
                             fontWeight = FontWeight.ExtraBold,
-                            color = VakilOnGold
+                            color = VakilOnGold,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
                 }
@@ -1189,7 +1197,7 @@ private fun BookedConsultationCard(
                         modifier = Modifier.size(15.dp)
                     )
                     Text(
-                        text = "${booking.consultationMode} CALL",
+                        text = "${booking.consultationMode} CALLBACK",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.ExtraBold,
                         color = LuxuryRoyalBlue
@@ -1301,11 +1309,11 @@ private fun BookConsultationSheet(
                 }
             }
 
-            Text(text = "Select Consultation Mode & Fee", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(text = "Select Callback Appointment Mode & Fee", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 listOf(
-                    Triple("AUDIO", "Audio Call", expert.audioFeeInr),
-                    Triple("VIDEO", "Video Call", expert.videoFeeInr)
+                    Triple("AUDIO", "Audio Callback", expert.audioFeeInr),
+                    Triple("VIDEO", "Video Callback", expert.videoFeeInr)
                 ).forEach { (key, label, price) ->
                     val selected = mode == key
                     Surface(
@@ -1434,7 +1442,7 @@ private fun BookConsultationSheet(
                     Icon(Icons.Rounded.CheckCircle, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Book ${if (mode == "AUDIO") "Audio" else "Video"} Call • ${formatInr(activeFee)}",
+                        text = "Book ${if (mode == "AUDIO") "Audio" else "Video"} Callback • ${formatInr(activeFee)}",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.ExtraBold
                     )

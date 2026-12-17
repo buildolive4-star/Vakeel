@@ -72,6 +72,7 @@ import com.example.data.ActiveSession
 import com.example.data.ApplicationStage
 import com.example.data.CompliancePreset
 import com.example.data.ComplianceTask
+import com.example.data.CourtLevel
 import com.example.data.EntityTypeOption
 import com.example.data.ServiceApplication
 import com.example.data.TrackedCaseEntity
@@ -80,6 +81,7 @@ import com.example.data.UserProfile
 import com.example.data.VakilsearchCatalog
 import com.example.ui.components.AvatarMonogram
 import com.example.ui.components.CaseTrackerTabContent
+import com.example.ui.components.DesireKidsTrustFooter
 import com.example.ui.components.GoogleGLogo
 import com.example.ui.components.Home3DIconKind
 import com.example.ui.components.LuxuryDarkSummaryBanner
@@ -110,6 +112,7 @@ fun FilingsScreen(
     applicationsState: UiState<List<ServiceApplication>>,
     compliancesState: UiState<List<ComplianceTask>>,
     trackedCasesState: UiState<List<TrackedCaseEntity>>,
+    courtsApiBaseUrl: String = "",
     initialSegment: Int = 0,
     isBusy: Boolean,
     onExploreServices: () -> Unit,
@@ -119,6 +122,7 @@ fun FilingsScreen(
     onAddCompliance: (title: String, category: String, due: String, priority: String, notes: String?) -> Unit,
     onToggleCompliance: (ComplianceTask) -> Unit,
     onDeleteCompliance: (String) -> Unit,
+    onFetchCaseFromApi: (courtLevel: CourtLevel, cnrOrCaseNo: String, onDone: () -> Unit) -> Unit = { _, _, _ -> },
     onAddTrackedCase: (
         caseNumber: String,
         caseTitle: String,
@@ -191,6 +195,9 @@ fun FilingsScreen(
             )
             1 -> CaseTrackerTabContent(
                 casesState = trackedCasesState,
+                courtsApiBaseUrl = courtsApiBaseUrl,
+                isBusy = isBusy,
+                onFetchCaseFromApi = onFetchCaseFromApi,
                 onAddCase = onAddTrackedCase,
                 onAddHearingUpdate = onUpdateTrackedCaseHearing,
                 onToggleAlerts = onToggleTrackedCaseAlerts,
@@ -880,12 +887,19 @@ private fun ProfileTab(
                             )
                         }
                     }
-                    Image(
-                        painter = painterResource(id = R.drawable.img_vakeeldesk_crest_sticker),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(40.dp)
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFFFFFDF7),
+                        border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.7f)),
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.img_vakeeldesk_crest_sticker),
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.padding(4.dp)
+                        )
+                    }
                 }
             }
         }
@@ -1013,7 +1027,7 @@ private fun ProfileTab(
                     .testTag("switch_account_logout_button")
             ) {
                 Text(
-                    text = if (session?.role == "GUEST") "Sign In / Register / Admin Portal" else "Switch Account / Sign Out",
+                    text = if (session?.role == "GUEST") "Sign In / Register (Client & ADV/CA/CS)" else "Switch Account / Sign Out",
                     fontWeight = FontWeight.ExtraBold
                 )
             }
@@ -1040,6 +1054,8 @@ private fun ProfileTab(
                     fontWeight = FontWeight.Bold
                 )
             }
+            Spacer(modifier = Modifier.height(12.dp))
+            DesireKidsTrustFooter(darkBackground = false)
         }
         item { Spacer(modifier = Modifier.height(24.dp)) }
     }

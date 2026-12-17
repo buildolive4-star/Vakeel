@@ -14,9 +14,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Gavel
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.TrackChanges
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +47,7 @@ import com.example.data.ServiceCategory
 import com.example.ui.components.CompactActivityStrip
 import com.example.ui.components.CompactSearchPill
 import com.example.ui.components.ConsultationHeroBanner
+import com.example.ui.components.DesireKidsTrustFooter
 import com.example.ui.components.HomeNotificationsSheet
 import com.example.ui.components.LuxuryHomeHeader
 import com.example.ui.components.QuickLegalActionsSection
@@ -102,6 +105,7 @@ fun HomeScreen(
     onOpenDocGenerator: () -> Unit = {},
     onOpenCaseTracker: () -> Unit = {},
     onOpenEmergencyHelp: () -> Unit = {},
+    onOpenLawCourses: () -> Unit = {},
     onShowMessage: (String) -> Unit = {}
 ) {
     val reducedMotion = rememberReducedMotion()
@@ -356,6 +360,64 @@ fun HomeScreen(
             }
         }
 
+        // 2C. Law Courses (BA.LL.B / LL.M Admission + FREE Courses) Banner
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = Color(0xFFFFFBF0),
+            border = BorderStroke(1.1.dp, LuxuryGold.copy(alpha = 0.72f)),
+            shadowElevation = 3.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp)
+                .luxuryBounceClick { onOpenLawCourses() }
+                .testTag("home_law_courses_btn")
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.School,
+                        contentDescription = "Law Courses & Admissions",
+                        tint = LuxuryNavyPrimary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "BA.LL.B / LL.M Admission + FREE Courses",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = LuxuryNavyObsidian,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "Dr. Bhimrao Ambedkar Univ. • Reg ₹1,000 • ₹25k/yr • Free Hostel • EMI",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            color = LuxuryRoyalBlue,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                    contentDescription = "Open Law Courses",
+                    tint = LuxuryNavyPrimary,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+
         // 3. Compact Smart Search Pill + Voice Button
         CompactSearchPill(
             pulse = glowPulse,
@@ -406,6 +468,11 @@ fun HomeScreen(
             onOpenPartnerLeads = onOpenPartnerLeads,
             onOpenAuthSwitch = onOpenAuthSwitch,
             onOpenWriteReview = onOpenWriteReview
+        )
+
+        DesireKidsTrustFooter(
+            darkBackground = false,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)
         )
     }
 

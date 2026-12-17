@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -7,6 +9,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,9 +26,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Api
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Gavel
@@ -53,11 +61,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.CourtCaseApiClient
+import com.example.data.CourtLevel
 import com.example.data.TrackedCaseEntity
 import com.example.data.UiState
 import com.example.ui.theme.LuxuryBorderSubtle
@@ -82,9 +93,13 @@ private val caseStatusStages = listOf(
     "Disposed / Closed"
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CaseTrackerTabContent(
     casesState: UiState<List<TrackedCaseEntity>>,
+    courtsApiBaseUrl: String = "",
+    isBusy: Boolean = false,
+    onFetchCaseFromApi: (courtLevel: CourtLevel, cnrOrCaseNo: String, onDone: () -> Unit) -> Unit = { _, _, _ -> },
     onAddCase: (
         caseNumber: String,
         caseTitle: String,
@@ -103,8 +118,14 @@ fun CaseTrackerTabContent(
     onToggleAlerts: (TrackedCaseEntity) -> Unit,
     onDeleteCase: (String) -> Unit
 ) {
+    val context = LocalContext.current
     var showAddDialog by remember { mutableStateOf(false) }
     var updateTarget by remember { mutableStateOf<TrackedCaseEntity?>(null) }
+    var selectedCourtLevel by remember { mutableStateOf(CourtLevel.DISTRICT_COURT) }
+    var apiCnrInput by remember { mutableStateOf("") }
+    var apiError by remember { mutableStateOf<String?>(null) }
+
+    val hasLiveCourtsApi = courtsApiBaseUrl.trim().startsWith("https://", ignoreCase = true)
 
     LazyColumn(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
@@ -125,13 +146,13 @@ fun CaseTrackerTabContent(
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = "Court Case Tracking System",
+                            text = "All Indian Courts Case Tracker",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.ExtraBold,
                             color = Color.White
                         )
                         Text(
-                            text = "केस स्थिति, अगली सुनवाई तारीख, हिस्ट्री और महत्वपूर्ण अपडेट",
+                            text = "Supreme Court • High Courts • District • Virtual • Consumer • NCLT",
                             style = MaterialTheme.typography.labelSmall,
                             color = LuxuryGoldChampagne.copy(alpha = 0.90f)
                         )
@@ -153,6 +174,136 @@ fun CaseTrackerTabContent(
                         ) {
                             Icon(Icons.Rounded.Add, contentDescription = null, tint = VakilOnGold, modifier = Modifier.size(16.dp))
                             Text("Add Case", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.ExtraBold, color = VakilOnGold)
+                        }
+                    }
+                }
+            }
+        }
+
+        // All Indian Courts Live API Lookup Card
+        item {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = Color.White,
+                shadowElevation = 3.dp,
+                border = BorderStroke(1.dp, Color(0xFFDCE6F5)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("all_courts_api_card")
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (hasLiveCourtsApi) Icons.Rounded.CheckCircle else Icons.Rounded.Api,
+                                contentDescription = null,
+                                tint = if (hasLiveCourtsApi) LuxurySuccess else LuxuryRoyalBlue,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Text(
+                                text = "Live All-Courts Case Status API",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = LuxuryNavyPrimary
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = if (hasLiveCourtsApi) Color(0xFFECFDF5) else Color(0xFFEFF6FF)
+                        ) {
+                            Text(
+                                text = if (hasLiveCourtsApi) "API LIVE" else "PORTALS READY",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                fontWeight = FontWeight.ExtraBold,
+                                color = if (hasLiveCourtsApi) LuxurySuccess else LuxuryRoyalBlue,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
+
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        CourtLevel.entries.forEach { level ->
+                            LuxuryFilterChip(
+                                selected = selectedCourtLevel == level,
+                                onClick = { selectedCourtLevel = level },
+                                label = level.label
+                            )
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = apiCnrInput,
+                        onValueChange = { apiCnrInput = it.uppercase().take(32) },
+                        label = { Text("Enter 16-Digit CNR / Diary / Case No.") },
+                        placeholder = { Text("e.g., DLCT01-004812-2026 or SLP(C) 1204/2026") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("courts_api_cnr_input")
+                    )
+
+                    if (apiError != null) {
+                        Text(apiError.orEmpty(), color = VakilCrimson, style = MaterialTheme.typography.labelSmall)
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Button(
+                            onClick = {
+                                if (apiCnrInput.trim().length < 4) {
+                                    apiError = "Enter a valid CNR or Case Number first."
+                                } else {
+                                    apiError = null
+                                    onFetchCaseFromApi(selectedCourtLevel, apiCnrInput.trim()) {
+                                        apiCnrInput = ""
+                                    }
+                                }
+                            },
+                            enabled = !isBusy,
+                            colors = ButtonDefaults.buttonColors(containerColor = LuxuryNavyPrimary, contentColor = LuxuryGold),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("courts_api_fetch_button")
+                        ) {
+                            Icon(Icons.Rounded.CloudSync, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Fetch & Track", fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(Intent.ACTION_VIEW, Uri.parse(selectedCourtLevel.officialPortalUrl))
+                                    )
+                                }
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, LuxuryRoyalBlue),
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("courts_open_official_portal_button")
+                        ) {
+                            Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Official Portal", fontWeight = FontWeight.Bold, color = LuxuryRoyalBlue, maxLines = 1)
                         }
                     }
                 }
