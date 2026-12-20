@@ -442,7 +442,7 @@ fun SingleScreenQuickHub(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "Match Expert →",
+                                        text = "Match Expert >",
                                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontWeight = FontWeight.SemiBold
@@ -626,7 +626,7 @@ fun SingleScreenQuickHub(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = if (isPro) "Open Partner Leads →" else "FREE Registration • No Subscription →",
+                                        text = if (isPro) "Open Partner Leads >" else "FREE Registration • No Subscription >",
                                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
                                         color = if (featured) Color.White.copy(alpha = 0.84f) else MaterialTheme.colorScheme.onSurfaceVariant
                                     )

@@ -194,7 +194,7 @@ fun HomeScreen(
                         )
                     }
                     Text(
-                        text = "Open →",
+                        text = "Open >",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.ExtraBold,
                         color = LuxuryGold
@@ -394,26 +394,24 @@ fun HomeScreen(
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "BA.LL.B / LL.M Admission + FREE Courses",
-                            style = MaterialTheme.typography.labelLarge,
+                            text = "VakeelDesk Academy",
+                            style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.ExtraBold,
                             color = LuxuryNavyObsidian,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            maxLines = 1
                         )
                         Text(
-                            text = "Dr. Bhimrao Ambedkar Univ. • Reg ₹1,000 • ₹25k/yr • Free Hostel • EMI",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            text = "BA.LL.B / LL.M • ₹2,000/mo EMI • 17 FREE Courses • AIBE & Judiciary",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
                             color = LuxuryRoyalBlue,
                             fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            maxLines = 2
                         )
                     }
                 }
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                    contentDescription = "Open Law Courses",
+                    contentDescription = "Open VakeelDesk Academy",
                     tint = LuxuryNavyPrimary,
                     modifier = Modifier.size(16.dp)
                 )

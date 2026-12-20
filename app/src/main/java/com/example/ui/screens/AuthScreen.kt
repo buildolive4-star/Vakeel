@@ -247,9 +247,9 @@ fun AuthScreen(
                             color = Color.White
                         )
                         Text(
-                            text = "Court Marriage, Rent Agreements, Challan Settlement, 239+ CA/CS Filings & FREE Direct Expert Connect (₹99/₹499+ Callback Appointments).",
+                            text = "Court Marriage, Rent Agreements, Challan Settlement, 239+ CA/CS Filings & FREE Direct Expert Connect.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.86f)
+                            color = Color.White.copy(alpha = 0.88f)
                         )
                     }
                     Box(contentAlignment = Alignment.Center) {
@@ -276,6 +276,7 @@ fun AuthScreen(
                     }
                 }
 
+                Spacer(modifier = Modifier.height(4.dp))
                 // Translucent Trust Stats Pills
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -683,7 +684,7 @@ fun AuthScreen(
                     .testTag("auth_guest_button")
             ) {
                 Text(
-                    text = "Continue as Guest (Explore VakeelDesk) →",
+                    text = "Continue as Guest (Explore VakeelDesk) >",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                     textAlign = TextAlign.Center

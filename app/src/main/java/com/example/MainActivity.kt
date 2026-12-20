@@ -992,7 +992,7 @@ private fun VakeelDeskAppRoot() {
                             title = "Law Admission • $courseName",
                             subtitle = "$studentName • Dr. Bhimrao Ambedkar University",
                             amountInr = feeInr,
-                            feeCaption = "Total 1-Yr Fee ₹25,000 • Monthly EMI • Free Hostel • No Hidden Charges",
+                            feeCaption = "₹2,000/month EMI • Free Hostel • No Hidden Charges",
                             onPaid = { payRef ->
                                 pendingPayment = null
                                 viewModel.submitLawCourseAdmission(

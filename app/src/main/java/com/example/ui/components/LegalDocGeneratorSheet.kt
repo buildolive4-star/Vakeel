@@ -598,7 +598,7 @@ fun LegalDocGeneratorSheet(
                                 ) {
                                     Icon(Icons.Rounded.Gavel, contentDescription = null, tint = LuxuryRoyalBlue, modifier = Modifier.size(18.dp))
                                     Text(
-                                        text = "Need E-Stamp / Advocate Vetting? Tap to Consult Verified Advocate →",
+                                        text = "Need E-Stamp / Advocate Vetting? Tap to Consult Verified Advocate >",
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = LuxuryNavyPrimary

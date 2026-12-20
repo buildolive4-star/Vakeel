@@ -504,7 +504,7 @@ fun ConsultScreen(
                                     .weight(1f)
                                     .testTag("directory_next_page")
                             ) {
-                                Text("Next Page →", fontWeight = FontWeight.Bold)
+                                Text("Next Page >", fontWeight = FontWeight.Bold)
                             }
                         }
                     }

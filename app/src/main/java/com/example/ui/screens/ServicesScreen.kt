@@ -334,26 +334,24 @@ fun ServicesScreen(
                                     }
                                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                         Text(
-                                            text = "BA.LL.B / LL.M Admissions + FREE Courses",
+                                            text = "VakeelDesk Academy",
                                             style = MaterialTheme.typography.titleSmall,
                                             fontWeight = FontWeight.ExtraBold,
                                             color = Color.White,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            maxLines = 1
                                         )
                                         Text(
-                                            text = "Dr. Bhimrao Ambedkar Univ. • Reg ₹1,000 • ₹25k/yr • Free Hostel",
+                                            text = "BA.LL.B / LL.M • ₹2,000/mo EMI • 17 FREE Courses • AIBE & Judiciary",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = LuxuryGoldLight,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            maxLines = 2
                                         )
                                     }
                                 }
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                    contentDescription = "Open Law Courses",
+                                    contentDescription = "Open VakeelDesk Academy",
                                     tint = LuxuryGold,
                                     modifier = Modifier.size(18.dp)
                                 )

@@ -872,20 +872,20 @@ fun QuickLegalActionsSection(
                             painter = painterResource(id = R.drawable.img_sticker_cacs_tax),
                             contentDescription = "CA CS Services",
                             contentScale = ContentScale.Fit,
-                            modifier = Modifier.size(32.dp)
+                            modifier = Modifier.size(28.dp)
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "CA / CS Desk",
-                                style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
+                                style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
                                 fontWeight = FontWeight.ExtraBold,
                                 color = LuxuryNavyObsidian,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                softWrap = false
                             )
                             Text(
                                 text = "${if (caCsCatalogCount > 0) caCsCatalogCount else 239}+ Tax & ROC",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
                                 fontWeight = FontWeight.SemiBold,
                                 color = LuxuryViolet,
                                 maxLines = 1
@@ -893,7 +893,7 @@ fun QuickLegalActionsSection(
                         }
                         Box(
                             modifier = Modifier
-                                .size(20.dp)
+                                .size(18.dp)
                                 .clip(CircleShape)
                                 .background(LuxuryViolet),
                             contentAlignment = Alignment.Center
@@ -930,20 +930,20 @@ fun QuickLegalActionsSection(
                             painter = painterResource(id = R.drawable.img_sticker_advocate_gavel),
                             contentDescription = "Advocate Services",
                             contentScale = ContentScale.Fit,
-                            modifier = Modifier.size(32.dp)
+                            modifier = Modifier.size(28.dp)
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Advocate Desk",
-                                style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
+                                style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
                                 fontWeight = FontWeight.ExtraBold,
                                 color = LuxuryNavyObsidian,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                softWrap = false
                             )
                             Text(
                                 text = "${if (directoryAdvocatesCount > 0) directoryAdvocatesCount else 11512}+ Verified",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
                                 fontWeight = FontWeight.SemiBold,
                                 color = LuxuryGoldBurnished,
                                 maxLines = 1
@@ -951,7 +951,7 @@ fun QuickLegalActionsSection(
                         }
                         Box(
                             modifier = Modifier
-                                .size(20.dp)
+                                .size(18.dp)
                                 .clip(CircleShape)
                                 .background(VakilAmber),
                             contentAlignment = Alignment.Center
@@ -1360,7 +1360,7 @@ fun SmartSearchModalSheet(
                 },
                 modifier = Modifier.align(Alignment.End)
             ) {
-                Text("Browse All Services →", fontWeight = FontWeight.Bold)
+                Text("Browse All Services >", fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -1427,141 +1427,157 @@ fun ConsultationHeroBanner(
                 modifier = Modifier.matchParentSize()
             )
 
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 14.dp, vertical = 13.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = LuxuryNavySecondary.copy(alpha = 0.85f),
-                        border = BorderStroke(0.9.dp, LuxuryGoldChampagne.copy(alpha = 0.65f))
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = LuxuryNavySecondary.copy(alpha = 0.85f),
+                            border = BorderStroke(0.9.dp, LuxuryGoldChampagne.copy(alpha = 0.65f))
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.VerifiedUser,
-                                contentDescription = null,
-                                tint = LuxuryGold,
-                                modifier = Modifier.size(13.dp)
-                            )
-                            Text(
-                                text = "BAR & ICAI VERIFIED DESK",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 9.sp,
-                                    letterSpacing = 0.6.sp
-                                ),
-                                fontWeight = FontWeight.ExtraBold,
-                                color = LuxuryGoldChampagne
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.VerifiedUser,
+                                    contentDescription = null,
+                                    tint = LuxuryGold,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = "BAR & ICAI VERIFIED DESK",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontSize = 9.sp,
+                                        letterSpacing = 0.6.sp
+                                    ),
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = LuxuryGoldChampagne,
+                                    maxLines = 1
+                                )
+                            }
                         }
+
+                        Text(
+                            text = "Expert Legal Support",
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontFamily = FrauncesFontFamily,
+                                fontSize = 20.sp
+                            ),
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            maxLines = 2
+                        )
+
+                        Text(
+                            text = "Direct Connect FREE • Priority Callback Slots",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                            fontWeight = FontWeight.SemiBold,
+                            color = LuxuryGoldChampagne.copy(alpha = 0.94f),
+                            maxLines = 2
+                        )
                     }
 
-                    Text(
-                        text = "Expert Legal Support",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontFamily = FrauncesFontFamily,
-                            fontSize = 19.sp
-                        ),
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        maxLines = 1
-                    )
-
-                    Text(
-                        text = "Direct Connect FREE • Priority Callback Slots",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                        fontWeight = FontWeight.SemiBold,
-                        color = LuxuryGoldChampagne.copy(alpha = 0.92f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    Box(
+                        modifier = Modifier
+                            .padding(start = 8.dp)
+                            .graphicsLayer { translationY = floatY },
+                        contentAlignment = Alignment.Center
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = Color.Transparent,
-                            border = BorderStroke(1.dp, LuxuryGoldChampagne),
-                            shadowElevation = 4.dp,
-                            modifier = Modifier
-                                .height(35.dp)
-                                .luxuryBounceClick { onGoToConsult() }
-                                .testTag("hero_audio_call_button")
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .background(
-                                        Brush.horizontalGradient(
-                                            listOf(LuxuryGoldChampagne, LuxuryGold, Color(0xFFEBA800))
-                                        )
-                                    )
-                                    .padding(horizontal = 9.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
-                                Icon(Icons.Rounded.Call, contentDescription = null, tint = VakilOnGold, modifier = Modifier.size(12.dp))
-                                Text(
-                                    text = "Audio Callback ${formatInr(pricingConfig.audioCallFeeInr)}",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = VakilOnGold,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            }
-                        }
-
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = Color.White.copy(alpha = 0.12f),
-                            border = BorderStroke(1.dp, LuxuryGoldChampagne.copy(alpha = 0.72f)),
-                            modifier = Modifier
-                                .height(35.dp)
-                                .luxuryBounceClick { onGoToConsult() }
-                                .testTag("hero_video_call_button")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 9.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
-                                Icon(Icons.Rounded.Videocam, contentDescription = null, tint = LuxuryGoldChampagne, modifier = Modifier.size(12.dp))
-                                Text(
-                                    text = "Video Callback ${formatInr(pricingConfig.videoCallFeeInr)}+",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White,
-                                    maxLines = 1,
-                                    softWrap = false
-                                )
-                            }
-                        }
+                        GoldenJusticeScales3D(
+                            modifier = Modifier.size(72.dp),
+                            swayAngleDeg = swayDeg,
+                            shieldGlowAlpha = 0.78f + 0.22f * pulse
+                        )
                     }
                 }
 
-                Box(
-                    modifier = Modifier
-                        .padding(start = 6.dp)
-                        .graphicsLayer { translationY = floatY },
-                    contentAlignment = Alignment.Center
+                // Full-width row so Audio Callback and Video Callback never clip on any screen width
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    GoldenJusticeScales3D(
-                        modifier = Modifier.size(76.dp),
-                        swayAngleDeg = swayDeg,
-                        shieldGlowAlpha = 0.78f + 0.22f * pulse
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color.Transparent,
+                        border = BorderStroke(1.dp, LuxuryGoldChampagne),
+                        shadowElevation = 4.dp,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(40.dp)
+                            .luxuryBounceClick { onGoToConsult() }
+                            .testTag("hero_audio_call_button")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(LuxuryGoldChampagne, LuxuryGold, Color(0xFFEBA800))
+                                    )
+                                )
+                                .padding(horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(Icons.Rounded.Call, contentDescription = null, tint = VakilOnGold, modifier = Modifier.size(14.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = "Audio Callback ${formatInr(pricingConfig.audioCallFeeInr)}",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                fontWeight = FontWeight.ExtraBold,
+                                color = VakilOnGold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color.White.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, LuxuryGoldChampagne.copy(alpha = 0.78f)),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(40.dp)
+                            .luxuryBounceClick { onGoToConsult() }
+                            .testTag("hero_video_call_button")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(Icons.Rounded.Videocam, contentDescription = null, tint = LuxuryGoldChampagne, modifier = Modifier.size(14.dp))
+                            Spacer(modifier = Modifier.width(5.dp))
+                            Text(
+                                text = "Video Callback ${formatInr(pricingConfig.videoCallFeeInr)}+",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                 }
             }
         }

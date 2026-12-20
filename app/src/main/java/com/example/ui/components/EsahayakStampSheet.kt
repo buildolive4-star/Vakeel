@@ -220,7 +220,7 @@ fun EsahayakStampSheet(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Add ESAHAYAK_STAMP_API_KEY (sk_test_... for sandbox or sk_live_... for live) in AI Studio Secrets panel or Admin Desk → Settings to call live e-Stamp APIs.",
+                        text = "Add ESAHAYAK_STAMP_API_KEY (sk_test_... for sandbox or sk_live_... for live) in AI Studio Secrets panel or Admin Desk > Settings to call live e-Stamp APIs.",
                         style = MaterialTheme.typography.labelSmall,
                         color = Color(0xFF92400E),
                         modifier = Modifier.padding(11.dp)

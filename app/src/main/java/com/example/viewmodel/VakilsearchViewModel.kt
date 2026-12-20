@@ -1096,7 +1096,7 @@ class VakilsearchViewModel(
             val res = repository.simulateEsahayakSandboxStamp(stampId, outcome)
             res.fold(
                 onSuccess = { newStatus ->
-                    _feedback.tryEmit("Sandbox stamp simulated → $newStatus")
+                    _feedback.tryEmit("Sandbox stamp simulated > $newStatus")
                     refreshEsahayakOrderStamps(orderId)
                 },
                 onFailure = { err ->
