@@ -42,6 +42,7 @@ data class AppPricingConfig(
     val rentAgreementApiBaseUrl: String = "",
     val courtsApiBaseUrl: String = "",
     val courtsApiKey: String = "",
+    val esahayakStampApiKey: String = "",
     val razorpayKeyId: String = "",
     val razorpayPaymentLinkUrl: String = "",
     val updatedAtMillis: Long = System.currentTimeMillis()

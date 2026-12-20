@@ -86,6 +86,7 @@ import com.example.ui.components.AdvocatePartnerLeadsSheet
 import com.example.ui.components.AiLegalAssistantSheet
 import com.example.ui.components.CourtMarriageSheet
 import com.example.ui.components.EmergencyLegalHelpSheet
+import com.example.ui.components.EsahayakStampSheet
 import com.example.ui.components.LawCoursesSheet
 import com.example.ui.components.LegalDocGeneratorSheet
 import com.example.ui.components.MatchEnquirySheet
@@ -183,6 +184,8 @@ private fun VakeelDeskAppRoot() {
     val consultationsState by viewModel.consultationsState.collectAsStateWithLifecycle()
     val compliancesState by viewModel.compliancesState.collectAsStateWithLifecycle()
     val trackedCasesState by viewModel.trackedCasesState.collectAsStateWithLifecycle()
+    val eciSearchResults by viewModel.eciSearchResults.collectAsStateWithLifecycle()
+    val esahayakState by viewModel.esahayakState.collectAsStateWithLifecycle()
     val isBusy by viewModel.busy.collectAsStateWithLifecycle()
 
     LaunchedEffect(viewModel) {
@@ -268,6 +271,11 @@ private fun VakeelDeskAppRoot() {
             var showDocGeneratorSheet by remember { mutableStateOf(false) }
             var showEmergencyHelpSheet by remember { mutableStateOf(false) }
             var showLawCoursesSheet by remember { mutableStateOf(false) }
+            var showEsahayakStampSheet by remember { mutableStateOf(false) }
+            var stampPrefillFirstParty by remember { mutableStateOf("") }
+            var stampPrefillSecondParty by remember { mutableStateOf("") }
+            var stampPrefillPhone by remember { mutableStateOf("") }
+            var stampPrefillStateCode by remember { mutableStateOf("DL") }
             var pendingPayment by remember { mutableStateOf<PendingRazorpayPayment?>(null) }
             var filingsInitialSegment by remember { mutableStateOf(0) }
 
@@ -399,8 +407,15 @@ private fun VakeelDeskAppRoot() {
                                             filingsInitialSegment = 1
                                             currentTab = MainTab.FILINGS
                                         },
-                                         onOpenEmergencyHelp = { showEmergencyHelpSheet = true },
+                                        onOpenEmergencyHelp = { showEmergencyHelpSheet = true },
                                         onOpenLawCourses = { showLawCoursesSheet = true },
+                                        onOpenEsahayakStamp = {
+                                            stampPrefillFirstParty = defaultUserName
+                                            stampPrefillSecondParty = ""
+                                            stampPrefillPhone = defaultUserPhone
+                                            stampPrefillStateCode = "DL"
+                                            showEsahayakStampSheet = true
+                                        },
                                         onShowMessage = { msg ->
                                             uiScope.launch { snackbarHostState.showSnackbar(msg) }
                                         }
@@ -526,6 +541,8 @@ private fun VakeelDeskAppRoot() {
                                         compliancesState = compliancesState,
                                         trackedCasesState = trackedCasesState,
                                         courtsApiBaseUrl = pricingConfig.courtsApiBaseUrl,
+                                        courtsApiKey = pricingConfig.courtsApiKey,
+                                        eciSearchResults = eciSearchResults,
                                         initialSegment = filingsInitialSegment,
                                         isBusy = isBusy,
                                         onExploreServices = { currentTab = MainTab.SERVICES },
@@ -543,6 +560,13 @@ private fun VakeelDeskAppRoot() {
                                         onFetchCaseFromApi = { level, cnr, onDone ->
                                             viewModel.fetchCourtCaseFromApi(level, cnr) { onDone() }
                                         },
+                                        onExecuteEciSearch = { req, onDone ->
+                                            viewModel.executeEciSearch(req) { onDone() }
+                                        },
+                                        onSaveEciResult = { level, item ->
+                                            viewModel.saveEciResultToTracker(level, item)
+                                        },
+                                        onClearEciResults = { viewModel.clearEciSearchResults() },
                                         onUpdateTrackedCaseHearing = { c, status, nextDate, note ->
                                             viewModel.updateTrackedCaseHearing(c, status, nextDate, note)
                                         },
@@ -574,13 +598,14 @@ private fun VakeelDeskAppRoot() {
                                         applications = applications,
                                         consultations = consultations,
                                         isBusy = isBusy,
-                                        onUpdatePricingConfig = { audio, video, rentUrl, courtsUrl, courtsKey, rzpKey, rzpLink ->
+                                        onUpdatePricingConfig = { audio, video, rentUrl, courtsUrl, courtsKey, stampKey, rzpKey, rzpLink ->
                                             viewModel.adminUpdatePricingConfig(
                                                 audioCallFeeInr = audio,
                                                 videoCallFeeInr = video,
                                                 rentAgreementApiBaseUrl = rentUrl,
                                                 courtsApiBaseUrl = courtsUrl,
                                                 courtsApiKey = courtsKey,
+                                                esahayakStampApiKey = stampKey,
                                                 razorpayKeyId = rzpKey,
                                                 razorpayPaymentLinkUrl = rzpLink
                                             )
@@ -671,6 +696,13 @@ private fun VakeelDeskAppRoot() {
                     defaultPhone = defaultUserPhone,
                     isBusy = isBusy,
                     onDismiss = { showRentAgreementSheet = false },
+                    onOpenEsahayakStamp = { landlord, tenant, ph, st ->
+                        stampPrefillFirstParty = landlord.ifBlank { defaultUserName }
+                        stampPrefillSecondParty = tenant
+                        stampPrefillPhone = ph.ifBlank { defaultUserPhone }
+                        stampPrefillStateCode = if (st.contains("Uttar Pradesh", ignoreCase = true)) "UP" else "DL"
+                        showEsahayakStampSheet = true
+                    },
                     onSubmit = { landlord, tenant, addr, city, st, rent, dep, tenure, stamp, phone, fee, apiReq ->
                         pendingPayment = PendingRazorpayPayment(
                             title = "Rent Agreement ($tenure Months)",
@@ -984,6 +1016,31 @@ private fun VakeelDeskAppRoot() {
                                 )
                             }
                         )
+                    }
+                )
+            }
+
+            if (showEsahayakStampSheet) {
+                EsahayakStampSheet(
+                    uiState = esahayakState,
+                    configuredApiKey = pricingConfig.esahayakStampApiKey,
+                    defaultFirstPartyName = stampPrefillFirstParty,
+                    defaultFirstPartyPhone = stampPrefillPhone,
+                    defaultSecondPartyName = stampPrefillSecondParty,
+                    defaultStateCode = stampPrefillStateCode,
+                    onDismiss = { showEsahayakStampSheet = false },
+                    onRefreshDashboard = { viewModel.refreshEsahayakDashboard() },
+                    onLoadStateCatalog = { code -> viewModel.loadEsahayakStateCatalog(code) },
+                    onLoadSros = { stCode, dCode -> viewModel.loadEsahayakSros(stCode, dCode) },
+                    onValidate = { input -> viewModel.validateEsahayakOrder(input) },
+                    onCreateOrder = { ref, input, ack -> viewModel.createEsahayakOrder(ref, input, ack) },
+                    onLoadOrderStamps = { orderId -> viewModel.refreshEsahayakOrderStamps(orderId) },
+                    onCancelOrder = { orderId -> viewModel.cancelEsahayakOrder(orderId) },
+                    onSimulateStamp = { orderId, stampId, outcome -> viewModel.simulateEsahayakStamp(orderId, stampId, outcome) },
+                    onOpenCertificate = { stampId, format, onUrlReady ->
+                        viewModel.fetchEsahayakCertificate(stampId, format) { cert ->
+                            cert.documentUrl?.let(onUrlReady)
+                        }
                     }
                 )
             }

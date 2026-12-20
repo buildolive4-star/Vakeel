@@ -605,6 +605,7 @@ class VakilsearchRepository(
         rentAgreementApiBaseUrl: String,
         courtsApiBaseUrl: String = "",
         courtsApiKey: String = "",
+        esahayakStampApiKey: String = "",
         razorpayKeyId: String = "",
         razorpayPaymentLinkUrl: String = ""
     ): Result<Unit> = try {
@@ -635,7 +636,8 @@ class VakilsearchRepository(
                 videoCallFeeInr = videoCallFeeInr,
                 rentAgreementApiBaseUrl = cleanRentUrl,
                 courtsApiBaseUrl = cleanCourtsUrl,
-                courtsApiKey = courtsApiKey.trim().take(160),
+                courtsApiKey = courtsApiKey.trim().take(240),
+                esahayakStampApiKey = esahayakStampApiKey.trim().take(240),
                 razorpayKeyId = razorpayKeyId.trim().take(80),
                 razorpayPaymentLinkUrl = cleanRzpLink,
                 updatedAtMillis = System.currentTimeMillis()
@@ -1217,39 +1219,129 @@ class VakilsearchRepository(
     suspend fun fetchAndTrackCourtCase(
         courtLevel: CourtLevel,
         cnrOrCaseNumber: String
+    ): Result<CourtCaseLookupResult> = executeEciCourtSearch(
+        EciSearchRequest(
+            courtLevel = courtLevel,
+            mode = EciSearchMode.CASE_CNR,
+            cnr = cnrOrCaseNumber.trim().uppercase().take(32)
+        ),
+        autoTrackFirst = true
+    )
+
+    suspend fun executeEciCourtSearch(
+        request: EciSearchRequest,
+        autoTrackFirst: Boolean = false
     ): Result<CourtCaseLookupResult> = try {
-        val cleanCnr = cnrOrCaseNumber.trim().uppercase().take(32)
-        require(cleanCnr.length >= 4) { "Enter a valid CNR or Case Number." }
         val config = dao.getPricingConfig() ?: AppPricingConfig()
-        val lookup = CourtCaseApiClient.fetchCaseStatus(
+        val lookup = CourtCaseApiClient.executeEciSearch(
             adminBaseUrl = config.courtsApiBaseUrl,
             adminApiKey = config.courtsApiKey,
-            courtLevel = courtLevel,
-            cnrOrCaseNumber = cleanCnr
+            request = request
         )
-        val now = System.currentTimeMillis()
-        dao.upsertTrackedCase(
-            TrackedCaseEntity(
-                id = "case_${cleanCnr.replace(Regex("[^A-Z0-9]"), "_")}",
-                caseNumber = lookup.caseNumber,
-                caseTitle = lookup.caseTitle,
-                courtName = lookup.courtName,
-                caseType = lookup.caseType,
-                currentStatus = lookup.currentStatus,
-                nextHearingDate = lookup.nextHearingDate,
-                latestUpdate = lookup.latestUpdate,
-                historyLog = "Synced today (${courtLevel.label}) — ${lookup.currentStatus}: ${lookup.latestUpdate}".take(1200),
-                alertsEnabled = true,
-                createdAtMillis = now,
-                updatedAtMillis = now
+        if (autoTrackFirst || (request.mode == EciSearchMode.CASE_CNR && lookup.caseNumber.length >= 4)) {
+            val safeNum = lookup.caseNumber.trim().uppercase().take(36)
+            val now = System.currentTimeMillis()
+            dao.upsertTrackedCase(
+                TrackedCaseEntity(
+                    id = "case_${safeNum.replace(Regex("[^A-Z0-9]"), "_")}",
+                    caseNumber = safeNum,
+                    caseTitle = lookup.caseTitle,
+                    courtName = lookup.courtName,
+                    caseType = lookup.caseType,
+                    currentStatus = lookup.currentStatus,
+                    nextHearingDate = lookup.nextHearingDate,
+                    latestUpdate = lookup.latestUpdate,
+                    historyLog = "Synced (${request.courtLevel.shortLabel}) — ${lookup.currentStatus}: ${lookup.latestUpdate}".take(1200),
+                    alertsEnabled = true,
+                    createdAtMillis = now,
+                    updatedAtMillis = now
+                )
             )
-        )
+        }
         Result.success(lookup)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
         Result.failure(e)
     }
+
+    suspend fun saveEciResultToTracker(
+        courtLevel: CourtLevel,
+        item: EciSearchResultItem
+    ): Result<Unit> = try {
+        val safeNum = item.caseNumber.trim().uppercase().take(36).ifBlank { "CASE_${Random.nextInt(1000, 9999)}" }
+        val now = System.currentTimeMillis()
+        dao.upsertTrackedCase(
+            TrackedCaseEntity(
+                id = "case_${safeNum.replace(Regex("[^A-Z0-9]"), "_")}",
+                caseNumber = safeNum,
+                caseTitle = item.caseTitle,
+                courtName = item.courtName,
+                caseType = item.caseType,
+                currentStatus = item.currentStatus,
+                nextHearingDate = item.nextHearingDate,
+                latestUpdate = item.latestUpdate,
+                historyLog = "Saved from E-Courts v17 (${courtLevel.shortLabel}) — ${item.currentStatus}: ${item.latestUpdate}".take(1200),
+                alertsEnabled = true,
+                createdAtMillis = now,
+                updatedAtMillis = now
+            )
+        )
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    // --- eSahayak Stamp API v2.1.0 ---
+    private suspend fun getEsahayakKey(): String =
+        (dao.getPricingConfig() ?: AppPricingConfig()).esahayakStampApiKey
+
+    suspend fun fetchEsahayakWallet(): Result<EsahayakWalletStatus> =
+        EsahayakStampApiClient.fetchWallet(getEsahayakKey())
+
+    suspend fun fetchEsahayakStatesAvailability(activeOnly: Boolean = false): Result<List<EsahayakStateAvailability>> =
+        EsahayakStampApiClient.fetchStatesAvailability(getEsahayakKey(), activeOnly)
+
+    suspend fun fetchEsahayakArticles(stateCode: String): Result<List<EsahayakArticleItem>> =
+        EsahayakStampApiClient.fetchArticles(getEsahayakKey(), stateCode)
+
+    suspend fun fetchEsahayakDistricts(stateCode: String): Result<List<EsahayakJurisdictionItem>> =
+        EsahayakStampApiClient.fetchDistricts(getEsahayakKey(), stateCode)
+
+    suspend fun fetchEsahayakSros(stateCode: String, districtCode: String): Result<List<EsahayakJurisdictionItem>> =
+        EsahayakStampApiClient.fetchSros(getEsahayakKey(), stateCode, districtCode)
+
+    suspend fun validateEsahayakStampOrder(stamps: List<EsahayakStampInput>): Result<EsahayakValidationResult> =
+        EsahayakStampApiClient.validateStampOrder(getEsahayakKey(), stamps)
+
+    suspend fun createEsahayakStampOrder(
+        reference: String,
+        stamps: List<EsahayakStampInput>,
+        acknowledgeWarnings: Boolean = false
+    ): Result<EsahayakOrderRecord> =
+        EsahayakStampApiClient.createStampOrder(
+            adminApiKey = getEsahayakKey(),
+            reference = reference,
+            stamps = stamps,
+            acknowledgeWarnings = acknowledgeWarnings
+        )
+
+    suspend fun listEsahayakStampOrders(): Result<List<EsahayakOrderRecord>> =
+        EsahayakStampApiClient.listStampOrders(getEsahayakKey())
+
+    suspend fun listEsahayakOrderStamps(orderId: String): Result<List<EsahayakStampRecord>> =
+        EsahayakStampApiClient.listOrderStamps(getEsahayakKey(), orderId)
+
+    suspend fun cancelEsahayakStampOrder(orderId: String): Result<Unit> =
+        EsahayakStampApiClient.cancelStampOrder(getEsahayakKey(), orderId)
+
+    suspend fun getEsahayakCertificate(stampId: String, format: String = "pdf"): Result<EsahayakCertificateResult> =
+        EsahayakStampApiClient.getStampCertificate(getEsahayakKey(), stampId, format)
+
+    suspend fun simulateEsahayakSandboxStamp(stampId: String, outcome: String = "verified"): Result<String> =
+        EsahayakStampApiClient.simulateSandboxStamp(getEsahayakKey(), stampId, outcome)
 
     suspend fun submitMatchEnquiry(
         fullName: String,

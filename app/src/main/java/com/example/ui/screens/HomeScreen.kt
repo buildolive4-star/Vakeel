@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.TrackChanges
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -106,6 +107,7 @@ fun HomeScreen(
     onOpenCaseTracker: () -> Unit = {},
     onOpenEmergencyHelp: () -> Unit = {},
     onOpenLawCourses: () -> Unit = {},
+    onOpenEsahayakStamp: () -> Unit = {},
     onShowMessage: (String) -> Unit = {}
 ) {
     val reducedMotion = rememberReducedMotion()
@@ -413,6 +415,64 @@ fun HomeScreen(
                     imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                     contentDescription = "Open Law Courses",
                     tint = LuxuryNavyPrimary,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+
+        // 2D. eSahayak e-Stamp API v2.1 Desk Banner
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = Color(0xFFF2F7FF),
+            border = BorderStroke(1.dp, LuxuryRoyalBlue.copy(alpha = 0.38f)),
+            shadowElevation = 2.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp)
+                .luxuryBounceClick { onOpenEsahayakStamp() }
+                .testTag("home_esahayak_stamp_btn")
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.VerifiedUser,
+                        contentDescription = "eSahayak e-Stamp Desk",
+                        tint = LuxuryRoyalBlue,
+                        modifier = Modifier.size(21.dp)
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Official e-Stamp Desk (eSahayak API v2.1)",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = LuxuryNavyObsidian,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "Live state availability • Quote & validate • PDF certificates",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            color = LuxuryRoyalBlue,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                    contentDescription = "Open e-Stamp Desk",
+                    tint = LuxuryRoyalBlue,
                     modifier = Modifier.size(16.dp)
                 )
             }

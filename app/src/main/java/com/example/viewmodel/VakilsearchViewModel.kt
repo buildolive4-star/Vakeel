@@ -11,6 +11,17 @@ import com.example.data.ClientReview
 import com.example.data.ComplianceTask
 import com.example.data.CourtLevel
 import com.example.data.DirectoryAdvocate
+import com.example.data.EciSearchRequest
+import com.example.data.EciSearchResultItem
+import com.example.data.EsahayakArticleItem
+import com.example.data.EsahayakCertificateResult
+import com.example.data.EsahayakJurisdictionItem
+import com.example.data.EsahayakOrderRecord
+import com.example.data.EsahayakStampInput
+import com.example.data.EsahayakStampRecord
+import com.example.data.EsahayakStateAvailability
+import com.example.data.EsahayakValidationResult
+import com.example.data.EsahayakWalletStatus
 import com.example.data.ExpertConsultation
 import com.example.data.ExpertRole
 import com.example.data.ExpertSpecialist
@@ -62,6 +73,15 @@ class VakilsearchViewModel(
 
     private val _directoryAdvocates = MutableStateFlow<List<DirectoryAdvocate>>(emptyList())
     val directoryAdvocates: StateFlow<List<DirectoryAdvocate>> = _directoryAdvocates.asStateFlow()
+
+    private val _eciSearchResults = MutableStateFlow<List<EciSearchResultItem>>(emptyList())
+    val eciSearchResults: StateFlow<List<EciSearchResultItem>> = _eciSearchResults.asStateFlow()
+
+    private val _eciLastMessage = MutableStateFlow<String?>(null)
+    val eciLastMessage: StateFlow<String?> = _eciLastMessage.asStateFlow()
+
+    private val _esahayakState = MutableStateFlow(EsahayakStampUiState())
+    val esahayakState: StateFlow<EsahayakStampUiState> = _esahayakState.asStateFlow()
 
     init {
         viewModelScope.launch {
@@ -452,6 +472,7 @@ class VakilsearchViewModel(
         rentAgreementApiBaseUrl: String,
         courtsApiBaseUrl: String = "",
         courtsApiKey: String = "",
+        esahayakStampApiKey: String = "",
         razorpayKeyId: String = "",
         razorpayPaymentLinkUrl: String = ""
     ) {
@@ -463,13 +484,14 @@ class VakilsearchViewModel(
                 rentAgreementApiBaseUrl = rentAgreementApiBaseUrl,
                 courtsApiBaseUrl = courtsApiBaseUrl,
                 courtsApiKey = courtsApiKey,
+                esahayakStampApiKey = esahayakStampApiKey,
                 razorpayKeyId = razorpayKeyId,
                 razorpayPaymentLinkUrl = razorpayPaymentLinkUrl
             )
             _busy.value = false
             result.fold(
                 onSuccess = {
-                    _feedback.tryEmit("Callback fees, Razorpay & Courts/Rent APIs saved!")
+                    _feedback.tryEmit("Callback fees, Razorpay, E-Courts v17 & eSahayak Stamp APIs saved!")
                 },
                 onFailure = { err -> _feedback.tryEmit(err.message ?: "Save failed") }
             )
@@ -877,13 +899,232 @@ class VakilsearchViewModel(
             _busy.value = false
             result.fold(
                 onSuccess = { lookup ->
+                    _eciSearchResults.value = lookup.results
+                    _eciLastMessage.value = lookup.note
                     _feedback.tryEmit(lookup.note)
                     onDone(lookup.note)
                 },
                 onFailure = { err ->
                     val msg = err.message ?: "Court case lookup failed"
+                    _eciLastMessage.value = msg
                     _feedback.tryEmit(msg)
                     onDone(msg)
+                }
+            )
+        }
+    }
+
+    fun executeEciSearch(request: EciSearchRequest, onDone: (String) -> Unit = {}) {
+        viewModelScope.launch {
+            _busy.value = true
+            val result = repository.executeEciCourtSearch(request, autoTrackFirst = false)
+            _busy.value = false
+            result.fold(
+                onSuccess = { lookup ->
+                    _eciSearchResults.value = lookup.results
+                    _eciLastMessage.value = lookup.note
+                    _feedback.tryEmit(lookup.note)
+                    onDone(lookup.note)
+                },
+                onFailure = { err ->
+                    val msg = err.message ?: "E-Courts search failed"
+                    _eciLastMessage.value = msg
+                    _feedback.tryEmit(msg)
+                    onDone(msg)
+                }
+            )
+        }
+    }
+
+    fun saveEciResultToTracker(courtLevel: CourtLevel, item: EciSearchResultItem) {
+        viewModelScope.launch {
+            val result = repository.saveEciResultToTracker(courtLevel, item)
+            result.fold(
+                onSuccess = { _feedback.tryEmit("Case ${item.caseNumber} added to Case Tracker!") },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Could not save case") }
+            )
+        }
+    }
+
+    fun clearEciSearchResults() {
+        _eciSearchResults.value = emptyList()
+        _eciLastMessage.value = null
+    }
+
+    // --- eSahayak Stamp API v2.1.0 Actions ---
+    fun refreshEsahayakDashboard() {
+        viewModelScope.launch {
+            _esahayakState.value = _esahayakState.value.copy(isLoading = true, statusMessage = null, errorMessage = null)
+            val walletRes = repository.fetchEsahayakWallet()
+            val statesRes = repository.fetchEsahayakStatesAvailability(activeOnly = false)
+            val ordersRes = repository.listEsahayakStampOrders()
+            val firstErr = walletRes.exceptionOrNull() ?: statesRes.exceptionOrNull() ?: ordersRes.exceptionOrNull()
+            _esahayakState.value = _esahayakState.value.copy(
+                isLoading = false,
+                wallet = walletRes.getOrNull() ?: _esahayakState.value.wallet,
+                states = statesRes.getOrNull() ?: _esahayakState.value.states,
+                orders = ordersRes.getOrNull() ?: _esahayakState.value.orders,
+                errorMessage = firstErr?.message,
+                statusMessage = if (firstErr == null) "Connected to eSahayak Stamp API v2.1" else null
+            )
+        }
+    }
+
+    fun loadEsahayakStateCatalog(stateCode: String) {
+        viewModelScope.launch {
+            _esahayakState.value = _esahayakState.value.copy(
+                isLoading = true,
+                selectedStateCode = stateCode,
+                articles = emptyList(),
+                districts = emptyList(),
+                sros = emptyList(),
+                errorMessage = null
+            )
+            val artRes = repository.fetchEsahayakArticles(stateCode)
+            val distRes = repository.fetchEsahayakDistricts(stateCode)
+            _esahayakState.value = _esahayakState.value.copy(
+                isLoading = false,
+                articles = artRes.getOrNull().orEmpty(),
+                districts = distRes.getOrNull().orEmpty(),
+                errorMessage = artRes.exceptionOrNull()?.message
+            )
+        }
+    }
+
+    fun loadEsahayakSros(stateCode: String, districtCode: String) {
+        viewModelScope.launch {
+            val res = repository.fetchEsahayakSros(stateCode, districtCode)
+            _esahayakState.value = _esahayakState.value.copy(
+                sros = res.getOrNull().orEmpty(),
+                errorMessage = res.exceptionOrNull()?.message
+            )
+        }
+    }
+
+    fun validateEsahayakOrder(stamp: EsahayakStampInput) {
+        viewModelScope.launch {
+            _esahayakState.value = _esahayakState.value.copy(isLoading = true, errorMessage = null, statusMessage = null)
+            val res = repository.validateEsahayakStampOrder(listOf(stamp))
+            res.fold(
+                onSuccess = { v ->
+                    _esahayakState.value = _esahayakState.value.copy(
+                        isLoading = false,
+                        validation = v,
+                        statusMessage = v.rawMessage,
+                        errorMessage = null
+                    )
+                },
+                onFailure = { err ->
+                    _esahayakState.value = _esahayakState.value.copy(
+                        isLoading = false,
+                        errorMessage = err.message
+                    )
+                }
+            )
+        }
+    }
+
+    fun createEsahayakOrder(
+        reference: String,
+        stamp: EsahayakStampInput,
+        acknowledgeWarnings: Boolean = false
+    ) {
+        viewModelScope.launch {
+            _esahayakState.value = _esahayakState.value.copy(isLoading = true, errorMessage = null, statusMessage = null)
+            val res = repository.createEsahayakStampOrder(reference, listOf(stamp), acknowledgeWarnings)
+            res.fold(
+                onSuccess = { order ->
+                    val updatedOrders = listOf(order) + _esahayakState.value.orders.filterNot { it.id == order.id }
+                    _esahayakState.value = _esahayakState.value.copy(
+                        isLoading = false,
+                        orders = updatedOrders,
+                        validation = null,
+                        statusMessage = "Order placed (${order.status}) • ID: ${order.id.take(12)}…"
+                    )
+                    _feedback.tryEmit("eSahayak e-Stamp Order created!")
+                },
+                onFailure = { err ->
+                    _esahayakState.value = _esahayakState.value.copy(
+                        isLoading = false,
+                        errorMessage = err.message
+                    )
+                }
+            )
+        }
+    }
+
+    fun refreshEsahayakOrderStamps(orderId: String) {
+        viewModelScope.launch {
+            _esahayakState.value = _esahayakState.value.copy(isLoading = true, errorMessage = null)
+            val res = repository.listEsahayakOrderStamps(orderId)
+            res.fold(
+                onSuccess = { stamps ->
+                    val map = _esahayakState.value.orderStamps.toMutableMap()
+                    map[orderId] = stamps
+                    _esahayakState.value = _esahayakState.value.copy(
+                        isLoading = false,
+                        orderStamps = map,
+                        statusMessage = "Loaded ${stamps.size} stamp(s) for order."
+                    )
+                },
+                onFailure = { err ->
+                    _esahayakState.value = _esahayakState.value.copy(isLoading = false, errorMessage = err.message)
+                }
+            )
+        }
+    }
+
+    fun cancelEsahayakOrder(orderId: String) {
+        viewModelScope.launch {
+            _esahayakState.value = _esahayakState.value.copy(isLoading = true, errorMessage = null)
+            val res = repository.cancelEsahayakStampOrder(orderId)
+            res.fold(
+                onSuccess = {
+                    _feedback.tryEmit("eSahayak stamp order cancelled & hold released.")
+                    refreshEsahayakDashboard()
+                },
+                onFailure = { err ->
+                    _esahayakState.value = _esahayakState.value.copy(isLoading = false, errorMessage = err.message)
+                }
+            )
+        }
+    }
+
+    fun simulateEsahayakStamp(orderId: String, stampId: String, outcome: String = "verified") {
+        viewModelScope.launch {
+            _esahayakState.value = _esahayakState.value.copy(isLoading = true, errorMessage = null)
+            val res = repository.simulateEsahayakSandboxStamp(stampId, outcome)
+            res.fold(
+                onSuccess = { newStatus ->
+                    _feedback.tryEmit("Sandbox stamp simulated → $newStatus")
+                    refreshEsahayakOrderStamps(orderId)
+                },
+                onFailure = { err ->
+                    _esahayakState.value = _esahayakState.value.copy(isLoading = false, errorMessage = err.message)
+                }
+            )
+        }
+    }
+
+    fun fetchEsahayakCertificate(
+        stampId: String,
+        format: String = "pdf",
+        onReady: (EsahayakCertificateResult) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            _esahayakState.value = _esahayakState.value.copy(isLoading = true, errorMessage = null)
+            val res = repository.getEsahayakCertificate(stampId, format)
+            res.fold(
+                onSuccess = { cert ->
+                    _esahayakState.value = _esahayakState.value.copy(
+                        isLoading = false,
+                        lastCertificate = cert,
+                        statusMessage = "Certificate ready (${cert.certificateNumber ?: cert.status})"
+                    )
+                    onReady(cert)
+                },
+                onFailure = { err ->
+                    _esahayakState.value = _esahayakState.value.copy(isLoading = false, errorMessage = err.message)
                 }
             )
         }
@@ -1055,3 +1296,19 @@ class VakilsearchViewModel(
         const val STOP_TIMEOUT_MS = 5000L
     }
 }
+
+data class EsahayakStampUiState(
+    val isLoading: Boolean = false,
+    val wallet: EsahayakWalletStatus? = null,
+    val states: List<EsahayakStateAvailability> = emptyList(),
+    val selectedStateCode: String = "DL",
+    val articles: List<EsahayakArticleItem> = emptyList(),
+    val districts: List<EsahayakJurisdictionItem> = emptyList(),
+    val sros: List<EsahayakJurisdictionItem> = emptyList(),
+    val validation: EsahayakValidationResult? = null,
+    val orders: List<EsahayakOrderRecord> = emptyList(),
+    val orderStamps: Map<String, List<EsahayakStampRecord>> = emptyMap(),
+    val lastCertificate: EsahayakCertificateResult? = null,
+    val statusMessage: String? = null,
+    val errorMessage: String? = null
+)

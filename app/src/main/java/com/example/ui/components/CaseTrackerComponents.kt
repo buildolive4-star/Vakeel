@@ -69,6 +69,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.CourtCaseApiClient
 import com.example.data.CourtLevel
+import com.example.data.EciSearchMode
+import com.example.data.EciSearchRequest
+import com.example.data.EciSearchResultItem
 import com.example.data.TrackedCaseEntity
 import com.example.data.UiState
 import com.example.ui.theme.LuxuryBorderSubtle
@@ -98,8 +101,13 @@ private val caseStatusStages = listOf(
 fun CaseTrackerTabContent(
     casesState: UiState<List<TrackedCaseEntity>>,
     courtsApiBaseUrl: String = "",
+    courtsApiKey: String = "",
+    eciSearchResults: List<EciSearchResultItem> = emptyList(),
     isBusy: Boolean = false,
     onFetchCaseFromApi: (courtLevel: CourtLevel, cnrOrCaseNo: String, onDone: () -> Unit) -> Unit = { _, _, _ -> },
+    onExecuteEciSearch: (request: EciSearchRequest, onDone: () -> Unit) -> Unit = { _, _ -> },
+    onSaveEciResult: (courtLevel: CourtLevel, item: EciSearchResultItem) -> Unit = { _, _ -> },
+    onClearEciResults: () -> Unit = {},
     onAddCase: (
         caseNumber: String,
         caseTitle: String,
@@ -121,11 +129,19 @@ fun CaseTrackerTabContent(
     val context = LocalContext.current
     var showAddDialog by remember { mutableStateOf(false) }
     var updateTarget by remember { mutableStateOf<TrackedCaseEntity?>(null) }
-    var selectedCourtLevel by remember { mutableStateOf(CourtLevel.DISTRICT_COURT) }
+    var selectedCourtLevel by remember { mutableStateOf(CourtLevel.HIGH_COURT) }
+    var selectedSearchMode by remember { mutableStateOf(EciSearchMode.CASE_CNR) }
     var apiCnrInput by remember { mutableStateOf("") }
+    var partyNameInput by remember { mutableStateOf("") }
+    var advocateNameInput by remember { mutableStateOf("") }
+    var filingNumberInput by remember { mutableStateOf("") }
+    var yearInput by remember { mutableStateOf("2024") }
+    var benchIdInput by remember { mutableStateOf("0ba5ccaf") }
+    var stageInput by remember { mutableStateOf("BOTH") }
+    var scCaseTypeInput by remember { mutableStateOf("ANY") }
     var apiError by remember { mutableStateOf<String?>(null) }
 
-    val hasLiveCourtsApi = courtsApiBaseUrl.trim().startsWith("https://", ignoreCase = true)
+    val hasLiveCourtsApi = CourtCaseApiClient.hasConfiguredKey(courtsApiKey)
 
     LazyColumn(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
@@ -202,7 +218,8 @@ fun CaseTrackerTabContent(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.weight(1f)
                         ) {
                             Icon(
                                 imageVector = if (hasLiveCourtsApi) Icons.Rounded.CheckCircle else Icons.Rounded.Api,
@@ -211,7 +228,7 @@ fun CaseTrackerTabContent(
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = "Live All-Courts Case Status API",
+                                text = "E-Courts India API v17.0",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = LuxuryNavyPrimary
@@ -219,13 +236,13 @@ fun CaseTrackerTabContent(
                         }
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = if (hasLiveCourtsApi) Color(0xFFECFDF5) else Color(0xFFEFF6FF)
+                            color = if (hasLiveCourtsApi) Color(0xFFECFDF5) else Color(0xFFFFFBEB)
                         ) {
                             Text(
-                                text = if (hasLiveCourtsApi) "API LIVE" else "PORTALS READY",
+                                text = if (hasLiveCourtsApi) "API v17 LIVE" else "KEY NEEDED",
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                 fontWeight = FontWeight.ExtraBold,
-                                color = if (hasLiveCourtsApi) LuxurySuccess else LuxuryRoyalBlue,
+                                color = if (hasLiveCourtsApi) LuxurySuccess else Color(0xFF92400E),
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                             )
                         }
@@ -238,22 +255,150 @@ fun CaseTrackerTabContent(
                         CourtLevel.entries.forEach { level ->
                             LuxuryFilterChip(
                                 selected = selectedCourtLevel == level,
-                                onClick = { selectedCourtLevel = level },
-                                label = level.label
+                                onClick = {
+                                    selectedCourtLevel = level
+                                    if (level == CourtLevel.SUPREME_COURT && selectedSearchMode != EciSearchMode.PARTY_NAME) {
+                                        selectedSearchMode = EciSearchMode.PARTY_NAME
+                                    }
+                                },
+                                label = level.shortLabel
                             )
                         }
                     }
 
-                    OutlinedTextField(
-                        value = apiCnrInput,
-                        onValueChange = { apiCnrInput = it.uppercase().take(32) },
-                        label = { Text("Enter 16-Digit CNR / Diary / Case No.") },
-                        placeholder = { Text("e.g., DLCT01-004812-2026 or SLP(C) 1204/2026") },
-                        singleLine = true,
+                    // Search Mode Tabs matching E-Courts API v17 POST endpoints
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .testTag("courts_api_cnr_input")
-                    )
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        val modes = if (selectedCourtLevel == CourtLevel.SUPREME_COURT) {
+                            listOf(EciSearchMode.PARTY_NAME, EciSearchMode.CASE_CNR)
+                        } else {
+                            EciSearchMode.entries
+                        }
+                        modes.forEach { mode ->
+                            LuxuryFilterChip(
+                                selected = selectedSearchMode == mode,
+                                onClick = {
+                                    selectedSearchMode = mode
+                                    apiError = null
+                                },
+                                label = mode.shortLabel
+                            )
+                        }
+                    }
+
+                    when (selectedSearchMode) {
+                        EciSearchMode.CASE_CNR -> {
+                            OutlinedTextField(
+                                value = apiCnrInput,
+                                onValueChange = { apiCnrInput = it.uppercase().take(32) },
+                                label = { Text("16-Digit CNR Number") },
+                                placeholder = { Text("e.g., DLHC010003082023") },
+                                singleLine = true,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("courts_api_cnr_input")
+                            )
+                        }
+                        EciSearchMode.PARTY_NAME -> {
+                            OutlinedTextField(
+                                value = partyNameInput,
+                                onValueChange = { partyNameInput = it.take(80) },
+                                label = { Text("Party Name (Petitioner / Respondent)") },
+                                placeholder = { Text(if (selectedCourtLevel == CourtLevel.SUPREME_COURT) "e.g., Manish" else "e.g., ASHOK") },
+                                singleLine = true,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("courts_api_party_input")
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedTextField(
+                                    value = yearInput,
+                                    onValueChange = { yearInput = it.filter { c -> c.isDigit() }.take(4) },
+                                    label = { Text("Year") },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(0.75f)
+                                )
+                                if (selectedCourtLevel == CourtLevel.SUPREME_COURT) {
+                                    OutlinedTextField(
+                                        value = scCaseTypeInput,
+                                        onValueChange = { scCaseTypeInput = it.uppercase().take(20) },
+                                        label = { Text("Case Type") },
+                                        placeholder = { Text("ANY") },
+                                        singleLine = true,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                } else {
+                                    OutlinedTextField(
+                                        value = benchIdInput,
+                                        onValueChange = { benchIdInput = it.take(24) },
+                                        label = { Text("Bench ID") },
+                                        placeholder = { Text("0ba5ccaf") },
+                                        singleLine = true,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf("BOTH", "PENDING", "DISPOSED").forEach { st ->
+                                    LuxuryFilterChip(selected = stageInput == st, onClick = { stageInput = st }, label = st)
+                                }
+                            }
+                        }
+                        EciSearchMode.FILING_NUMBER -> {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedTextField(
+                                    value = filingNumberInput,
+                                    onValueChange = { filingNumberInput = it.take(24) },
+                                    label = { Text("Filing Number") },
+                                    placeholder = { Text("e.g., 102") },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                OutlinedTextField(
+                                    value = yearInput,
+                                    onValueChange = { yearInput = it.filter { c -> c.isDigit() }.take(4) },
+                                    label = { Text("Filing Year") },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(0.8f)
+                                )
+                            }
+                            OutlinedTextField(
+                                value = benchIdInput,
+                                onValueChange = { benchIdInput = it.take(24) },
+                                label = { Text("Bench ID") },
+                                placeholder = { Text("0ba5ccaf") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        EciSearchMode.ADVOCATE_NAME -> {
+                            OutlinedTextField(
+                                value = advocateNameInput,
+                                onValueChange = { advocateNameInput = it.take(80) },
+                                label = { Text("Advocate Full Name") },
+                                placeholder = { Text("e.g., Kunal Sharma") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            OutlinedTextField(
+                                value = benchIdInput,
+                                onValueChange = { benchIdInput = it.take(24) },
+                                label = { Text("Bench ID") },
+                                placeholder = { Text("0ba5ccaf") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf("BOTH", "PENDING", "DISPOSED").forEach { st ->
+                                    LuxuryFilterChip(selected = stageInput == st, onClick = { stageInput = st }, label = st)
+                                }
+                            }
+                        }
+                    }
 
                     if (apiError != null) {
                         Text(apiError.orEmpty(), color = VakilCrimson, style = MaterialTheme.typography.labelSmall)
@@ -265,12 +410,32 @@ fun CaseTrackerTabContent(
                     ) {
                         Button(
                             onClick = {
-                                if (apiCnrInput.trim().length < 4) {
-                                    apiError = "Enter a valid CNR or Case Number first."
+                                val err = when (selectedSearchMode) {
+                                    EciSearchMode.CASE_CNR -> if (apiCnrInput.trim().length < 4) "Enter a valid CNR (e.g. DLHC010003082023)." else null
+                                    EciSearchMode.PARTY_NAME -> if (partyNameInput.trim().length < 2) "Enter a Party Name." else null
+                                    EciSearchMode.FILING_NUMBER -> if (filingNumberInput.trim().isEmpty()) "Enter a Filing Number." else null
+                                    EciSearchMode.ADVOCATE_NAME -> if (advocateNameInput.trim().length < 2) "Enter an Advocate Name." else null
+                                }
+                                if (err != null) {
+                                    apiError = err
                                 } else {
                                     apiError = null
-                                    onFetchCaseFromApi(selectedCourtLevel, apiCnrInput.trim()) {
-                                        apiCnrInput = ""
+                                    if (selectedSearchMode == EciSearchMode.CASE_CNR) {
+                                        onFetchCaseFromApi(selectedCourtLevel, apiCnrInput.trim()) {}
+                                    } else {
+                                        onExecuteEciSearch(
+                                            EciSearchRequest(
+                                                courtLevel = selectedCourtLevel,
+                                                mode = selectedSearchMode,
+                                                partyName = partyNameInput.trim(),
+                                                advocateName = advocateNameInput.trim(),
+                                                filingNumber = filingNumberInput.trim(),
+                                                year = yearInput.trim().ifBlank { "2024" },
+                                                stage = stageInput,
+                                                benchId = benchIdInput.trim().ifBlank { "0ba5ccaf" },
+                                                caseType = scCaseTypeInput.trim().ifBlank { "ANY" }
+                                            )
+                                        ) {}
                                     }
                                 }
                             },
@@ -284,7 +449,11 @@ fun CaseTrackerTabContent(
                         ) {
                             Icon(Icons.Rounded.CloudSync, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Fetch & Track", fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                            Text(
+                                text = if (selectedSearchMode == EciSearchMode.CASE_CNR) "Fetch & Track" else "Search E-Courts",
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1
+                            )
                         }
 
                         OutlinedButton(
@@ -304,6 +473,60 @@ fun CaseTrackerTabContent(
                             Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(15.dp))
                             Spacer(modifier = Modifier.width(4.dp))
                             Text("Official Portal", fontWeight = FontWeight.Bold, color = LuxuryRoyalBlue, maxLines = 1)
+                        }
+                    }
+
+                    // Live E-Courts API v17 Search Results
+                    if (eciSearchResults.isNotEmpty()) {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color(0xFFF6F9FF),
+                            border = BorderStroke(1.dp, LuxuryRoyalBlue.copy(alpha = 0.28f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Search Results (${eciSearchResults.size})",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = LuxuryNavyPrimary
+                                    )
+                                    TextButton(onClick = onClearEciResults) {
+                                        Text("Clear", style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
+                                eciSearchResults.forEach { res ->
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = Color.White,
+                                        border = BorderStroke(1.dp, Color(0xFFDCE6F5)),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(10.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                Text(res.caseTitle, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = LuxuryNavyPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                                Text("${res.caseNumber} • ${res.currentStatus}", style = MaterialTheme.typography.labelSmall, color = LuxuryRoyalBlue)
+                                                Text(res.latestUpdate, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp), color = LuxuryNavySecondary.copy(alpha = 0.78f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                            }
+                                            OutlinedButton(
+                                                onClick = { onSaveEciResult(selectedCourtLevel, res) },
+                                                shape = RoundedCornerShape(10.dp)
+                                            ) {
+                                                Text("Track", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }

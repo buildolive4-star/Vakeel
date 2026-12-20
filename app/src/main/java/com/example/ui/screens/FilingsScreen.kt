@@ -73,6 +73,8 @@ import com.example.data.ApplicationStage
 import com.example.data.CompliancePreset
 import com.example.data.ComplianceTask
 import com.example.data.CourtLevel
+import com.example.data.EciSearchRequest
+import com.example.data.EciSearchResultItem
 import com.example.data.EntityTypeOption
 import com.example.data.ServiceApplication
 import com.example.data.TrackedCaseEntity
@@ -113,6 +115,8 @@ fun FilingsScreen(
     compliancesState: UiState<List<ComplianceTask>>,
     trackedCasesState: UiState<List<TrackedCaseEntity>>,
     courtsApiBaseUrl: String = "",
+    courtsApiKey: String = "",
+    eciSearchResults: List<EciSearchResultItem> = emptyList(),
     initialSegment: Int = 0,
     isBusy: Boolean,
     onExploreServices: () -> Unit,
@@ -123,6 +127,9 @@ fun FilingsScreen(
     onToggleCompliance: (ComplianceTask) -> Unit,
     onDeleteCompliance: (String) -> Unit,
     onFetchCaseFromApi: (courtLevel: CourtLevel, cnrOrCaseNo: String, onDone: () -> Unit) -> Unit = { _, _, _ -> },
+    onExecuteEciSearch: (request: EciSearchRequest, onDone: () -> Unit) -> Unit = { _, _ -> },
+    onSaveEciResult: (courtLevel: CourtLevel, item: EciSearchResultItem) -> Unit = { _, _ -> },
+    onClearEciResults: () -> Unit = {},
     onAddTrackedCase: (
         caseNumber: String,
         caseTitle: String,
@@ -196,8 +203,13 @@ fun FilingsScreen(
             1 -> CaseTrackerTabContent(
                 casesState = trackedCasesState,
                 courtsApiBaseUrl = courtsApiBaseUrl,
+                courtsApiKey = courtsApiKey,
+                eciSearchResults = eciSearchResults,
                 isBusy = isBusy,
                 onFetchCaseFromApi = onFetchCaseFromApi,
+                onExecuteEciSearch = onExecuteEciSearch,
+                onSaveEciResult = onSaveEciResult,
+                onClearEciResults = onClearEciResults,
                 onAddCase = onAddTrackedCase,
                 onAddHearingUpdate = onUpdateTrackedCaseHearing,
                 onToggleAlerts = onToggleTrackedCaseAlerts,

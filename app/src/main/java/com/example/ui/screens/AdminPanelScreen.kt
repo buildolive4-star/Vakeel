@@ -100,6 +100,7 @@ fun AdminPanelScreen(
         rentApiUrl: String,
         courtsApiUrl: String,
         courtsApiKey: String,
+        esahayakStampApiKey: String,
         razorpayKeyId: String,
         razorpayPaymentLinkUrl: String
     ) -> Unit,
@@ -214,7 +215,7 @@ private fun AdminPricingAndServicesTab(
     pricingConfig: AppPricingConfig,
     managedServices: List<ManagedServiceEntity>,
     isBusy: Boolean,
-    onSaveConfig: (Long, Long, String, String, String, String, String) -> Unit,
+    onSaveConfig: (Long, Long, String, String, String, String, String, String) -> Unit,
     onEditService: (ManagedServiceEntity) -> Unit,
     onOpenAddService: () -> Unit
 ) {
@@ -232,6 +233,9 @@ private fun AdminPricingAndServicesTab(
     }
     var courtsApiKey by remember(pricingConfig.updatedAtMillis) {
         mutableStateOf(pricingConfig.courtsApiKey)
+    }
+    var esahayakStampApiKey by remember(pricingConfig.updatedAtMillis) {
+        mutableStateOf(pricingConfig.esahayakStampApiKey)
     }
     var razorpayKeyId by remember(pricingConfig.updatedAtMillis) {
         mutableStateOf(pricingConfig.razorpayKeyId)
@@ -337,8 +341,8 @@ private fun AdminPricingAndServicesTab(
                     OutlinedTextField(
                         value = courtsApiUrl,
                         onValueChange = { courtsApiUrl = it.take(200) },
-                        label = { Text("All-Courts Case API Base URL (HTTPS)") },
-                        placeholder = { Text("https://api.ecourts-partner.in/v1/") },
+                        label = { Text("E-Courts API v17 Base URL (Optional override)") },
+                        placeholder = { Text("https://apis.akshit.net/eciapi/17") },
                         singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -346,13 +350,23 @@ private fun AdminPricingAndServicesTab(
                     )
                     OutlinedTextField(
                         value = courtsApiKey,
-                        onValueChange = { courtsApiKey = it.take(140) },
-                        label = { Text("All-Courts API Key (Optional)") },
-                        placeholder = { Text("Bearer token or partner API key") },
+                        onValueChange = { courtsApiKey = it.take(240) },
+                        label = { Text("E-Courts API v17 Authorization Key") },
+                        placeholder = { Text("Value for Authorization header") },
                         singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("admin_courts_api_key_input")
+                    )
+                    OutlinedTextField(
+                        value = esahayakStampApiKey,
+                        onValueChange = { esahayakStampApiKey = it.take(240) },
+                        label = { Text("eSahayak Stamp API v2.1 Bearer Key") },
+                        placeholder = { Text("sk_test_... (Sandbox) or sk_live_... (Live)") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("admin_esahayak_stamp_key_input")
                     )
                     Button(
                         onClick = {
@@ -362,6 +376,7 @@ private fun AdminPricingAndServicesTab(
                                 rentApiUrl.trim(),
                                 courtsApiUrl.trim(),
                                 courtsApiKey.trim(),
+                                esahayakStampApiKey.trim(),
                                 razorpayKeyId.trim(),
                                 razorpayLinkUrl.trim()
                             )

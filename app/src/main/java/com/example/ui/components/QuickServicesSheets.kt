@@ -32,6 +32,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -542,6 +543,7 @@ fun RentAgreementSheet(
     defaultPhone: String,
     isBusy: Boolean,
     onDismiss: () -> Unit,
+    onOpenEsahayakStamp: ((landlord: String, tenant: String, phone: String, state: String) -> Unit)? = null,
     onSubmit: (
         landlordName: String,
         tenantName: String,
@@ -980,6 +982,22 @@ fun RentAgreementSheet(
                         fontWeight = FontWeight.ExtraBold,
                         color = VakilGold
                     )
+                }
+            }
+
+            if (onOpenEsahayakStamp != null) {
+                OutlinedButton(
+                    onClick = { onOpenEsahayakStamp(landlordName.trim(), tenantName.trim(), phone.trim(), state) },
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, LuxuryRoyalBlue),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("ra_order_estamp_button")
+                ) {
+                    Icon(Icons.Rounded.VerifiedUser, contentDescription = null, modifier = Modifier.size(16.dp), tint = LuxuryRoyalBlue)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Order Official e-Stamp (eSahayak API)", fontWeight = FontWeight.Bold, color = LuxuryRoyalBlue)
                 }
             }
 
