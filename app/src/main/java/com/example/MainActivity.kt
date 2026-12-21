@@ -188,10 +188,19 @@ private fun VakeelDeskAppRoot() {
     val esahayakState by viewModel.esahayakState.collectAsStateWithLifecycle()
     val isBusy by viewModel.busy.collectAsStateWithLifecycle()
 
+    var showOpeningSplash by remember { mutableStateOf(true) }
+
     LaunchedEffect(viewModel) {
         viewModel.feedback.collect { message ->
             snackbarHostState.showSnackbar(message)
         }
+    }
+
+    if (showOpeningSplash) {
+        com.example.ui.components.OpeningSplashScreen(
+            onFinished = { showOpeningSplash = false }
+        )
+        return
     }
 
     when (val sState = sessionState) {
@@ -271,6 +280,7 @@ private fun VakeelDeskAppRoot() {
             var showDocGeneratorSheet by remember { mutableStateOf(false) }
             var showEmergencyHelpSheet by remember { mutableStateOf(false) }
             var showLawCoursesSheet by remember { mutableStateOf(false) }
+            var lawCoursesInitialTab by remember { mutableStateOf(0) }
             var showEsahayakStampSheet by remember { mutableStateOf(false) }
             var stampPrefillFirstParty by remember { mutableStateOf("") }
             var stampPrefillSecondParty by remember { mutableStateOf("") }
@@ -408,7 +418,14 @@ private fun VakeelDeskAppRoot() {
                                             currentTab = MainTab.FILINGS
                                         },
                                         onOpenEmergencyHelp = { showEmergencyHelpSheet = true },
-                                        onOpenLawCourses = { showLawCoursesSheet = true },
+                                        onOpenLawCourses = {
+                                            lawCoursesInitialTab = 0
+                                            showLawCoursesSheet = true
+                                        },
+                                        onOpenAcademyTab = { tabIdx ->
+                                            lawCoursesInitialTab = tabIdx
+                                            showLawCoursesSheet = true
+                                        },
                                         onOpenEsahayakStamp = {
                                             stampPrefillFirstParty = defaultUserName
                                             stampPrefillSecondParty = ""
@@ -982,6 +999,7 @@ private fun VakeelDeskAppRoot() {
 
             if (showLawCoursesSheet) {
                 LawCoursesSheet(
+                    initialTab = lawCoursesInitialTab,
                     defaultName = defaultUserName,
                     defaultPhone = defaultUserPhone,
                     defaultEmail = activeSession.email.ifBlank { userProfile?.email.orEmpty() },

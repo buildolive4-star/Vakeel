@@ -107,6 +107,7 @@ fun HomeScreen(
     onOpenCaseTracker: () -> Unit = {},
     onOpenEmergencyHelp: () -> Unit = {},
     onOpenLawCourses: () -> Unit = {},
+    onOpenAcademyTab: (Int) -> Unit = { onOpenLawCourses() },
     onOpenEsahayakStamp: () -> Unit = {},
     onShowMessage: (String) -> Unit = {}
 ) {
@@ -165,6 +166,28 @@ fun HomeScreen(
             onOpenMatchEnquiry = { onOpenMatchEnquiry("General Legal Consultation") },
             onOpenTrackRequest = onOpenTrackRequest,
             onOpenEmergencyHelp = onOpenEmergencyHelp
+        )
+
+        // 1B. Search Bar moved to the top for instant discovery
+        CompactSearchPill(
+            pulse = glowPulse,
+            onOpenSearchSheet = {
+                triggerVoiceInSearch = false
+                showSearchSheet = true
+            },
+            onVoiceSearchClick = {
+                triggerVoiceInSearch = true
+                showSearchSheet = true
+            }
+        )
+
+        // 1C. BAR & ICAI VERIFIED DESK Dark Navy Banner moved up right beneath Search Bar
+        ConsultationHeroBanner(
+            pricingConfig = pricingConfig,
+            phase = motionPhase,
+            pulse = glowPulse,
+            reducedMotion = reducedMotion,
+            onGoToConsult = onGoToConsult
         )
 
         // Compact 1-Line Partner Leads Banner when logged in as ADV/CA/CS
@@ -362,59 +385,245 @@ fun HomeScreen(
             }
         }
 
-        // 2C. Law Courses (BA.LL.B / LL.M Admission + FREE Courses) Banner
+        // 2B-2. FREE 5,000+ Legal Draft Formats (Direct English & Hindi Google Drive Bundles)
+        val homeContext = androidx.compose.ui.platform.LocalContext.current
         Surface(
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(14.dp),
             color = Color(0xFFFFFBF0),
-            border = BorderStroke(1.1.dp, LuxuryGold.copy(alpha = 0.72f)),
-            shadowElevation = 3.dp,
+            border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.65f)),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp)
-                .luxuryBounceClick { onOpenLawCourses() }
-                .testTag("home_law_courses_btn")
+                .testTag("home_free_drafts_strip")
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Description,
+                    contentDescription = "Free Legal Drafts",
+                    tint = LuxuryNavyPrimary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "FREE 5,000+ Legal Drafts",
+                        style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
+                        fontWeight = FontWeight.ExtraBold,
+                        color = LuxuryNavyObsidian,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = "Ready Google Drive Formats",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                        color = LuxuryNavyPrimary.copy(alpha = 0.72f),
+                        maxLines = 1
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = LuxuryNavyPrimary,
+                    onClick = {
+                        runCatching {
+                            homeContext.startActivity(
+                                android.content.Intent(
+                                    android.content.Intent.ACTION_VIEW,
+                                    android.net.Uri.parse("https://drive.google.com/drive/folders/1-RSQqN3O-srYJ1t26pJSjjoPznwecX7T")
+                                )
+                            )
+                        }
+                    },
+                    modifier = Modifier.testTag("home_english_drafts_btn")
+                ) {
+                    Text(
+                        text = "English",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        fontWeight = FontWeight.ExtraBold,
+                        color = LuxuryGold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = LuxuryGold,
+                    onClick = {
+                        runCatching {
+                            homeContext.startActivity(
+                                android.content.Intent(
+                                    android.content.Intent.ACTION_VIEW,
+                                    android.net.Uri.parse("https://drive.google.com/drive/folders/1_iNe1zbXlAv5Q2MVomPUNorKbTVk1lSs")
+                                )
+                            )
+                        }
+                    },
+                    modifier = Modifier.testTag("home_hindi_drafts_btn")
+                ) {
+                    Text(
+                        text = "Hindi",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        fontWeight = FontWeight.ExtraBold,
+                        color = LuxuryNavyObsidian,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
+            }
+        }
+
+        // 2C. VakeelDesk Academy Main Button (Admissions Inside) + Separate Buttons for Courses, AIBE & AOR, Judiciary
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(15.dp),
+                color = Color(0xFFFFFBF0),
+                border = BorderStroke(1.1.dp, LuxuryGold.copy(alpha = 0.72f)),
+                shadowElevation = 2.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .luxuryBounceClick { onOpenAcademyTab(0) }
+                    .testTag("home_law_courses_btn")
             ) {
                 Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f)
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.School,
+                            contentDescription = "VakeelDesk Academy",
+                            tint = LuxuryNavyPrimary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "VakeelDesk Academy",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = LuxuryNavyObsidian,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = "BA.LL.B / LL.M Admission • ₹2,000/mo EMI • Free Hostel",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                color = LuxuryRoyalBlue,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                     Icon(
-                        imageVector = Icons.Rounded.School,
-                        contentDescription = "Law Courses & Admissions",
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = "Open VakeelDesk Academy",
                         tint = LuxuryNavyPrimary,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(16.dp)
                     )
-                    Column(modifier = Modifier.weight(1f)) {
+                }
+            }
+
+            // Separate quick buttons requested by Aaryan Vakil
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color(0xFFECFDF5),
+                    border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.45f)),
+                    onClick = { onOpenAcademyTab(1) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("home_free_courses_btn")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
                         Text(
-                            text = "VakeelDesk Academy",
-                            style = MaterialTheme.typography.titleSmall,
+                            text = "Free Courses",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
                             fontWeight = FontWeight.ExtraBold,
-                            color = LuxuryNavyObsidian,
+                            color = Color(0xFF065F46),
                             maxLines = 1
                         )
                         Text(
-                            text = "BA.LL.B / LL.M • ₹2,000/mo EMI • 17 FREE Courses • AIBE & Judiciary",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                            color = LuxuryRoyalBlue,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 2
+                            text = "17 Certificates",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                            color = Color(0xFF047857),
+                            maxLines = 1
                         )
                     }
                 }
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                    contentDescription = "Open VakeelDesk Academy",
-                    tint = LuxuryNavyPrimary,
-                    modifier = Modifier.size(16.dp)
-                )
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color(0xFFEEF2FF),
+                    border = BorderStroke(1.dp, LuxuryRoyalBlue.copy(alpha = 0.4f)),
+                    onClick = { onOpenAcademyTab(2) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("home_aibe_aor_btn")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "AIBE & AOR",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                            fontWeight = FontWeight.ExtraBold,
+                            color = LuxuryNavyPrimary,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = "MCQ & Guides",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                            color = LuxuryRoyalBlue,
+                            maxLines = 1
+                        )
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color(0xFFFFF7ED),
+                    border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.65f)),
+                    onClick = { onOpenAcademyTab(3) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("home_judiciary_btn")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "Judiciary Prep",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color(0xFF9A3412),
+                            maxLines = 1
+                        )
+                        Text(
+                            text = "24 Free Portals",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                            color = Color(0xFFC2410C),
+                            maxLines = 1
+                        )
+                    }
+                }
             }
         }
 
@@ -476,27 +685,7 @@ fun HomeScreen(
             }
         }
 
-        // 3. Compact Smart Search Pill + Voice Button
-        CompactSearchPill(
-            pulse = glowPulse,
-            onOpenSearchSheet = {
-                triggerVoiceInSearch = false
-                showSearchSheet = true
-            },
-            onVoiceSearchClick = {
-                triggerVoiceInSearch = true
-                showSearchSheet = true
-            }
-        )
-
-        // 4. BAR & ICAI VERIFIED DESK Dark Navy Banner with 3D Golden Justice Scales
-        ConsultationHeroBanner(
-            pricingConfig = pricingConfig,
-            phase = motionPhase,
-            pulse = glowPulse,
-            reducedMotion = reducedMotion,
-            onGoToConsult = onGoToConsult
-        )
+        // Search pill & BAR/ICAI banner moved to the top below header for instant visibility
 
         // 5. Compact 1-Line Activity Strip (Animated Counters + Track CTA)
         CompactActivityStrip(

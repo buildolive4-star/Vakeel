@@ -87,6 +87,7 @@ import com.example.ui.theme.VakilOnGold
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun LawCoursesSheet(
+    initialTab: Int = 0,
     defaultName: String,
     defaultPhone: String,
     defaultEmail: String,
@@ -108,8 +109,8 @@ fun LawCoursesSheet(
 ) {
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    // 0 = Admissions, 1 = 17 FREE Courses, 2 = AIBE Academy, 3 = 24 Judiciary Resources
-    var activeTab by remember { mutableIntStateOf(0) }
+    // 0 = Admissions, 1 = 17 FREE Courses, 2 = AIBE & AOR, 3 = 24 Judiciary Resources
+    var activeTab by remember(initialTab) { mutableIntStateOf(initialTab) }
 
     var selectedCourse by remember { mutableStateOf("BA.LL.B (5-Year Course)") }
     var studentName by remember { mutableStateOf(defaultName) }
@@ -147,10 +148,10 @@ fun LawCoursesSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp)
+                .padding(horizontal = 16.dp)
                 .navigationBarsPadding()
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             // Hero Header Card: VakeelDesk Academy
             Surface(
@@ -227,7 +228,7 @@ fun LawCoursesSheet(
                 listOf(
                     Triple(0, "Admissions", "courses_tab_admission"),
                     Triple(1, "FREE Courses (${VakeelDeskAcademyData.freeCourses.size})", "courses_tab_free"),
-                    Triple(2, "AIBE Academy", "courses_tab_aibe"),
+                    Triple(2, "AIBE & AOR", "courses_tab_aibe"),
                     Triple(3, "Judiciary (${VakeelDeskAcademyData.judiciaryResources.size})", "courses_tab_judiciary")
                 ).forEach { (idx, label, tag) ->
                     val selected = activeTab == idx
@@ -272,9 +273,10 @@ fun LawCoursesSheet(
                         Image(
                             painter = painterResource(id = R.drawable.vakeeldesk_academy_poster),
                             contentDescription = "VakeelDesk Legal Academy Admission 2026-27 Poster",
-                            contentScale = ContentScale.FillWidth,
+                            contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .height(230.dp)
                                 .clip(RoundedCornerShape(18.dp))
                         )
                     }
@@ -433,23 +435,25 @@ fun LawCoursesSheet(
                         }
                     }
 
-                    // Admission Form Fields
-                    OutlinedTextField(
-                        value = studentName,
-                        onValueChange = { studentName = it.take(80) },
-                        label = { Text("Student Full Name *") },
-                        singleLine = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("course_student_name_input")
-                    )
-                    OutlinedTextField(
-                        value = fatherName,
-                        onValueChange = { fatherName = it.take(80) },
-                        label = { Text("Father's / Guardian Name *") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    // Compact 2-Column Admission Form Fields
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = studentName,
+                            onValueChange = { studentName = it.take(80) },
+                            label = { Text("Student Name *") },
+                            singleLine = true,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("course_student_name_input")
+                        )
+                        OutlinedTextField(
+                            value = fatherName,
+                            onValueChange = { fatherName = it.take(80) },
+                            label = { Text("Father / Guardian *") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedTextField(
                             value = phone,

@@ -99,81 +99,31 @@ data class GovtHelplineItem(
     val accent: Color
 )
 
-private val indianGovtHelplines = listOf(
-    GovtHelplineItem(
-        id = "police",
-        title = "Police Helpline",
-        number = "100",
-        alternateNumber = "112",
-        hindiPurpose = "पुलिस सहायता (112 भी इस्तेमाल करें)",
-        englishPurpose = "Emergency Police & National ERSS",
-        icon = Icons.Rounded.LocalPolice,
-        accent = Color(0xFF1D4ED8)
-    ),
-    GovtHelplineItem(
-        id = "women_police",
-        title = "Women Police Helpline",
-        number = "1091",
-        hindiPurpose = "महिला सुरक्षा",
-        englishPurpose = "24x7 Women Safety & Protection",
-        icon = Icons.Rounded.Shield,
-        accent = LuxuryPinkGold
-    ),
-    GovtHelplineItem(
-        id = "ambulance",
-        title = "Ambulance Service",
-        number = "102",
-        hindiPurpose = "मेडिकल इमरजेंसी",
-        englishPurpose = "Emergency Medical Ambulance",
-        icon = Icons.Rounded.LocalHospital,
-        accent = VakilCrimson
-    ),
-    GovtHelplineItem(
-        id = "fire",
-        title = "Fire Emergency",
-        number = "101",
-        hindiPurpose = "आग लगने पर",
-        englishPurpose = "Fire Brigade & Rescue",
-        icon = Icons.Rounded.FireTruck,
-        accent = LuxuryOrange
-    ),
-    GovtHelplineItem(
-        id = "road_accident",
-        title = "Road Accident Helpline",
-        number = "1073",
-        hindiPurpose = "सड़क दुर्घटना सहायता",
-        englishPurpose = "Highway & Road Accident Rescue",
-        icon = Icons.Rounded.NoCrash,
-        accent = VakilAmber
-    ),
-    GovtHelplineItem(
-        id = "senior_citizen",
-        title = "Senior Citizen Helpline",
-        number = "14567",
-        hindiPurpose = "बुजुर्गों की सहायता",
-        englishPurpose = "Elder Line (Care, Pension & Legal)",
-        icon = Icons.Rounded.VolunteerActivism,
-        accent = LuxuryTeal
-    ),
-    GovtHelplineItem(
-        id = "consumer",
-        title = "National Consumer Helpline",
-        number = "1915",
-        hindiPurpose = "ग्राहक शिकायत",
-        englishPurpose = "Consumer Grievance & Fraud",
-        icon = Icons.Rounded.SupportAgent,
-        accent = LuxuryRoyalBlue
-    ),
-    GovtHelplineItem(
-        id = "human_rights",
-        title = "Human Rights Commission",
-        number = "14433",
-        hindiPurpose = "मानवाधिकार शिकायत",
-        englishPurpose = "NHRC Rights Violation Complaint",
-        icon = Icons.Rounded.HealthAndSafety,
-        accent = LuxuryViolet
-    )
+private val nationalLegalEmergencyHelplines = listOf(
+    GovtHelplineItem("erss", "All-in-One Emergency (ERSS)", "112", null, "सभी आपातकालीन सहायता", "National Emergency Response", Icons.Rounded.Emergency, Color(0xFFB91C1C)),
+    GovtHelplineItem("nalsa", "NALSA Legal Aid Helpline", "15100", null, "मुफ्त कानूनी सहायता", "Free Legal Aid & Advice", Icons.Rounded.Gavel, LuxuryNavyPrimary),
+    GovtHelplineItem("police", "Police Emergency", "100", "112", "पुलिस सहायता (112 भी)", "Emergency Police Support", Icons.Rounded.LocalPolice, Color(0xFF1D4ED8)),
+    GovtHelplineItem("women_police", "Women Police Helpline", "1091", null, "महिला पुलिस सहायता", "Women Police Protection", Icons.Rounded.Shield, LuxuryPinkGold),
+    GovtHelplineItem("women_helpline", "Women Helpline", "181", null, "महिला हेल्पलाइन 24×7", "Women Safety & Rescue", Icons.Rounded.VolunteerActivism, Color(0xFFDB2777)),
+    GovtHelplineItem("child", "Child Helpline", "1098", null, "चाइल्ड हेल्पलाइन", "Child Protection & Aid", Icons.Rounded.HealthAndSafety, LuxuryOrange),
+    GovtHelplineItem("cyber_fraud", "Cyber Financial Fraud", "1930", null, "साइबर क्राइम व धोखाधड़ी", "Report Online Fraud 24×7", Icons.Rounded.Bolt, LuxuryViolet),
+    GovtHelplineItem("cyber_old", "Legacy Cyber Fraud Line", "155260", "1930", "पुराना नंबर; 1930 इस्तेमाल करें", "Older Cyber Line (Use 1930)", Icons.Rounded.SupportAgent, LuxuryNavySecondary),
+    GovtHelplineItem("senior_citizen", "Elderly Citizen Helpline", "14567", null, "बुजुर्गों की सहायता (Elder Line)", "Senior Care, Pension & Legal", Icons.Rounded.VolunteerActivism, LuxuryTeal),
+    GovtHelplineItem("tele_manas", "Tele-MANAS Mental Health", "14416", null, "मानसिक स्वास्थ्य सहायता", "24×7 Mental Health Support", Icons.Rounded.HealthAndSafety, Color(0xFF0F766E))
 )
+
+private val specialCitizenSupportHelplines = listOf(
+    GovtHelplineItem("tele_law", "Tele-Law Legal Assistance", "14454", null, "टेली-लॉ कानूनी सहायता", "Pre-Litigation Legal Advice", Icons.Rounded.Gavel, LuxuryRoyalBlue),
+    GovtHelplineItem("human_rights", "NHRC Human Rights Helpline", "14433", null, "मानवाधिकार शिकायत", "National Human Rights Comm.", Icons.Rounded.HealthAndSafety, LuxuryViolet),
+    GovtHelplineItem("consumer", "National Consumer Helpline", "1915", null, "ग्राहक शिकायत", "Consumer Grievance & Fraud", Icons.Rounded.SupportAgent, LuxuryRoyalBlue),
+    GovtHelplineItem("disaster", "State Disaster Relief", "1070", null, "राज्य आपदा सहायता", "State Disaster Management", Icons.Rounded.Emergency, VakilAmber),
+    GovtHelplineItem("ambulance", "National Ambulance Service", "102", null, "मेडिकल इमरजेंसी", "Emergency Medical Ambulance", Icons.Rounded.LocalHospital, VakilCrimson),
+    GovtHelplineItem("fire", "Fire Emergency", "101", null, "आग लगने पर", "Fire Brigade & Rescue", Icons.Rounded.FireTruck, LuxuryOrange),
+    GovtHelplineItem("road_accident", "Road Accident Helpline", "1073", null, "सड़क दुर्घटना सहायता", "Highway & Accident Rescue", Icons.Rounded.NoCrash, VakilAmber),
+    GovtHelplineItem("manas_narcotics", "MANAS Narcotics Helpline", "1933", null, "नशा निरोधक हेल्पलाइन", "National Narcotics Helpline", Icons.Rounded.Shield, Color(0xFF991B1B))
+)
+
+private val indianGovtHelplines = nationalLegalEmergencyHelplines + specialCitizenSupportHelplines
 
 private val emergencyCategories = listOf(
     "Arrest / Bail Urgent",
@@ -317,108 +267,25 @@ fun EmergencyLegalHelpSheet(
                         }
                     }
 
-                    indianGovtHelplines.forEach { helpline ->
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = Color.White,
-                            border = BorderStroke(1.dp, helpline.accent.copy(alpha = 0.25f)),
-                            shadowElevation = 2.dp,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("helpline_card_${helpline.id}")
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(38.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(helpline.accent.copy(alpha = 0.12f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = helpline.icon,
-                                        contentDescription = helpline.title,
-                                        tint = helpline.accent,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
+                    Text(
+                        text = "1. National Legal & Emergency Helplines (${nationalLegalEmergencyHelplines.size})",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = LuxuryNavyObsidian
+                    )
+                    nationalLegalEmergencyHelplines.forEach { helpline ->
+                        GovtHelplineRowCard(helpline = helpline, onDial = ::dialNumber)
+                    }
 
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    Text(
-                                        text = helpline.title,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = LuxuryNavyObsidian,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = "${helpline.hindiPurpose} • ${helpline.englishPurpose}",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                                        color = LuxuryNavySecondary.copy(alpha = 0.78f),
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Surface(
-                                        shape = RoundedCornerShape(50),
-                                        color = helpline.accent,
-                                        modifier = Modifier
-                                            .luxuryBounceClick { dialNumber(helpline.number) }
-                                            .testTag("dial_helpline_${helpline.number}")
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Call,
-                                                contentDescription = "Call ${helpline.title} ${helpline.number}",
-                                                tint = Color.White,
-                                                modifier = Modifier.size(14.dp)
-                                            )
-                                            Text(
-                                                text = helpline.number,
-                                                style = MaterialTheme.typography.labelMedium,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                color = Color.White
-                                            )
-                                        }
-                                    }
-
-                                    if (helpline.alternateNumber != null) {
-                                        Surface(
-                                            shape = RoundedCornerShape(50),
-                                            color = VakilCrimsonSoft,
-                                            border = BorderStroke(1.dp, VakilCrimson.copy(alpha = 0.45f)),
-                                            modifier = Modifier
-                                                .luxuryBounceClick { dialNumber(helpline.alternateNumber) }
-                                                .testTag("dial_helpline_${helpline.alternateNumber}")
-                                        ) {
-                                            Text(
-                                                text = helpline.alternateNumber,
-                                                style = MaterialTheme.typography.labelMedium,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                color = VakilCrimson,
-                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "2. Special Legal & Citizen Support (${specialCitizenSupportHelplines.size})",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = LuxuryNavyObsidian
+                    )
+                    specialCitizenSupportHelplines.forEach { helpline ->
+                        GovtHelplineRowCard(helpline = helpline, onDial = ::dialNumber)
                     }
                 }
 
@@ -635,6 +502,113 @@ fun EmergencyLegalHelpSheet(
                 }
 
                 Spacer(modifier = Modifier.height(14.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun GovtHelplineRowCard(
+    helpline: GovtHelplineItem,
+    onDial: (String) -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, helpline.accent.copy(alpha = 0.25f)),
+        shadowElevation = 1.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("helpline_card_${helpline.id}")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(helpline.accent.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = helpline.icon,
+                    contentDescription = helpline.title,
+                    tint = helpline.accent,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(1.dp)
+            ) {
+                Text(
+                    text = helpline.title,
+                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.5.sp),
+                    fontWeight = FontWeight.ExtraBold,
+                    color = LuxuryNavyObsidian,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "${helpline.hindiPurpose} • ${helpline.englishPurpose}",
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                    color = LuxuryNavySecondary.copy(alpha = 0.78f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = helpline.accent,
+                    modifier = Modifier
+                        .luxuryBounceClick { onDial(helpline.number) }
+                        .testTag("dial_helpline_${helpline.number}")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Call,
+                            contentDescription = "Call ${helpline.title} ${helpline.number}",
+                            tint = Color.White,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Text(
+                            text = helpline.number,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color.White
+                        )
+                    }
+                }
+                if (helpline.alternateNumber != null) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = VakilCrimsonSoft,
+                        border = BorderStroke(1.dp, VakilCrimson.copy(alpha = 0.45f)),
+                        modifier = Modifier
+                            .luxuryBounceClick { onDial(helpline.alternateNumber) }
+                            .testTag("dial_helpline_${helpline.alternateNumber}")
+                    ) {
+                        Text(
+                            text = helpline.alternateNumber,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = VakilCrimson,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 7.dp)
+                        )
+                    }
+                }
             }
         }
     }

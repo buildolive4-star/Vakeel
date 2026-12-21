@@ -241,10 +241,10 @@ fun CourtMarriageSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 16.dp)
                 .navigationBarsPadding()
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             LuxurySheetHeaderCard(
                 stickerRes = R.drawable.img_sticker_court_marriage,
@@ -413,9 +413,8 @@ fun CourtMarriageSheet(
                 value = fullAddress,
                 onValueChange = { fullAddress = it.take(200) },
                 label = { Text("Full Current Address *") },
-                placeholder = { Text("House No, Street, Locality, PIN Code") },
-                minLines = 2,
-                maxLines = 3,
+                placeholder = { Text("House No, Street, Locality, PIN") },
+                singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -447,9 +446,8 @@ fun CourtMarriageSheet(
             OutlinedTextField(
                 value = notes,
                 onValueChange = { notes = it.take(300) },
-                label = { Text("Additional Details (Inter-religion / NRI / Special request)") },
-                minLines = 2,
-                maxLines = 3,
+                label = { Text("Notes (Inter-religion / NRI / Special request)") },
+                singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -712,8 +710,7 @@ fun RentAgreementSheet(
                 onValueChange = { propertyAddress = it.take(240) },
                 label = { Text("Property Address *") },
                 placeholder = { Text("e.g., Flat 302, Sector 62, Noida 201309") },
-                minLines = 2,
-                maxLines = 3,
+                singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("ra_address_input")
@@ -721,10 +718,8 @@ fun RentAgreementSheet(
             OutlinedTextField(
                 value = furnishedItems,
                 onValueChange = { furnishedItems = it.take(300) },
-                label = { Text("Furnished Items (Optional — one per line)") },
-                placeholder = { Text("e.g., 2 ACs, 1 Bed, Wardrobe, Fridge") },
-                minLines = 2,
-                maxLines = 4,
+                label = { Text("Furnished Items (Optional — e.g., 2 ACs, Bed, Fridge)") },
+                singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -781,8 +776,8 @@ fun RentAgreementSheet(
                 )
             }
             Text("Rent Due Day (Each Month)", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("1st", "5th", "7th", "10th").forEach { day ->
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("1st", "5th", "10th", "15th", "30th").forEach { day ->
                     LuxuryFilterChip(selected = rentDueDay == day, onClick = { rentDueDay = day }, label = day)
                 }
             }
@@ -835,33 +830,29 @@ fun RentAgreementSheet(
                     LuxuryFilterChip(selected = landlordPartyType == pt, onClick = { landlordPartyType = pt }, label = pt)
                 }
             }
-            OutlinedTextField(
-                value = landlordName,
-                onValueChange = { landlordName = it.take(80) },
-                label = { Text("Landlord Full Name *") },
-                singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("ra_landlord_input")
-            )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                idTypes.forEach { idt ->
-                    LuxuryFilterChip(selected = landlordIdType == idt, onClick = { landlordIdType = idt }, label = idt)
-                }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = landlordName,
+                    onValueChange = { landlordName = it.take(80) },
+                    label = { Text("Landlord Name *") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("ra_landlord_input")
+                )
+                OutlinedTextField(
+                    value = landlordIdNumber,
+                    onValueChange = { landlordIdNumber = it.uppercase().take(24) },
+                    label = { Text("$landlordIdType No. *") },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
             }
-            OutlinedTextField(
-                value = landlordIdNumber,
-                onValueChange = { landlordIdNumber = it.uppercase().take(24) },
-                label = { Text("Landlord $landlordIdType Number *") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
             OutlinedTextField(
                 value = landlordAddress,
                 onValueChange = { landlordAddress = it.take(200) },
                 label = { Text("Landlord Current Address *") },
-                minLines = 2,
-                maxLines = 3,
+                singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
             TextButton(onClick = { showCoLandlord = !showCoLandlord }) {
@@ -892,33 +883,29 @@ fun RentAgreementSheet(
                     LuxuryFilterChip(selected = tenantPartyType == pt, onClick = { tenantPartyType = pt }, label = pt)
                 }
             }
-            OutlinedTextField(
-                value = tenantName,
-                onValueChange = { tenantName = it.take(80) },
-                label = { Text("Tenant Full Name *") },
-                singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("ra_tenant_input")
-            )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                idTypes.forEach { idt ->
-                    LuxuryFilterChip(selected = tenantIdType == idt, onClick = { tenantIdType = idt }, label = idt)
-                }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = tenantName,
+                    onValueChange = { tenantName = it.take(80) },
+                    label = { Text("Tenant Name *") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("ra_tenant_input")
+                )
+                OutlinedTextField(
+                    value = tenantIdNumber,
+                    onValueChange = { tenantIdNumber = it.uppercase().take(24) },
+                    label = { Text("$tenantIdType No. *") },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
             }
-            OutlinedTextField(
-                value = tenantIdNumber,
-                onValueChange = { tenantIdNumber = it.uppercase().take(24) },
-                label = { Text("Tenant $tenantIdType Number *") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
             OutlinedTextField(
                 value = tenantAddress,
                 onValueChange = { tenantAddress = it.take(200) },
-                label = { Text("Tenant Permanent / Current Address *") },
-                minLines = 2,
-                maxLines = 3,
+                label = { Text("Tenant Current Address *") },
+                singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
             TextButton(onClick = { showCoTenant = !showCoTenant }) {
@@ -1197,6 +1184,7 @@ fun VehicleChallanSheet(
         serviceFeeInr: Long
     ) -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var vehicleNumber by remember { mutableStateOf("") }
     var challanNumber by remember { mutableStateOf("") }
@@ -1205,8 +1193,18 @@ fun VehicleChallanSheet(
     var applicantName by remember { mutableStateOf(defaultName) }
     var state by remember { mutableStateOf("Delhi NCR") }
     var phone by remember { mutableStateOf(defaultPhone) }
+    var callbackSlot by remember { mutableStateOf("10 AM - 12 PM") }
+    var uploadedChallanDoc by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
     var errorText by remember { mutableStateOf<String?>(null) }
+
+    val challanPdfPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            uploadedChallanDoc = extractDisplayName(context, uri)
+        }
+    }
 
     val isHigherTier = challanType.contains("Virtual Court", ignoreCase = true) ||
         challanType.contains("RC / DL", ignoreCase = true)
@@ -1222,10 +1220,10 @@ fun VehicleChallanSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 16.dp)
                 .navigationBarsPadding()
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             LuxurySheetHeaderCard(
                 stickerRes = R.drawable.img_sticker_vehicle_challan,
@@ -1236,13 +1234,35 @@ fun VehicleChallanSheet(
                 onDismiss = onDismiss
             )
 
-            Text("Challan Settlement Type", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = LuxuryNavyObsidian)
+            // Prominent Pay Challan Yourself Button
+            OutlinedButton(
+                onClick = {
+                    runCatching {
+                        context.startActivity(
+                            android.content.Intent(
+                                android.content.Intent.ACTION_VIEW,
+                                android.net.Uri.parse("https://qr.challanpay.in/qr/RSP2857500DDIO")
+                            )
+                        )
+                    }
+                },
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.2.dp, VakilEmerald),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("pay_challan_yourself_button")
+            ) {
+                Icon(Icons.Rounded.VerifiedUser, contentDescription = null, tint = VakilEmerald, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Pay Challan Yourself (Direct QR Portal)", fontWeight = FontWeight.ExtraBold, color = VakilEmerald)
+            }
+
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 listOf(
-                    "Regular Traffic E-Challan",
                     "Court / Lok Adalat Settlement",
                     "Virtual Court Notice Disposal",
                     "RC / DL Seizure Release"
@@ -1256,58 +1276,45 @@ fun VehicleChallanSheet(
                 }
             }
 
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = "Supports Virtual Court Contest • Lok Adalat Up to 70% Rebate • District Court NOC & Receipt",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = VakilNavy,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = vehicleNumber,
+                    onValueChange = { vehicleNumber = it.uppercase().filter { ch -> ch.isLetterOrDigit() }.take(14) },
+                    label = { Text("Vehicle No. *") },
+                    placeholder = { Text("DL01AB1234") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("ch_vehicle_input")
                 )
-            }
-
-            OutlinedTextField(
-                value = vehicleNumber,
-                onValueChange = { vehicleNumber = it.uppercase().filter { ch -> ch.isLetterOrDigit() }.take(14) },
-                label = { Text("Vehicle Registration Number *") },
-                placeholder = { Text("e.g., DL01AB1234 / UP16CD5678") },
-                singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("ch_vehicle_input")
-            )
-
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = challanNumber,
                     onValueChange = { challanNumber = it.uppercase().take(24) },
-                    label = { Text("Challan No. (Optional)") },
+                    label = { Text("Challan No.") },
                     singleLine = true,
-                    modifier = Modifier.weight(1.2f)
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = applicantName,
+                    onValueChange = { applicantName = it.take(80) },
+                    label = { Text("Owner Name *") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .weight(1.25f)
+                        .testTag("ch_applicant_input")
                 )
                 OutlinedTextField(
                     value = estimatedFineText,
                     onValueChange = { raw -> estimatedFineText = raw.filter { it.isDigit() }.take(6) },
-                    label = { Text("Est. Fine (₹)") },
+                    label = { Text("Fine (₹)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
-                    modifier = Modifier.weight(0.8f)
+                    modifier = Modifier.weight(0.75f)
                 )
             }
-
-            OutlinedTextField(
-                value = applicantName,
-                onValueChange = { applicantName = it.take(80) },
-                label = { Text("Vehicle Owner / Applicant Name *") },
-                singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("ch_applicant_input")
-            )
 
             OutlinedTextField(
                 value = phone,
@@ -1320,20 +1327,46 @@ fun VehicleChallanSheet(
                     .testTag("ch_phone_input")
             )
 
-            Text("State / RTO Jurisdiction", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = LuxuryNavyObsidian)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("State / RTO Jurisdiction", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = LuxuryNavyObsidian)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("Delhi NCR", "Uttar Pradesh", "Haryana").forEach { st ->
                     LuxuryFilterChip(selected = state == st, onClick = { state = st }, label = st)
                 }
             }
 
-            OutlinedTextField(
-                value = notes,
-                onValueChange = { notes = it.take(300) },
-                label = { Text("Offense / Court Notice Notes (Optional)") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
+            Text("Preferred Callback Slot", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = LuxuryNavyObsidian)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("10 AM - 12 PM", "12 - 2 PM", "2 - 4 PM").forEach { slot ->
+                    LuxuryFilterChip(selected = callbackSlot == slot, onClick = { callbackSlot = slot }, label = slot)
+                }
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = notes,
+                    onValueChange = { notes = it.take(240) },
+                    label = { Text("Notice Notes (Optional)") },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedButton(
+                    onClick = { challanPdfPicker.launch(arrayOf("application/pdf", "image/*")) },
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .height(52.dp)
+                        .testTag("ch_upload_pdf_button")
+                ) {
+                    Text(if (uploadedChallanDoc.isBlank()) "Upload PDF" else "PDF Added", fontWeight = FontWeight.Bold, maxLines = 1)
+                }
+            }
+            if (uploadedChallanDoc.isNotBlank()) {
+                Text(
+                    text = "Attached: $uploadedChallanDoc",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = VakilEmerald,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
 
             if (errorText != null) {
                 Text(errorText ?: "", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -1350,6 +1383,11 @@ fun VehicleChallanSheet(
                             errorText = "Enter a valid mobile number."
                         else -> {
                             errorText = null
+                            val fullNotes = buildString {
+                                append("Slot: $callbackSlot")
+                                if (uploadedChallanDoc.isNotBlank()) append(" | Doc: $uploadedChallanDoc")
+                                if (notes.isNotBlank()) append(" | ${notes.trim()}")
+                            }
                             onSubmit(
                                 vehicleNumber,
                                 challanNumber.ifBlank { null },
@@ -1358,7 +1396,7 @@ fun VehicleChallanSheet(
                                 applicantName,
                                 state,
                                 phone,
-                                notes.ifBlank { null },
+                                fullNotes,
                                 serviceFee
                             )
                         }
@@ -1369,13 +1407,13 @@ fun VehicleChallanSheet(
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(54.dp)
+                    .height(52.dp)
                     .testTag("ch_submit_button")
             ) {
                 if (isBusy) {
                     CircularProgressIndicator(modifier = Modifier.size(22.dp), color = VakilOnGold, strokeWidth = 2.dp)
                 } else {
-                    Text("Proceed to Pay • $feeLabel", fontWeight = FontWeight.ExtraBold)
+                    Text("Hire Legal Assistant • $feeLabel", fontWeight = FontWeight.ExtraBold)
                 }
             }
         }

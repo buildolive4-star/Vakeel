@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -232,6 +233,98 @@ fun LegalDocGeneratorSheet(
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(11.dp)
             ) {
+                // FREE 5,000+ Legal Draft Format Available (English & Hindi Google Drive Bundles)
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color(0xFFFFFBF0),
+                    border = BorderStroke(1.2.dp, LuxuryGold.copy(alpha = 0.72f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("free_5000_legal_drafts_card")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(11.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "FREE 5,000+ Legal Draft Formats Available",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = LuxuryNavyObsidian
+                        )
+                        Text(
+                            text = "Ready-to-edit English & Hindi drafts on Google Drive (Advocate review advised before filing).",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            color = LuxuryNavySecondary.copy(alpha = 0.8f)
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Button(
+                                onClick = {
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(
+                                                Intent.ACTION_VIEW,
+                                                Uri.parse("https://drive.google.com/drive/folders/1-RSQqN3O-srYJ1t26pJSjjoPznwecX7T")
+                                            )
+                                        )
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = LuxuryNavyPrimary, contentColor = LuxuryGold),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("open_english_drafts_drive")
+                            ) {
+                                Text("English (5100+)", fontWeight = FontWeight.ExtraBold, maxLines = 1, fontSize = 12.sp)
+                            }
+                            Button(
+                                onClick = {
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(
+                                                Intent.ACTION_VIEW,
+                                                Uri.parse("https://drive.google.com/drive/folders/1_iNe1zbXlAv5Q2MVomPUNorKbTVk1lSs")
+                                            )
+                                        )
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = LuxuryGold, contentColor = VakilOnGold),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("open_hindi_drafts_drive")
+                            ) {
+                                Text("Hindi Drafts", fontWeight = FontWeight.ExtraBold, maxLines = 1, fontSize = 12.sp)
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(
+                                            Intent.ACTION_VIEW,
+                                            Uri.parse("https://drive.google.com/file/d/1sb41Oh0k1yHguVI1qN7M9SBI377D0IOC/view?usp=drivesdk")
+                                        )
+                                    )
+                                }
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, LuxuryRoyalBlue.copy(alpha = 0.6f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("open_drafts_master_guide")
+                        ) {
+                            Text("Open Complete Draft Bundle Guide (PDF)", color = LuxuryRoyalBlue, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
+                    }
+                }
+
                 // Document Type Pills
                 Text(
                     text = "1. Select Document Type",
