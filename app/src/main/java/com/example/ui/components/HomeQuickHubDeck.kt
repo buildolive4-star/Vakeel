@@ -208,6 +208,8 @@ fun SingleScreenQuickHub(
     onOpenDocGenerator: () -> Unit = {},
     onOpenCaseTracker: () -> Unit = {},
     onOpenEmergencyHelp: () -> Unit = {},
+    onOpenFirDirectory: () -> Unit = {},
+    onOpenNationalLegalServices: () -> Unit = {},
     onOpenPartnerLeads: () -> Unit,
     onOpenAuthSwitch: () -> Unit,
     onOpenWriteReview: () -> Unit
@@ -546,6 +548,50 @@ fun SingleScreenQuickHub(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text("SOS & Helplines", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = VakilCrimson, maxLines = 1)
                                     Text("100 • 1091 • 1915", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp), color = LuxuryNavySecondary)
+                                }
+                            }
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = Color(0xFFF2F7FF),
+                            border = BorderStroke(1.dp, LuxuryRoyalBlue.copy(alpha = 0.4f)),
+                            shadowElevation = 2.dp,
+                            modifier = Modifier
+                                .width(178.dp)
+                                .luxuryBounceClick { onOpenFirDirectory() }
+                                .testTag("tool_fir_directory_card")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Service3DBadgeIcon(Home3DIconKind.LEGAL_NOTICES, LuxuryRoyalBlue, Modifier.size(32.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("FIR Directory", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.ExtraBold, color = LuxuryNavyObsidian, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("36 States & UTs", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp), color = LuxuryRoyalBlue, maxLines = 1)
+                                }
+                            }
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = Color(0xFFECFDF5),
+                            border = BorderStroke(1.dp, LuxurySuccess.copy(alpha = 0.4f)),
+                            shadowElevation = 2.dp,
+                            modifier = Modifier
+                                .width(182.dp)
+                                .luxuryBounceClick { onOpenNationalLegalServices() }
+                                .testTag("tool_national_legal_services_card")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Service3DBadgeIcon(Home3DIconKind.COURT_DOCS, LuxurySuccess, Modifier.size(32.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Legal Services", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.ExtraBold, color = Color(0xFF065F46), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("41 Govt Portals", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp), color = LuxurySuccess, maxLines = 1)
                                 }
                             }
                         }

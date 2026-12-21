@@ -1,5 +1,6 @@
 package com.example
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -63,6 +64,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -84,6 +86,7 @@ import com.example.data.VerificationStatus
 import com.example.data.configureAppCheck
 import com.example.ui.components.AdvocatePartnerLeadsSheet
 import com.example.ui.components.AiLegalAssistantSheet
+import com.example.ui.components.BciDisclaimerGateScreen
 import com.example.ui.components.CourtMarriageSheet
 import com.example.ui.components.EmergencyLegalHelpSheet
 import com.example.ui.components.EsahayakStampSheet
@@ -91,6 +94,8 @@ import com.example.ui.components.LawCoursesSheet
 import com.example.ui.components.LegalDocGeneratorSheet
 import com.example.ui.components.MatchEnquirySheet
 import com.example.ui.components.NameAndTrademarkCheckerSheet
+import com.example.ui.components.NationalLegalServicesSheet
+import com.example.ui.components.OfficialFirDirectorySheet
 import com.example.ui.components.PendingRazorpayPayment
 import com.example.ui.components.RazorpayCheckoutSheet
 import com.example.ui.components.RentAgreementSheet
@@ -188,6 +193,13 @@ private fun VakeelDeskAppRoot() {
     val esahayakState by viewModel.esahayakState.collectAsStateWithLifecycle()
     val isBusy by viewModel.busy.collectAsStateWithLifecycle()
 
+    val appContext = LocalContext.current.applicationContext
+    val disclaimerPrefs = remember(appContext) {
+        appContext.getSharedPreferences("vakeeldesk_user_prefs", Context.MODE_PRIVATE)
+    }
+    var bciDisclaimerAccepted by remember {
+        mutableStateOf(disclaimerPrefs.getBoolean("bci_disclaimer_accepted_v1", false))
+    }
     var showOpeningSplash by remember { mutableStateOf(true) }
 
     LaunchedEffect(viewModel) {
@@ -199,6 +211,16 @@ private fun VakeelDeskAppRoot() {
     if (showOpeningSplash) {
         com.example.ui.components.OpeningSplashScreen(
             onFinished = { showOpeningSplash = false }
+        )
+        return
+    }
+
+    if (!bciDisclaimerAccepted) {
+        BciDisclaimerGateScreen(
+            onAgree = {
+                disclaimerPrefs.edit().putBoolean("bci_disclaimer_accepted_v1", true).apply()
+                bciDisclaimerAccepted = true
+            }
         )
         return
     }
@@ -282,6 +304,8 @@ private fun VakeelDeskAppRoot() {
             var showLawCoursesSheet by remember { mutableStateOf(false) }
             var lawCoursesInitialTab by remember { mutableStateOf(0) }
             var showEsahayakStampSheet by remember { mutableStateOf(false) }
+            var showFirDirectorySheet by remember { mutableStateOf(false) }
+            var showNationalLegalServicesSheet by remember { mutableStateOf(false) }
             var stampPrefillFirstParty by remember { mutableStateOf("") }
             var stampPrefillSecondParty by remember { mutableStateOf("") }
             var stampPrefillPhone by remember { mutableStateOf("") }
@@ -433,6 +457,8 @@ private fun VakeelDeskAppRoot() {
                                             stampPrefillStateCode = "DL"
                                             showEsahayakStampSheet = true
                                         },
+                                        onOpenFirDirectory = { showFirDirectorySheet = true },
+                                        onOpenNationalLegalServices = { showNationalLegalServicesSheet = true },
                                         onShowMessage = { msg ->
                                             uiScope.launch { snackbarHostState.showSnackbar(msg) }
                                         }
@@ -1060,6 +1086,18 @@ private fun VakeelDeskAppRoot() {
                             cert.documentUrl?.let(onUrlReady)
                         }
                     }
+                )
+            }
+
+            if (showFirDirectorySheet) {
+                OfficialFirDirectorySheet(
+                    onDismiss = { showFirDirectorySheet = false }
+                )
+            }
+
+            if (showNationalLegalServicesSheet) {
+                NationalLegalServicesSheet(
+                    onDismiss = { showNationalLegalServicesSheet = false }
                 )
             }
 

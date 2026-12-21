@@ -15,9 +15,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Gavel
+import androidx.compose.material.icons.rounded.LocalPolice
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.TrackChanges
 import androidx.compose.material3.Icon
@@ -109,6 +111,8 @@ fun HomeScreen(
     onOpenLawCourses: () -> Unit = {},
     onOpenAcademyTab: (Int) -> Unit = { onOpenLawCourses() },
     onOpenEsahayakStamp: () -> Unit = {},
+    onOpenFirDirectory: () -> Unit = {},
+    onOpenNationalLegalServices: () -> Unit = {},
     onShowMessage: (String) -> Unit = {}
 ) {
     val reducedMotion = rememberReducedMotion()
@@ -685,6 +689,126 @@ fun HomeScreen(
             }
         }
 
+        // 2E. Official FIR Search & Download Directory + National Legal Services Directory
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(15.dp),
+                color = LuxuryNavyPrimary,
+                border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.65f)),
+                shadowElevation = 2.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .luxuryBounceClick { onOpenFirDirectory() }
+                    .testTag("home_fir_directory_btn")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(9.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.LocalPolice,
+                            contentDescription = "Official FIR Search & Download Directory",
+                            tint = LuxuryGold,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Official FIR Search & Download Directory",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "All 36 States & UTs • Direct FIR routes • MHA Digital Police",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                color = LuxuryGoldChampagne,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = "Open Official FIR Directory",
+                        tint = LuxuryGold,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(15.dp),
+                color = Color(0xFFECFDF5),
+                border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.45f)),
+                shadowElevation = 2.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .luxuryBounceClick { onOpenNationalLegalServices() }
+                    .testTag("home_national_legal_services_btn")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(9.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AccountBalance,
+                            contentDescription = "National Legal Services Directory",
+                            tint = Color(0xFF065F46),
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "National Legal Services Directory",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color(0xFF064E3B),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "41 Govt Portals • Tele-Law • NALSA • eCourts • RTI • Cyber 1930",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                color = Color(0xFF047857),
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = "Open National Legal Services Directory",
+                        tint = Color(0xFF065F46),
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+
         // Search pill & BAR/ICAI banner moved to the top below header for instant visibility
 
         // 5. Compact 1-Line Activity Strip (Animated Counters + Track CTA)
@@ -712,6 +836,8 @@ fun HomeScreen(
             onOpenDocGenerator = onOpenDocGenerator,
             onOpenCaseTracker = onOpenCaseTracker,
             onOpenEmergencyHelp = onOpenEmergencyHelp,
+            onOpenFirDirectory = onOpenFirDirectory,
+            onOpenNationalLegalServices = onOpenNationalLegalServices,
             onOpenPartnerLeads = onOpenPartnerLeads,
             onOpenAuthSwitch = onOpenAuthSwitch,
             onOpenWriteReview = onOpenWriteReview
