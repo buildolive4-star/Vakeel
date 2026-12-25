@@ -984,7 +984,7 @@ fun RentAgreementSheet(
                 ) {
                     Icon(Icons.Rounded.VerifiedUser, contentDescription = null, modifier = Modifier.size(16.dp), tint = LuxuryRoyalBlue)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Order Official e-Stamp (eSahayak API)", fontWeight = FontWeight.Bold, color = LuxuryRoyalBlue)
+                    Text("Order Official e-Stamp Certificate", fontWeight = FontWeight.Bold, color = LuxuryRoyalBlue)
                 }
             }
 

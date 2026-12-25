@@ -16,15 +16,24 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Balance
+import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Gavel
+import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.LocalPolice
+import androidx.compose.material.icons.rounded.LocalShipping
+import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.TrackChanges
+import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,8 +43,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.data.AccountRole
 import com.example.data.ActiveSession
@@ -47,6 +58,7 @@ import com.example.data.LegalServiceItem
 import com.example.data.ProfessionalProfileEntity
 import com.example.data.ServiceApplication
 import com.example.data.ServiceCategory
+import com.example.data.VakeelDeskAcademyData
 import com.example.ui.components.CompactActivityStrip
 import com.example.ui.components.CompactSearchPill
 import com.example.ui.components.ConsultationHeroBanner
@@ -58,6 +70,7 @@ import com.example.ui.components.SingleScreenQuickHub
 import com.example.ui.components.SmartSearchModalSheet
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import com.example.ui.components.luxuryBounceClick
@@ -73,7 +86,10 @@ import com.example.ui.theme.LuxuryNavyObsidian
 import com.example.ui.theme.LuxuryNavyPrimary
 import com.example.ui.theme.LuxuryNavyRoyal
 import com.example.ui.theme.LuxuryRoyalBlue
+import com.example.ui.theme.LuxurySuccess
 import com.example.ui.theme.LuxuryViolet
+import com.example.ui.theme.VakilGold
+import com.example.ui.theme.VakilOnGold
 
 @Composable
 fun HomeScreen(
@@ -142,7 +158,8 @@ fun HomeScreen(
         AccountRole.GUEST -> "Sign In"
     }
 
-    // Single-screen compact dashboard so everything is reachable without vertical scrolling
+    val homeContext = androidx.compose.ui.platform.LocalContext.current
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -150,9 +167,9 @@ fun HomeScreen(
             .verticalScroll(rememberScrollState())
             .padding(bottom = 8.dp)
             .testTag("home_screen_list"),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(9.dp)
     ) {
-        // 1. Bright Sky-Courthouse Hero + Top Brand Bar + Availability Strip
+        // 1. Hero Header + Availability Chips
         LuxuryHomeHeader(
             session = session,
             roleLabel = roleLabel,
@@ -172,7 +189,7 @@ fun HomeScreen(
             onOpenEmergencyHelp = onOpenEmergencyHelp
         )
 
-        // 1B. Search Bar moved to the top for instant discovery
+        // 2. Top Search Bar
         CompactSearchPill(
             pulse = glowPulse,
             onOpenSearchSheet = {
@@ -185,7 +202,7 @@ fun HomeScreen(
             }
         )
 
-        // 1C. BAR & ICAI VERIFIED DESK Dark Navy Banner moved up right beneath Search Bar
+        // 3. Priority Consult Banner
         ConsultationHeroBanner(
             pricingConfig = pricingConfig,
             phase = motionPhase,
@@ -194,7 +211,6 @@ fun HomeScreen(
             onGoToConsult = onGoToConsult
         )
 
-        // Compact 1-Line Partner Leads Banner when logged in as ADV/CA/CS
         if (professionalProfile != null || isPro) {
             Surface(
                 shape = RoundedCornerShape(12.dp),
@@ -217,7 +233,7 @@ fun HomeScreen(
                             text = "Partner Desk • Accept Leads ($activeApps)",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = androidx.compose.ui.graphics.Color.White
+                            color = Color.White
                         )
                     }
                     Text(
@@ -230,7 +246,50 @@ fun HomeScreen(
             }
         }
 
-        // 2. Unified Quick Legal Actions Card (3 Pastel 3D Cards + 2 Wide Access Cards)
+        // 4. QUICK ACCESS (Compact 4-button row matching structured category layout)
+        HomeSectionLabel(title = "QUICK ACCESS", modifier = Modifier.padding(horizontal = 14.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            QuickAccessMiniButton(
+                label = "Advocates",
+                icon = Icons.Rounded.Gavel,
+                tint = LuxuryNavyPrimary,
+                onClick = onGoToDirectory,
+                testTag = "quick_access_advocates",
+                modifier = Modifier.weight(1f)
+            )
+            QuickAccessMiniButton(
+                label = "CA / CS",
+                icon = Icons.Rounded.Calculate,
+                tint = LuxuryViolet,
+                onClick = onOpenCaCsCatalog,
+                testTag = "quick_access_cacs",
+                modifier = Modifier.weight(1f)
+            )
+            QuickAccessMiniButton(
+                label = "Drafts",
+                icon = Icons.Rounded.Description,
+                tint = Color(0xFF047857),
+                onClick = onOpenDocGenerator,
+                testTag = "quick_access_drafts",
+                modifier = Modifier.weight(1f)
+            )
+            QuickAccessMiniButton(
+                label = "Case Track",
+                icon = Icons.Rounded.TrackChanges,
+                tint = LuxuryRoyalBlue,
+                onClick = onOpenCaseTracker,
+                testTag = "quick_access_case_track",
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        // 5. LEGAL SERVICES (Flagship Services Deck)
+        HomeSectionLabel(title = "LEGAL SERVICES", modifier = Modifier.padding(horizontal = 14.dp))
         QuickLegalActionsSection(
             courtMarriagePrice = courtMarriagePrice,
             rentAgreementPrice = rentAgreementPrice,
@@ -247,7 +306,8 @@ fun HomeScreen(
             onGoToDirectory = onGoToDirectory
         )
 
-        // 2B. Compact Smart Legal Suite Strip (AI Legal Assistant + Document Generator + Case Tracker)
+        // 6. AI & CASE TOOLS
+        HomeSectionLabel(title = "AI & CASE TOOLS", modifier = Modifier.padding(horizontal = 14.dp))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -258,10 +318,10 @@ fun HomeScreen(
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = Color.Transparent,
-                border = BorderStroke(1.1.dp, LuxuryGold.copy(alpha = 0.72f)),
+                border = BorderStroke(1.2.dp, LuxuryGold.copy(alpha = 0.80f)),
                 shadowElevation = 5.dp,
                 modifier = Modifier
-                    .weight(1.28f)
+                    .weight(1.24f)
                     .luxuryBounceClick { onOpenAiAssistant() }
                     .testTag("home_ai_legal_assistant_btn")
             ) {
@@ -278,27 +338,27 @@ fun HomeScreen(
                             sheenColor = LuxuryGoldChampagne,
                             alpha = 0.24f
                         )
-                        .padding(horizontal = 10.dp, vertical = 9.dp),
+                        .padding(horizontal = 10.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.AutoAwesome,
-                        contentDescription = "AI Legal Assistant",
+                        contentDescription = "Ask Legal AI",
                         tint = LuxuryGold,
                         modifier = Modifier.size(18.dp)
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "AI Legal Help",
-                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
+                            text = "Ask Legal AI",
+                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
                             fontWeight = FontWeight.ExtraBold,
                             color = Color.White,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "हिंदी / EN Ask AI",
+                            text = "हिंदी / EN Counsel",
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
                             color = LuxuryGoldChampagne,
                             maxLines = 1,
@@ -314,24 +374,24 @@ fun HomeScreen(
                 border = BorderStroke(1.dp, LuxuryViolet.copy(alpha = 0.34f)),
                 shadowElevation = 3.dp,
                 modifier = Modifier
-                    .weight(0.92f)
+                    .weight(0.94f)
                     .luxuryBounceClick { onOpenDocGenerator() }
                     .testTag("home_doc_generator_btn")
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 9.dp),
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Description,
-                        contentDescription = "Legal Document Generator",
+                        contentDescription = "Draft Builder",
                         tint = LuxuryViolet,
                         modifier = Modifier.size(17.dp)
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Doc Draft",
+                            text = "Draft Builder",
                             style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
                             fontWeight = FontWeight.ExtraBold,
                             color = LuxuryNavyObsidian,
@@ -339,7 +399,7 @@ fun HomeScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "NDA, POA",
+                            text = "NDA, POA, Notice",
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
                             color = LuxuryViolet,
                             maxLines = 1
@@ -354,24 +414,24 @@ fun HomeScreen(
                 border = BorderStroke(1.dp, LuxuryRoyalBlue.copy(alpha = 0.34f)),
                 shadowElevation = 3.dp,
                 modifier = Modifier
-                    .weight(0.92f)
+                    .weight(0.94f)
                     .luxuryBounceClick { onOpenCaseTracker() }
                     .testTag("home_case_tracker_btn")
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 9.dp),
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.TrackChanges,
-                        contentDescription = "Court Case Tracker",
+                        contentDescription = "Case Status",
                         tint = LuxuryRoyalBlue,
                         modifier = Modifier.size(17.dp)
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Case Track",
+                            text = "Case Status",
                             style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
                             fontWeight = FontWeight.ExtraBold,
                             color = LuxuryNavyObsidian,
@@ -379,7 +439,7 @@ fun HomeScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "Hearings",
+                            text = "All Courts Live",
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
                             color = LuxuryRoyalBlue,
                             maxLines = 1
@@ -389,313 +449,101 @@ fun HomeScreen(
             }
         }
 
-        // 2B-2. FREE 5,000+ Legal Draft Formats (Direct English & Hindi Google Drive Bundles)
-        val homeContext = androidx.compose.ui.platform.LocalContext.current
-        Surface(
-            shape = RoundedCornerShape(14.dp),
-            color = Color(0xFFFFFBF0),
-            border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.65f)),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp)
-                .testTag("home_free_drafts_strip")
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Description,
-                    contentDescription = "Free Legal Drafts",
-                    tint = LuxuryNavyPrimary,
-                    modifier = Modifier.size(18.dp)
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "FREE 5,000+ Legal Drafts",
-                        style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
-                        fontWeight = FontWeight.ExtraBold,
-                        color = LuxuryNavyObsidian,
-                        maxLines = 1
-                    )
-                    Text(
-                        text = "Ready Google Drive Formats",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-                        color = LuxuryNavyPrimary.copy(alpha = 0.72f),
-                        maxLines = 1
-                    )
-                }
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = LuxuryNavyPrimary,
-                    onClick = {
-                        runCatching {
-                            homeContext.startActivity(
-                                android.content.Intent(
-                                    android.content.Intent.ACTION_VIEW,
-                                    android.net.Uri.parse("https://drive.google.com/drive/folders/1-RSQqN3O-srYJ1t26pJSjjoPznwecX7T")
-                                )
-                            )
-                        }
-                    },
-                    modifier = Modifier.testTag("home_english_drafts_btn")
-                ) {
-                    Text(
-                        text = "English",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                        fontWeight = FontWeight.ExtraBold,
-                        color = LuxuryGold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                    )
-                }
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = LuxuryGold,
-                    onClick = {
-                        runCatching {
-                            homeContext.startActivity(
-                                android.content.Intent(
-                                    android.content.Intent.ACTION_VIEW,
-                                    android.net.Uri.parse("https://drive.google.com/drive/folders/1_iNe1zbXlAv5Q2MVomPUNorKbTVk1lSs")
-                                )
-                            )
-                        }
-                    },
-                    modifier = Modifier.testTag("home_hindi_drafts_btn")
-                ) {
-                    Text(
-                        text = "Hindi",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                        fontWeight = FontWeight.ExtraBold,
-                        color = LuxuryNavyObsidian,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                    )
-                }
-            }
-        }
-
-        // 2C. VakeelDesk Academy Main Button (Admissions Inside) + Separate Buttons for Courses, AIBE & AOR, Judiciary
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Surface(
-                shape = RoundedCornerShape(15.dp),
-                color = Color(0xFFFFFBF0),
-                border = BorderStroke(1.1.dp, LuxuryGold.copy(alpha = 0.72f)),
-                shadowElevation = 2.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .luxuryBounceClick { onOpenAcademyTab(0) }
-                    .testTag("home_law_courses_btn")
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.School,
-                            contentDescription = "VakeelDesk Academy",
-                            tint = LuxuryNavyPrimary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "VakeelDesk Academy",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = LuxuryNavyObsidian,
-                                maxLines = 1
-                            )
-                            Text(
-                                text = "BA.LL.B / LL.M Admission • ₹2,000/mo EMI • Free Hostel",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                color = LuxuryRoyalBlue,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                        contentDescription = "Open VakeelDesk Academy",
-                        tint = LuxuryNavyPrimary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
-
-            // Separate quick buttons requested by Aaryan Vakil
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFFECFDF5),
-                    border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.45f)),
-                    onClick = { onOpenAcademyTab(1) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("home_free_courses_btn")
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = "Free Courses",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color(0xFF065F46),
-                            maxLines = 1
-                        )
-                        Text(
-                            text = "17 Certificates",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-                            color = Color(0xFF047857),
-                            maxLines = 1
-                        )
-                    }
-                }
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFFEEF2FF),
-                    border = BorderStroke(1.dp, LuxuryRoyalBlue.copy(alpha = 0.4f)),
-                    onClick = { onOpenAcademyTab(2) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("home_aibe_aor_btn")
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = "AIBE & AOR",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                            fontWeight = FontWeight.ExtraBold,
-                            color = LuxuryNavyPrimary,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = "MCQ & Guides",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-                            color = LuxuryRoyalBlue,
-                            maxLines = 1
-                        )
-                    }
-                }
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFFFFF7ED),
-                    border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.65f)),
-                    onClick = { onOpenAcademyTab(3) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("home_judiciary_btn")
-                ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = "Judiciary Prep",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color(0xFF9A3412),
-                            maxLines = 1
-                        )
-                        Text(
-                            text = "24 Free Portals",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-                            color = Color(0xFFC2410C),
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-        }
-
-        // 2D. eSahayak e-Stamp API v2.1 Desk Banner
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = Color(0xFFF2F7FF),
-            border = BorderStroke(1.dp, LuxuryRoyalBlue.copy(alpha = 0.38f)),
-            shadowElevation = 2.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp)
-                .luxuryBounceClick { onOpenEsahayakStamp() }
-                .testTag("home_esahayak_stamp_btn")
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 9.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.VerifiedUser,
-                        contentDescription = "eSahayak e-Stamp Desk",
-                        tint = LuxuryRoyalBlue,
-                        modifier = Modifier.size(21.dp)
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Official e-Stamp Desk (eSahayak API v2.1)",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = LuxuryNavyObsidian,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "Live state availability • Quote & validate • PDF certificates",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                            color = LuxuryRoyalBlue,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                    contentDescription = "Open e-Stamp Desk",
-                    tint = LuxuryRoyalBlue,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-        }
-
-        // 2E. Official FIR Search & Download Directory + National Legal Services Directory
+        // 7. FREE LEGAL RESOURCES (Draft Library, FIR Directory, National Legal Services)
+        // NOTE: e-Stamp is strictly inside Rent Agreement sheet (not cluttering Home)
+        HomeSectionLabel(title = "FREE LEGAL RESOURCES", modifier = Modifier.padding(horizontal = 14.dp))
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp),
             verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
+            Surface(
+                shape = RoundedCornerShape(15.dp),
+                color = Color(0xFFFFFBF0),
+                border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.72f)),
+                shadowElevation = 2.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("home_free_drafts_strip")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 11.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Description,
+                        contentDescription = "Free Legal Drafts",
+                        tint = LuxuryNavyPrimary,
+                        modifier = Modifier.size(19.dp)
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "FREE 5,000+ Legal Drafts",
+                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
+                            fontWeight = FontWeight.ExtraBold,
+                            color = LuxuryNavyObsidian,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = "Draft Library • English & Hindi",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                            color = LuxuryNavyPrimary.copy(alpha = 0.72f),
+                            maxLines = 1
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = LuxuryNavyPrimary,
+                        onClick = {
+                            runCatching {
+                                homeContext.startActivity(
+                                    android.content.Intent(
+                                        android.content.Intent.ACTION_VIEW,
+                                        android.net.Uri.parse("https://drive.google.com/drive/folders/1-RSQqN3O-srYJ1t26pJSjjoPznwecX7T")
+                                    )
+                                )
+                            }
+                        },
+                        modifier = Modifier.testTag("home_english_drafts_btn")
+                    ) {
+                        Text(
+                            text = "English",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            fontWeight = FontWeight.ExtraBold,
+                            color = LuxuryGold,
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp)
+                        )
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = LuxuryGold,
+                        onClick = {
+                            runCatching {
+                                homeContext.startActivity(
+                                    android.content.Intent(
+                                        android.content.Intent.ACTION_VIEW,
+                                        android.net.Uri.parse("https://drive.google.com/drive/folders/1_iNe1zbXlAv5Q2MVomPUNorKbTVk1lSs")
+                                    )
+                                )
+                            }
+                        },
+                        modifier = Modifier.testTag("home_hindi_drafts_btn")
+                    ) {
+                        Text(
+                            text = "Hindi",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            fontWeight = FontWeight.ExtraBold,
+                            color = LuxuryNavyObsidian,
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp)
+                        )
+                    }
+                }
+            }
+
             Surface(
                 shape = RoundedCornerShape(15.dp),
                 color = LuxuryNavyPrimary,
@@ -722,7 +570,7 @@ fun HomeScreen(
                             imageVector = Icons.Rounded.LocalPolice,
                             contentDescription = "Official FIR Search & Download Directory",
                             tint = LuxuryGold,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -734,7 +582,7 @@ fun HomeScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "All 36 States & UTs • Direct FIR routes • MHA Digital Police",
+                                text = "All 36 States & UTs • Direct FIR & Digital Police",
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                 color = LuxuryGoldChampagne,
                                 fontWeight = FontWeight.Medium,
@@ -778,7 +626,7 @@ fun HomeScreen(
                             imageVector = Icons.Rounded.AccountBalance,
                             contentDescription = "National Legal Services Directory",
                             tint = Color(0xFF065F46),
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -790,7 +638,7 @@ fun HomeScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "41 Govt Portals • Tele-Law • NALSA • eCourts • RTI • Cyber 1930",
+                                text = "41 Govt Portals • Tele-Law • NALSA • eCourts • RTI",
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                 color = Color(0xFF047857),
                                 fontWeight = FontWeight.SemiBold,
@@ -809,9 +657,172 @@ fun HomeScreen(
             }
         }
 
-        // Search pill & BAR/ICAI banner moved to the top below header for instant visibility
+        // 8. LEARNING & CAREER (4 crisp icon-grid buttons + bottom Admission Registration button)
+        HomeSectionLabel(title = "LEARNING & CAREER", modifier = Modifier.padding(horizontal = 14.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                AcademyCategoryCard(
+                    title = "FREE Courses",
+                    badge = "17 Certificates",
+                    icon = Icons.Rounded.MenuBook,
+                    accent = Color(0xFF065F46),
+                    bgColor = Color(0xFFECFDF5),
+                    onClick = { onOpenAcademyTab(1) },
+                    testTag = "home_free_courses_btn",
+                    modifier = Modifier.weight(1f)
+                )
+                AcademyCategoryCard(
+                    title = "AIBE Preparation",
+                    badge = "MCQ & Bare Acts",
+                    icon = Icons.Rounded.Quiz,
+                    accent = LuxuryNavyPrimary,
+                    bgColor = Color(0xFFEEF2FF),
+                    onClick = { onOpenAcademyTab(2) },
+                    testTag = "home_aibe_prep_btn",
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                AcademyCategoryCard(
+                    title = "AOR Preparation",
+                    badge = "SC AOR & SCR",
+                    icon = Icons.Rounded.Verified,
+                    accent = Color(0xFF7C3AED),
+                    bgColor = Color(0xFFF5F3FF),
+                    onClick = { onOpenAcademyTab(3) },
+                    testTag = "home_aor_prep_btn",
+                    modifier = Modifier.weight(1f)
+                )
+                AcademyCategoryCard(
+                    title = "Judiciary Prep",
+                    badge = "24 Free Portals",
+                    icon = Icons.Rounded.Balance,
+                    accent = Color(0xFF9A3412),
+                    bgColor = Color(0xFFFFF7ED),
+                    onClick = { onOpenAcademyTab(4) },
+                    testTag = "home_judiciary_btn",
+                    modifier = Modifier.weight(1f)
+                )
+            }
 
-        // 5. Compact 1-Line Activity Strip (Animated Counters + Track CTA)
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = Color(0xFFFFFBF0),
+                border = BorderStroke(1.2.dp, LuxuryGold.copy(alpha = 0.85f)),
+                shadowElevation = 2.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .luxuryBounceClick { onOpenAcademyTab(0) }
+                    .testTag("home_law_courses_btn")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(9.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.School,
+                            contentDescription = "VakeelDesk Academy Admissions",
+                            tint = LuxuryNavyPrimary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "VakeelDesk Academy • Admission Registration",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = LuxuryNavyObsidian,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "BA.LL.B 5-Yr • ₹2,000/mo EMI • Free Hostel",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                color = LuxuryRoyalBlue,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    Surface(shape = RoundedCornerShape(50), color = VakilGold) {
+                        Text(
+                            text = "Apply >",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = VakilOnGold,
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        // 9. VAKEELDESK ECOSYSTEM (Lawyer's Loan, Doc. Dispatch, Health & Wellness, LawMart Store)
+        HomeSectionLabel(title = "VAKEELDESK ECOSYSTEM", modifier = Modifier.padding(horizontal = 14.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            val ecoList = VakeelDeskAcademyData.ecosystemLinks
+            ecoList.chunked(2).forEach { pair ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    pair.forEach { eco ->
+                        val (iconVec, accentCol, bgCol) = when (eco.id) {
+                            "lawyers_loan" -> Triple(Icons.Rounded.AccountBalanceWallet, LuxuryNavyPrimary, Color(0xFFF2F7FF))
+                            "doc_dispatch" -> Triple(Icons.Rounded.LocalShipping, Color(0xFFB45309), Color(0xFFFFFBEB))
+                            "health_wellness" -> Triple(Icons.Rounded.HealthAndSafety, Color(0xFF047857), Color(0xFFECFDF5))
+                            else -> Triple(Icons.Rounded.Storefront, LuxuryViolet, Color(0xFFF5F3FF))
+                        }
+                        EcosystemHomeCard(
+                            title = eco.title,
+                            subtitle = eco.subtitle,
+                            icon = iconVec,
+                            accent = accentCol,
+                            bgColor = bgCol,
+                            onClick = {
+                                runCatching {
+                                    homeContext.startActivity(
+                                        android.content.Intent(
+                                            android.content.Intent.ACTION_VIEW,
+                                            android.net.Uri.parse(eco.url)
+                                        )
+                                    )
+                                }
+                            },
+                            testTag = "home_eco_${eco.id}",
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        }
+
+        // 10. MY WORK SNAPSHOT & EXPLORE HUB
+        HomeSectionLabel(title = "MY WORK & QUICK HUB", modifier = Modifier.padding(horizontal = 14.dp))
         CompactActivityStrip(
             activeApps = activeApps,
             upcomingCalls = upcomingCalls,
@@ -821,7 +832,6 @@ fun HomeScreen(
             onOpenTrackRequest = onOpenTrackRequest
         )
 
-        // 6. Interactive Single-Screen Quick Hub (Categories, Popular, Solutions, Tools, Partners, Reviews & FAQ)
         SingleScreenQuickHub(
             services = services,
             popularServices = popularServices,
@@ -874,3 +884,209 @@ fun HomeScreen(
         )
     }
 }
+
+@Composable
+private fun HomeSectionLabel(
+    title: String,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        androidx.compose.foundation.layout.Box(
+            modifier = Modifier
+                .size(width = 3.dp, height = 13.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(LuxuryGold)
+        )
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 10.5.sp,
+                letterSpacing = 0.8.sp
+            ),
+            fontWeight = FontWeight.ExtraBold,
+            color = LuxuryNavyPrimary
+        )
+    }
+}
+
+@Composable
+private fun QuickAccessMiniButton(
+    label: String,
+    icon: ImageVector,
+    tint: Color,
+    onClick: () -> Unit,
+    testTag: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = Color.White,
+        border = BorderStroke(1.dp, tint.copy(alpha = 0.24f)),
+        shadowElevation = 2.dp,
+        modifier = modifier
+            .luxuryBounceClick { onClick() }
+            .testTag(testTag)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 9.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(tint.copy(alpha = 0.11f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = tint,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                fontWeight = FontWeight.ExtraBold,
+                color = LuxuryNavyObsidian,
+                maxLines = 1,
+                textAlign = TextAlign.Center,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun AcademyCategoryCard(
+    title: String,
+    badge: String,
+    icon: ImageVector,
+    accent: Color,
+    bgColor: Color,
+    onClick: () -> Unit,
+    testTag: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = bgColor,
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
+        shadowElevation = 2.dp,
+        modifier = modifier
+            .luxuryBounceClick { onClick() }
+            .testTag(testTag)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(accent.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = title,
+                    tint = accent,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
+                    fontWeight = FontWeight.ExtraBold,
+                    color = accent,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = badge,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                    color = LuxuryNavyPrimary.copy(alpha = 0.72f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EcosystemHomeCard(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    accent: Color,
+    bgColor: Color,
+    onClick: () -> Unit,
+    testTag: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = bgColor,
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.30f)),
+        shadowElevation = 2.dp,
+        modifier = modifier
+            .luxuryBounceClick { onClick() }
+            .testTag(testTag)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(accent.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = title,
+                    tint = accent,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
+                    fontWeight = FontWeight.ExtraBold,
+                    color = LuxuryNavyObsidian,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                    color = accent,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+

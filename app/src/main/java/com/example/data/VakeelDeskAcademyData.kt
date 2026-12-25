@@ -69,11 +69,56 @@ data class ExcludedPlatformEntry(
     val url: String
 )
 
+data class EcosystemLinkEntry(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+    val url: String
+)
+
 object VakeelDeskAcademyData {
 
     const val DBRAU_SHARED_URL = "https://share.google/ESrHKhDhp6HeLrzxt"
     const val DBRAU_ADMISSION_URL = "https://dbrau.ac.in/"
     const val DBRAU_RULES_URL = "https://dbrau.ac.in/"
+
+    val ecosystemLinks: List<EcosystemLinkEntry> = listOf(
+        EcosystemLinkEntry(
+            id = "lawyers_loan",
+            title = "Lawyer's Loan",
+            subtitle = "Practice & Office Finance",
+            url = "https://www.bajajfinserv.in/loan-for-lawyers"
+        ),
+        EcosystemLinkEntry(
+            id = "doc_dispatch",
+            title = "Doc. Dispatch",
+            subtitle = "Legal Courier Tracking",
+            url = "https://web.mydtdc.in/home"
+        ),
+        EcosystemLinkEntry(
+            id = "health_wellness",
+            title = "Health & Wellness",
+            subtitle = "eSanjeevani Govt OPD",
+            url = "https://esanjeevani.mohfw.gov.in/#/patient/signin"
+        ),
+        EcosystemLinkEntry(
+            id = "lawmart_store",
+            title = "LawMart Store",
+            subtitle = "Bare Acts, Robes & Gear",
+            url = "https://www.lawmart.in/"
+        )
+    )
+
+    val aorResources: List<AcademyResourceLink> = listOf(
+        AcademyResourceLink("SCI OFFICIAL", "AOR Exam Circulars", "Supreme Court Advocate-on-Record notices, dates & results.", "https://www.sci.gov.in/", true),
+        AcademyResourceLink("SCI RULES", "SC Rules & Practice", "Supreme Court Rules, 2013 & Practice Directions.", "https://www.sci.gov.in/supreme-court-rules/", true),
+        AcademyResourceLink("E-FILING", "SC e-Filing Portal", "Official Supreme Court e-Filing & defect curing.", "https://efiling.sci.gov.in/", true),
+        AcademyResourceLink("JUDGMENTS", "Supreme Court Reports", "Searchable official SCR leading cases & Constitution Bench.", "https://scr.sci.gov.in/scrsearch/", true),
+        AcademyResourceLink("ORDERS", "Daily Orders & Cause List", "Supreme Court cause lists & daily ROP updates.", "https://www.sci.gov.in/daily-order-rop/", true),
+        AcademyResourceLink("STATUTES", "India Code Bare Acts", "Central statutes for SLP, Writ & Constitutional Law.", "https://www.indiacode.nic.in/", true),
+        AcademyResourceLink("DRAFTING", "SLP & Writ Guide", "eCourts & Constitutional drafting reference.", "https://judgments.ecourts.gov.in/", true),
+        AcademyResourceLink("ETHICS", "Advocates Act, 1961", "BCI Standards & AOR Professional Conduct rules.", "https://www.barcouncilofindia.org/info", true)
+    )
 
     val aibeSyllabusBreakdown: List<Pair<String, String>> = listOf(
         "Constitutional Law" to "10 questions",

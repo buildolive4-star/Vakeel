@@ -586,7 +586,7 @@ fun LuxuryHomeHeader(
                         size = 5.5.dp
                     )
                     Text(
-                        text = "Advocates & CA/CS Live",
+                        text = "Experts Live",
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                         fontWeight = FontWeight.Bold,
                         color = LuxuryNavyObsidian
@@ -617,7 +617,7 @@ fun LuxuryHomeHeader(
                         modifier = Modifier.size(13.dp)
                     )
                     Text(
-                        text = "SOS & Helplines",
+                        text = "SOS & Emergency",
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                         fontWeight = FontWeight.ExtraBold,
                         color = Color.White
@@ -648,7 +648,7 @@ fun LuxuryHomeHeader(
                         modifier = Modifier.size(13.dp)
                     )
                     Text(
-                        text = "10-Min Match",
+                        text = "Quick Match",
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                         fontWeight = FontWeight.ExtraBold,
                         color = VakilOnGold
@@ -798,7 +798,7 @@ fun QuickLegalActionsSection(
                         painter = painterResource(id = R.drawable.img_sticker_court_marriage),
                         contentDescription = "Court Marriage",
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(46.dp)
+                        modifier = Modifier.size(38.dp)
                     )
                 }
 
@@ -819,12 +819,12 @@ fun QuickLegalActionsSection(
                         painter = painterResource(id = R.drawable.img_sticker_rent_agreement),
                         contentDescription = "Rent Agreement",
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(46.dp)
+                        modifier = Modifier.size(38.dp)
                     )
                 }
 
                 Pastel3DActionCard(
-                    title = "Vehicle /\nChallan",
+                    title = "Pay\nChallan",
                     priceLabel = formatInr(challanPrice),
                     bgGradient = listOf(Color(0xFFEEFDF6), Color(0xFFD2F9E6)),
                     glowColor = Color(0xFF059669),
@@ -840,12 +840,12 @@ fun QuickLegalActionsSection(
                         painter = painterResource(id = R.drawable.img_sticker_vehicle_challan),
                         contentDescription = "Vehicle Challan",
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(46.dp)
+                        modifier = Modifier.size(38.dp)
                     )
                 }
             }
 
-            // 2 Non-Truncating Executive Access Cards (CA / CS Desk & Advocate Desk)
+            // 2 Non-Truncating Executive Access Cards (Tax & ROC + Verified Advocates)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -864,7 +864,7 @@ fun QuickLegalActionsSection(
                         modifier = Modifier
                             .background(Brush.horizontalGradient(listOf(Color(0xFFF5F4FF), Color(0xFFE8E6FF))))
                             .luxuryTopSpecularRim(cornerRadius = 16.dp)
-                            .padding(horizontal = 8.dp, vertical = 9.dp),
+                            .padding(horizontal = 9.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -872,19 +872,19 @@ fun QuickLegalActionsSection(
                             painter = painterResource(id = R.drawable.img_sticker_cacs_tax),
                             contentDescription = "CA CS Services",
                             contentScale = ContentScale.Fit,
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier.size(24.dp)
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "CA / CS Desk",
-                                style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
+                                text = "Tax & ROC",
+                                style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
                                 fontWeight = FontWeight.ExtraBold,
                                 color = LuxuryNavyObsidian,
                                 maxLines = 1,
                                 softWrap = false
                             )
                             Text(
-                                text = "${if (caCsCatalogCount > 0) caCsCatalogCount else 239}+ Tax & ROC",
+                                text = "${if (caCsCatalogCount > 0) caCsCatalogCount else 239}+ CA / CS",
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
                                 fontWeight = FontWeight.SemiBold,
                                 color = LuxuryViolet,
@@ -922,7 +922,7 @@ fun QuickLegalActionsSection(
                         modifier = Modifier
                             .background(Brush.horizontalGradient(listOf(Color(0xFFFFFBF0), Color(0xFFFEEDCB))))
                             .luxuryTopSpecularRim(cornerRadius = 16.dp)
-                            .padding(horizontal = 8.dp, vertical = 9.dp),
+                            .padding(horizontal = 9.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -930,12 +930,12 @@ fun QuickLegalActionsSection(
                             painter = painterResource(id = R.drawable.img_sticker_advocate_gavel),
                             contentDescription = "Advocate Services",
                             contentScale = ContentScale.Fit,
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier.size(24.dp)
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Advocate Desk",
-                                style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
+                                text = "Advocates",
+                                style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
                                 fontWeight = FontWeight.ExtraBold,
                                 color = LuxuryNavyObsidian,
                                 maxLines = 1,
@@ -1459,7 +1459,7 @@ fun ConsultationHeroBanner(
                                     modifier = Modifier.size(13.dp)
                                 )
                                 Text(
-                                    text = "BAR & ICAI VERIFIED DESK",
+                                    text = "PRIORITY DESK • VERIFIED EXPERTS",
                                     style = MaterialTheme.typography.labelSmall.copy(
                                         fontSize = 9.sp,
                                         letterSpacing = 0.6.sp

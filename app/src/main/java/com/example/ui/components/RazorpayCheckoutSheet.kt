@@ -116,7 +116,7 @@ fun DesireKidsTrustFooter(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
@@ -124,25 +124,17 @@ fun DesireKidsTrustFooter(
                 imageVector = Icons.Rounded.Verified,
                 contentDescription = null,
                 tint = if (darkBackground) LuxuryGold else VakilEmerald,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(15.dp)
             )
-            Spacer(modifier = Modifier.width(8.dp))
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = "Powered By : Desire Kids Trust - 2018",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = titleColor,
-                    textAlign = TextAlign.Center
-                )
-                Text(
-                    text = "ISO 9001 : 2015 Certified",
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                    fontWeight = FontWeight.Bold,
-                    color = subColor,
-                    textAlign = TextAlign.Center
-                )
-            }
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = "Powered By : Desire Kids Trust - 2018 • ISO 9001:2015",
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                fontWeight = FontWeight.Bold,
+                color = titleColor,
+                maxLines = 1,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }

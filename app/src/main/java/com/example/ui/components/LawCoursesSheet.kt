@@ -109,8 +109,8 @@ fun LawCoursesSheet(
 ) {
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    // 0 = Admissions, 1 = 17 FREE Courses, 2 = AIBE & AOR, 3 = 24 Judiciary Resources
-    var activeTab by remember(initialTab) { mutableIntStateOf(initialTab) }
+    // 0 = Admissions, 1 = 17 FREE Courses, 2 = AIBE Prep, 3 = AOR Prep, 4 = Judiciary Prep
+    var activeTab by remember(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 4)) }
 
     var selectedCourse by remember { mutableStateOf("BA.LL.B (5-Year Course)") }
     var studentName by remember { mutableStateOf(defaultName) }
@@ -202,7 +202,7 @@ fun LawCoursesSheet(
                                 color = Color.White
                             )
                             Text(
-                                text = "Admissions • 17 Free Courses • AIBE • Judiciary",
+                                text = "Courses • AIBE • AOR • Judiciary • Admissions",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = LuxuryGoldLight
                             )
@@ -218,7 +218,7 @@ fun LawCoursesSheet(
                 }
             }
 
-            // Scrollable 4-Tab Pill Bar (zero clipping on any device width)
+            // Scrollable 5-Tab Pill Bar (zero clipping on any device width)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -226,10 +226,11 @@ fun LawCoursesSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 listOf(
-                    Triple(0, "Admissions", "courses_tab_admission"),
-                    Triple(1, "FREE Courses (${VakeelDeskAcademyData.freeCourses.size})", "courses_tab_free"),
-                    Triple(2, "AIBE & AOR", "courses_tab_aibe"),
-                    Triple(3, "Judiciary (${VakeelDeskAcademyData.judiciaryResources.size})", "courses_tab_judiciary")
+                    Triple(1, "FREE Courses (17)", "courses_tab_free"),
+                    Triple(2, "AIBE Prep", "courses_tab_aibe"),
+                    Triple(3, "AOR Prep", "courses_tab_aor"),
+                    Triple(4, "Judiciary Prep (24)", "courses_tab_judiciary"),
+                    Triple(0, "Admissions", "courses_tab_admission")
                 ).forEach { (idx, label, tag) ->
                     val selected = activeTab == idx
                     Surface(
@@ -676,7 +677,55 @@ fun LawCoursesSheet(
                 }
                 1 -> FreeCoursesAcademyTab(onOpenUrl = openExternalUrl)
                 2 -> AibeAcademyTab(onOpenUrl = openExternalUrl)
+                3 -> AorPreparationTab(onOpenUrl = openExternalUrl)
                 else -> JudiciaryResourcesTab(onOpenUrl = openExternalUrl)
+            }
+
+            if (activeTab != 0) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color(0xFFFFFBF0),
+                    border = BorderStroke(1.2.dp, LuxuryGold),
+                    onClick = { activeTab = 0 },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("academy_bottom_admission_cta")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Admission Registration (DBRAU Agra)",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = LuxuryNavyPrimary
+                            )
+                            Text(
+                                text = "BA.LL.B 5-Yr • ₹2,000/mo EMI • Free Hostel",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = LuxuryRoyalBlue,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = VakilGold
+                        ) {
+                            Text(
+                                text = "Apply >",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = VakilOnGold,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
             }
 
             DesireKidsTrustFooter(darkBackground = false)

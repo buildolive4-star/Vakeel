@@ -146,7 +146,7 @@ private enum class MainTab(
     HOME("home", "Home", Icons.Filled.Home, Icons.Outlined.Home),
     SERVICES("services", "Services", Icons.Filled.BusinessCenter, Icons.Outlined.BusinessCenter),
     CONSULT("consult", "Consult", Icons.Filled.Gavel, Icons.Outlined.Gavel),
-    FILINGS("filings", "Workspace", Icons.Filled.FolderCopy, Icons.Outlined.FolderCopy),
+    FILINGS("filings", "My Work", Icons.Filled.FolderCopy, Icons.Outlined.FolderCopy),
     ADMIN("admin", "Admin", Icons.Filled.AdminPanelSettings, Icons.Outlined.AdminPanelSettings)
 }
 

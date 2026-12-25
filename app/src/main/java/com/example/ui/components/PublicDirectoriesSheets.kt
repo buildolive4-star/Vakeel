@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -157,6 +158,7 @@ fun OfficialFirDirectorySheet(
                             listOf(LuxuryNavyObsidian, LuxuryNavyPrimary, LuxuryNavyRoyal)
                         )
                     )
+                    .statusBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
                 Row(
@@ -692,6 +694,7 @@ fun NationalLegalServicesSheet(
                             listOf(LuxuryNavyObsidian, LuxuryNavyPrimary, Color(0xFF064E3B))
                         )
                     )
+                    .statusBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
                 Row(

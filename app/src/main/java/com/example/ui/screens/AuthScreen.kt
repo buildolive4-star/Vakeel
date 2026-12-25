@@ -691,6 +691,34 @@ fun AuthScreen(
                 )
             }
 
+            TextButton(
+                onClick = {
+                    activeTab = if (activeTab == 3) 0 else 3
+                    errorMsg = null
+                },
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .testTag("auth_admin_portal_button")
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.AdminPanelSettings,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                    modifier = Modifier.size(15.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = if (activeTab == 3) {
+                        "Back to Client / Partner Login"
+                    } else {
+                        "Owner / Admin Portal >"
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                    textAlign = TextAlign.Center
+                )
+            }
+
             DesireKidsTrustFooter(darkBackground = false)
         }
     }

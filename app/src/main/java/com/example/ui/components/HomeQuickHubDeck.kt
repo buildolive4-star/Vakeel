@@ -639,6 +639,40 @@ fun SingleScreenQuickHub(
                                 }
                             }
                         }
+                        val toolsCtx = androidx.compose.ui.platform.LocalContext.current
+                        com.example.data.VakeelDeskAcademyData.ecosystemLinks.forEach { eco ->
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = Color(0xFFFFFBF0),
+                                border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.55f)),
+                                shadowElevation = 2.dp,
+                                modifier = Modifier
+                                    .width(154.dp)
+                                    .luxuryBounceClick {
+                                        runCatching {
+                                            toolsCtx.startActivity(
+                                                android.content.Intent(
+                                                    android.content.Intent.ACTION_VIEW,
+                                                    android.net.Uri.parse(eco.url)
+                                                )
+                                            )
+                                        }
+                                    }
+                                    .testTag("tool_eco_${eco.id}")
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Service3DBadgeIcon(Home3DIconKind.BUSINESS_REG, LuxuryNavyPrimary, Modifier.size(32.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(eco.title, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = LuxuryNavyPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(eco.subtitle, style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp), color = LuxuryRoyalBlue, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 

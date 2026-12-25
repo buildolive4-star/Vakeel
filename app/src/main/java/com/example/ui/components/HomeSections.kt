@@ -685,7 +685,7 @@ fun HomeNotificationsSheet(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Open Workspace", fontWeight = FontWeight.Bold)
+                    Text("Open My Work", fontWeight = FontWeight.Bold)
                 }
             }
         }

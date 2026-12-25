@@ -172,9 +172,9 @@ fun FilingsScreen(
             .background(LuxuryBackground)
             .testTag("filings_screen")
     ) {
-        // Unified Sky-Courthouse Workspace Header with Crest + Advocate Sticker + Tabs
+        // Unified Sky-Courthouse My Work Header with Crest + Advocate Sticker + Tabs
         SubPageSkyHeroHeader(
-            title = "My Workspace",
+            title = "My Work",
             subtitle = "$appsCount filings • $casesCount court cases • $pendingComplianceCount tasks",
             badgeLabel = "LIVE TRACKER",
             showAdvocateSticker = true,

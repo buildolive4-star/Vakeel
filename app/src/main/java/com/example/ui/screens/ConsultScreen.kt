@@ -252,108 +252,121 @@ fun ConsultScreen(
                 LuxuryDarkSummaryBanner(
                     modifier = Modifier.padding(horizontal = 16.dp)
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                PulsingLiveDot(
-                                    coreColor = LuxurySuccessGlow,
-                                    glowColor = LuxurySuccess,
-                                    pulse = pulse,
-                                    size = 6.dp
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    PulsingLiveDot(
+                                        coreColor = LuxurySuccessGlow,
+                                        glowColor = LuxurySuccess,
+                                        pulse = pulse,
+                                        size = 6.dp
+                                    )
+                                    Text(
+                                        text = "FREE DIRECT CONNECT • CALLBACK APPOINTMENTS",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = LuxuryGold
+                                    )
+                                }
                                 Text(
-                                    text = "FREE DIRECT CONNECT • CALLBACK APPOINTMENTS",
-                                    style = MaterialTheme.typography.labelSmall,
+                                    text = "Direct Connect is FREE • Scheduled Callbacks:",
+                                    style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = LuxuryGold
+                                    color = Color.White
                                 )
                             }
-                            Text(
-                                text = "Direct Connect is FREE • Scheduled Callbacks:",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = Color.White
+
+                            GoldenJusticeScales3D(
+                                swayAngleDeg = scalesSway,
+                                shieldGlowAlpha = 0.45f + 0.45f * pulse,
+                                modifier = Modifier.size(66.dp)
                             )
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = Color.Transparent,
+                                border = BorderStroke(1.dp, LuxuryGoldDeep.copy(alpha = 0.7f)),
+                                modifier = Modifier.weight(1f)
                             ) {
-                                Surface(
-                                    shape = RoundedCornerShape(50),
-                                    color = Color.Transparent,
-                                    border = BorderStroke(1.dp, LuxuryGoldDeep.copy(alpha = 0.7f))
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .background(
-                                                Brush.horizontalGradient(
-                                                    colors = listOf(LuxuryGoldLight, LuxuryGold)
-                                                )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .background(
+                                            Brush.horizontalGradient(
+                                                colors = listOf(LuxuryGoldLight, LuxuryGold)
                                             )
-                                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Icon(
-                                            Icons.Rounded.Call,
-                                            contentDescription = null,
-                                            tint = VakilOnGold,
-                                            modifier = Modifier.size(13.dp)
                                         )
-                                        Text(
-                                            text = "Audio Callback ${formatInr(pricingConfig.audioCallFeeInr)}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            color = VakilOnGold,
-                                            maxLines = 1,
-                                            softWrap = false
-                                        )
-                                    }
-                                }
-                                Surface(
-                                    shape = RoundedCornerShape(50),
-                                    color = Color.White.copy(alpha = 0.14f),
-                                    border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.65f))
+                                        .padding(horizontal = 8.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
                                 ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Icon(
-                                            Icons.Rounded.Videocam,
-                                            contentDescription = null,
-                                            tint = LuxuryGold,
-                                            modifier = Modifier.size(13.dp)
-                                        )
-                                        Text(
-                                            text = "Video Callback ${formatInr(pricingConfig.videoCallFeeInr)}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            color = Color.White,
-                                            maxLines = 1,
-                                            softWrap = false
-                                        )
-                                    }
+                                    Icon(
+                                        Icons.Rounded.Call,
+                                        contentDescription = null,
+                                        tint = VakilOnGold,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = "Audio Callback ${formatInr(pricingConfig.audioCallFeeInr)}",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = VakilOnGold,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = Color.White.copy(alpha = 0.14f),
+                                border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.65f)),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 8.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.Videocam,
+                                        contentDescription = null,
+                                        tint = LuxuryGold,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = "Video Callback ${formatInr(pricingConfig.videoCallFeeInr)}+",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = Color.White,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
                                 }
                             }
                         }
-
-                        GoldenJusticeScales3D(
-                            swayAngleDeg = scalesSway,
-                            shieldGlowAlpha = 0.45f + 0.45f * pulse,
-                            modifier = Modifier.size(72.dp)
-                        )
                     }
                 }
             }
@@ -1048,7 +1061,7 @@ private fun ExpertSpecialistCard(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
@@ -1060,15 +1073,15 @@ private fun ExpertSpecialistCard(
                         .testTag("book_audio_${expert.id}")
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Rounded.Call, contentDescription = null, tint = LuxuryNavyPrimary, modifier = Modifier.size(14.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Icon(Icons.Rounded.Call, contentDescription = null, tint = LuxuryNavyPrimary, modifier = Modifier.size(13.dp))
+                        Spacer(modifier = Modifier.width(3.dp))
                         Text(
                             text = "Audio Callback ${formatInr(expert.audioFeeInr)}",
-                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.2.sp),
                             fontWeight = FontWeight.ExtraBold,
                             color = LuxuryNavyPrimary,
                             maxLines = 1,
@@ -1093,15 +1106,15 @@ private fun ExpertSpecialistCard(
                                     colors = listOf(LuxuryGoldLight, LuxuryGold, Color(0xFFF5B700))
                                 )
                             )
-                            .padding(horizontal = 8.dp, vertical = 10.dp),
+                            .padding(horizontal = 5.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Rounded.Videocam, contentDescription = null, tint = VakilOnGold, modifier = Modifier.size(14.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Icon(Icons.Rounded.Videocam, contentDescription = null, tint = VakilOnGold, modifier = Modifier.size(13.dp))
+                        Spacer(modifier = Modifier.width(3.dp))
                         Text(
-                            text = "Video Callback ${formatInr(expert.videoFeeInr)}",
-                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
+                            text = "Video Callback ${formatInr(expert.videoFeeInr)}+",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.2.sp),
                             fontWeight = FontWeight.ExtraBold,
                             color = VakilOnGold,
                             maxLines = 1,

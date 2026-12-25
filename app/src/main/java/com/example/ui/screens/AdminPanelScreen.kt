@@ -23,16 +23,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -54,6 +58,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.data.AppPricingConfig
 import com.example.data.ExpertConsultation
@@ -243,12 +249,69 @@ private fun AdminPricingAndServicesTab(
     var razorpayLinkUrl by remember(pricingConfig.updatedAtMillis) {
         mutableStateOf(pricingConfig.razorpayPaymentLinkUrl)
     }
+    var showSecretKeys by remember { mutableStateOf(false) }
 
     LazyColumn(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize()
     ) {
+        // Owner Control Capabilities Overview
+        item {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = LuxuryNavyPrimary,
+                border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.55f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.AdminPanelSettings,
+                                contentDescription = null,
+                                tint = VakilGold,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = "Owner Control Overview",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color.White
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(999.dp),
+                            color = VakilGold.copy(alpha = 0.22f)
+                        ) {
+                            Text(
+                                text = "FULL ACCESS",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = LuxuryGoldLight,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
+                    Text(
+                        text = "• Pricing Tab: Edit live service fees, required documents list, callback fees, Razorpay, E-Courts, Rent & e-Stamp APIs.\n• Verify Tab: Approve or reject pending ADV / CA / CS registrations.\n• Orders Tab: Track client service filings & advance case/order stages.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.86f)
+                    )
+                }
+            }
+        }
+
         // Call Fees + Rent Agreement API Card
         item {
             Surface(
@@ -308,11 +371,55 @@ private fun AdminPricingAndServicesTab(
                                 .testTag("admin_video_fee_input")
                         )
                     }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "API Keys & Payment Credentials",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = LuxuryNavyPrimary
+                        )
+                        TextButton(
+                            onClick = { showSecretKeys = !showSecretKeys },
+                            modifier = Modifier.testTag("admin_toggle_keys_visibility")
+                        ) {
+                            Icon(
+                                imageVector = if (showSecretKeys) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                contentDescription = if (showSecretKeys) "Hide API Keys" else "Show API Keys",
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = if (showSecretKeys) "Hide Keys" else "Reveal Keys",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    val keyVisualTransformation = if (showSecretKeys) {
+                        VisualTransformation.None
+                    } else {
+                        PasswordVisualTransformation()
+                    }
+
                     OutlinedTextField(
                         value = razorpayKeyId,
                         onValueChange = { razorpayKeyId = it.take(100) },
                         label = { Text("Razorpay Key ID (Live / Test)") },
                         placeholder = { Text("rzp_live_XXXXXXXXXXXXXX") },
+                        visualTransformation = keyVisualTransformation,
+                        trailingIcon = {
+                            IconButton(onClick = { showSecretKeys = !showSecretKeys }) {
+                                Icon(
+                                    imageVector = if (showSecretKeys) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                    contentDescription = if (showSecretKeys) "Hide key" else "Show key"
+                                )
+                            }
+                        },
                         singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -353,6 +460,15 @@ private fun AdminPricingAndServicesTab(
                         onValueChange = { courtsApiKey = it.take(240) },
                         label = { Text("E-Courts API v17 Authorization Key") },
                         placeholder = { Text("Value for Authorization header") },
+                        visualTransformation = keyVisualTransformation,
+                        trailingIcon = {
+                            IconButton(onClick = { showSecretKeys = !showSecretKeys }) {
+                                Icon(
+                                    imageVector = if (showSecretKeys) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                    contentDescription = if (showSecretKeys) "Hide key" else "Show key"
+                                )
+                            }
+                        },
                         singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -363,6 +479,15 @@ private fun AdminPricingAndServicesTab(
                         onValueChange = { esahayakStampApiKey = it.take(240) },
                         label = { Text("eSahayak Stamp API v2.1 Bearer Key") },
                         placeholder = { Text("sk_test_... (Sandbox) or sk_live_... (Live)") },
+                        visualTransformation = keyVisualTransformation,
+                        trailingIcon = {
+                            IconButton(onClick = { showSecretKeys = !showSecretKeys }) {
+                                Icon(
+                                    imageVector = if (showSecretKeys) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                    contentDescription = if (showSecretKeys) "Hide key" else "Show key"
+                                )
+                            }
+                        },
                         singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()

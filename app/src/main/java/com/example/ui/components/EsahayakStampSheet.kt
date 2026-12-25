@@ -174,14 +174,14 @@ fun EsahayakStampSheet(
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Icon(Icons.Rounded.VerifiedUser, contentDescription = null, tint = LuxuryGold, modifier = Modifier.size(17.dp))
                             Text(
-                                text = "eSahayak e-Stamp Desk",
+                                text = "Official e-Stamp Certificate Desk",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = Color.White
                             )
                         }
                         Text(
-                            text = "API v2.1.0 • One Order = One State • Idempotent",
+                            text = "Instant Stamp Duty Quote & Certificate Download",
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                             color = LuxuryGoldChampagne
                         )
@@ -189,15 +189,15 @@ fun EsahayakStampSheet(
                     Surface(
                         shape = RoundedCornerShape(50),
                         color = when {
-                            !hasKey -> VakilAmber.copy(alpha = 0.2f)
-                            isSandbox -> Color(0xFF1D4ED8).copy(alpha = 0.3f)
-                            else -> LuxurySuccess.copy(alpha = 0.25f)
+                            !hasKey -> LuxuryNavySecondary.copy(alpha = 0.6f)
+                            isSandbox -> Color(0xFF1D4ED8).copy(alpha = 0.35f)
+                            else -> LuxurySuccess.copy(alpha = 0.3f)
                         }
                     ) {
                         Text(
                             text = when {
-                                !hasKey -> "KEY NEEDED"
-                                isSandbox -> "SANDBOX"
+                                !hasKey -> "QUOTE"
+                                isSandbox -> "TEST"
                                 else -> "LIVE"
                             },
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
@@ -215,14 +215,14 @@ fun EsahayakStampSheet(
             if (!hasKey) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFFFFFBEB),
-                    border = BorderStroke(1.dp, VakilAmber.copy(alpha = 0.6f)),
+                    color = Color(0xFFF2F7FF),
+                    border = BorderStroke(1.dp, LuxuryRoyalBlue.copy(alpha = 0.35f)),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Add ESAHAYAK_STAMP_API_KEY (sk_test_... for sandbox or sk_live_... for live) in AI Studio Secrets panel or Admin Desk > Settings to call live e-Stamp APIs.",
+                        text = "Instant quote calculator active. Live stamp issuance is handled by VakeelDesk verification desk after your Rent Agreement booking.",
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF92400E),
+                        color = LuxuryNavyPrimary,
                         modifier = Modifier.padding(11.dp)
                     )
                 }
