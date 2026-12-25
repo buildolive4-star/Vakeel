@@ -85,6 +85,7 @@ data class ProfessionalProfileEntity(
     val email: String = "",
     val verificationStatus: String = "PENDING", // PENDING, APPROVED, REJECTED
     val rejectionReason: String? = null,
+    val isTicketVerified: Boolean = false,
     val nextAvailable: String = "Available Today",
     val createdAtMillis: Long = System.currentTimeMillis(),
     val updatedAtMillis: Long = System.currentTimeMillis()

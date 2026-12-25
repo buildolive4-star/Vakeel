@@ -98,7 +98,7 @@ private data class CompactGridButtonItem(
 @Composable
 private fun CompactAcademyIconGrid(
     items: List<CompactGridButtonItem>,
-    columns: Int = 3
+    columns: Int = 2
 ) {
     val rows = remember(items, columns) { items.chunked(columns) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -142,50 +142,56 @@ private fun AcademyCompactTile(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+                .padding(horizontal = 10.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.Start,
+            verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(
-                        if (item.highlighted) GridGold.copy(alpha = 0.20f)
-                        else GridDeepNavy.copy(alpha = 0.08f)
-                    ),
-                contentAlignment = Alignment.Center
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = item.icon,
-                    contentDescription = item.label,
-                    tint = if (item.highlighted) Color(0xFFB45309) else GridDeepNavy,
-                    modifier = Modifier.size(21.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(
+                            if (item.highlighted) GridGold.copy(alpha = 0.22f)
+                            else GridDeepNavy.copy(alpha = 0.08f)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = item.icon,
+                        contentDescription = item.label,
+                        tint = if (item.highlighted) Color(0xFFB45309) else GridDeepNavy,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = if (item.highlighted) GridGold else GridDeepNavy.copy(alpha = 0.08f)
+                ) {
+                    Text(
+                        text = item.subTag,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                        fontWeight = FontWeight.Bold,
+                        color = if (item.highlighted) VakilOnGold else LuxuryRoyalBlue,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                    )
+                }
             }
             Text(
                 text = item.label,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, lineHeight = 13.sp),
-                fontWeight = FontWeight.ExtraBold,
+                style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp, lineHeight = 14.5.sp),
+                fontWeight = FontWeight.Bold,
                 color = GridDeepNavy,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
+                textAlign = TextAlign.Start,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis
             )
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = if (item.highlighted) GridGold else GridDeepNavy.copy(alpha = 0.07f)
-            ) {
-                Text(
-                    text = item.subTag,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp),
-                    fontWeight = FontWeight.Bold,
-                    color = if (item.highlighted) VakilOnGold else LuxuryRoyalBlue,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                )
-            }
         }
     }
 }
@@ -281,7 +287,7 @@ fun FreeCoursesAcademyTab(onOpenUrl: (String) -> Unit) {
             LuxuryFilterChip(selected = filterMode == "CONDITIONAL", onClick = { filterMode = "CONDITIONAL" }, label = "Verify (3)")
         }
 
-        CompactAcademyIconGrid(items = courseGridItems, columns = 3)
+        CompactAcademyIconGrid(items = courseGridItems, columns = 2)
 
         Text(
             text = "Official Legal Research Portals",
@@ -289,7 +295,7 @@ fun FreeCoursesAcademyTab(onOpenUrl: (String) -> Unit) {
             fontWeight = FontWeight.ExtraBold,
             color = GridDeepNavy
         )
-        CompactAcademyIconGrid(items = researchItems, columns = 3)
+        CompactAcademyIconGrid(items = researchItems, columns = 2)
     }
 }
 
@@ -551,7 +557,7 @@ fun AibeAcademyTab(onOpenUrl: (String) -> Unit) {
             fontWeight = FontWeight.ExtraBold,
             color = GridDeepNavy
         )
-        CompactAcademyIconGrid(items = portalGridItems, columns = 3)
+        CompactAcademyIconGrid(items = portalGridItems, columns = 2)
 
         Text(
             text = "Junior Advocate Practice Tracks",
@@ -559,7 +565,7 @@ fun AibeAcademyTab(onOpenUrl: (String) -> Unit) {
             fontWeight = FontWeight.ExtraBold,
             color = GridDeepNavy
         )
-        CompactAcademyIconGrid(items = trackItems, columns = 3)
+        CompactAcademyIconGrid(items = trackItems, columns = 2)
     }
 }
 
@@ -601,7 +607,7 @@ fun AorPreparationTab(onOpenUrl: (String) -> Unit) {
             }
         }
 
-        CompactAcademyIconGrid(items = gridItems, columns = 3)
+        CompactAcademyIconGrid(items = gridItems, columns = 2)
     }
 }
 
@@ -667,6 +673,6 @@ fun JudiciaryResourcesTab(onOpenUrl: (String) -> Unit) {
             }
         }
 
-        CompactAcademyIconGrid(items = gridItems, columns = 3)
+        CompactAcademyIconGrid(items = gridItems, columns = 2)
     }
 }

@@ -33,11 +33,15 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -224,6 +228,7 @@ fun CourtMarriageSheet(
     var witnessNeeded by remember { mutableStateOf("Yes") }
     var city by remember { mutableStateOf("New Delhi") }
     var state by remember { mutableStateOf("Delhi NCR") }
+    var stateDropdownExpanded by remember { mutableStateOf(false) }
     var fullAddress by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf(defaultPhone) }
     var notes by remember { mutableStateOf("") }
@@ -382,13 +387,36 @@ fun CourtMarriageSheet(
                 subtitle = "PAN India registrar & advocate assistance across all states"
             )
 
-            Text("State / Location (PAN INDIA) *", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ExposedDropdownMenuBox(
+                expanded = stateDropdownExpanded,
+                onExpandedChange = { stateDropdownExpanded = it }
             ) {
-                VakilsearchCatalog.indianStates.forEach { st ->
-                    LuxuryFilterChip(selected = state == st, onClick = { state = st }, label = st)
+                OutlinedTextField(
+                    value = state,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("State / Location (PAN INDIA) *") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = stateDropdownExpanded) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                        .fillMaxWidth()
+                        .testTag("cm_state_dropdown")
+                )
+                ExposedDropdownMenu(
+                    expanded = stateDropdownExpanded,
+                    onDismissRequest = { stateDropdownExpanded = false }
+                ) {
+                    VakilsearchCatalog.indianStates.forEach { st ->
+                        DropdownMenuItem(
+                            text = { Text(st) },
+                            onClick = {
+                                state = st
+                                stateDropdownExpanded = false
+                            }
+                        )
+                    }
                 }
             }
 
@@ -1171,6 +1199,7 @@ fun VehicleChallanSheet(
     defaultName: String,
     defaultPhone: String,
     isBusy: Boolean,
+    verifiedTicketAdvocates: List<com.example.data.ProfessionalProfileEntity> = emptyList(),
     onDismiss: () -> Unit,
     onSubmit: (
         vehicleNumber: String,
@@ -1234,6 +1263,45 @@ fun VehicleChallanSheet(
                 onDismiss = onDismiss
             )
 
+            // Verified Ticket Advocates Spotlight Strip
+            if (verifiedTicketAdvocates.isNotEmpty()) {
+                val leadAdv = verifiedTicketAdvocates.first()
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color(0xFFECFDF5),
+                    border = BorderStroke(1.dp, VakilEmerald.copy(alpha = 0.4f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.VerifiedUser,
+                            contentDescription = "Verified Ticket Advocate",
+                            tint = VakilEmerald,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Assigned Panel: ${leadAdv.name}",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color(0xFF065F46),
+                                maxLines = 1
+                            )
+                            Text(
+                                text = "${leadAdv.city} • ${leadAdv.experienceYears} yrs • ${leadAdv.licenseNumber}",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                color = LuxuryNavyPrimary.copy(alpha = 0.78f),
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
+
             // Prominent Pay Challan Yourself Button
             OutlinedButton(
                 onClick = {
@@ -1255,7 +1323,7 @@ fun VehicleChallanSheet(
             ) {
                 Icon(Icons.Rounded.VerifiedUser, contentDescription = null, tint = VakilEmerald, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Pay Challan Yourself (Direct QR Portal)", fontWeight = FontWeight.ExtraBold, color = VakilEmerald)
+                Text("Pay Challan Yourself", fontWeight = FontWeight.ExtraBold, color = VakilEmerald)
             }
 
             FlowRow(
@@ -1356,7 +1424,7 @@ fun VehicleChallanSheet(
                         .height(52.dp)
                         .testTag("ch_upload_pdf_button")
                 ) {
-                    Text(if (uploadedChallanDoc.isBlank()) "Upload PDF" else "PDF Added", fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(if (uploadedChallanDoc.isBlank()) "Upload Challan PDF" else "PDF Added", fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
             if (uploadedChallanDoc.isNotBlank()) {

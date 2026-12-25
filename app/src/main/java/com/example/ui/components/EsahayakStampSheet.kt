@@ -618,7 +618,7 @@ fun EsahayakStampSheet(
 
                 if (uiState.orders.isEmpty()) {
                     Text(
-                        text = "No stamp orders fetched yet. Place an order or tap Refresh after configuring ESAHAYAK_STAMP_API_KEY.",
+                        text = "No stamp orders yet. Place a new order above or tap Refresh to check recent orders.",
                         style = MaterialTheme.typography.bodySmall,
                         color = LuxuryNavySecondary.copy(alpha = 0.72f),
                         modifier = Modifier.padding(vertical = 12.dp)

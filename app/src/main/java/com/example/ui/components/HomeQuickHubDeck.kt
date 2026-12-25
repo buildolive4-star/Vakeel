@@ -73,12 +73,10 @@ import com.example.ui.theme.VakilGold
 import com.example.ui.theme.VakilOnGold
 
 enum class HomeHubTab(val label: String) {
-    CATEGORIES("Explore (9)"),
-    POPULAR("Popular"),
-    SOLUTIONS("Solutions (8)"),
+    CATEGORIES("Explore"),
+    PARTNERS("Partner"),
     TOOLS("Free Tools"),
-    PARTNERS("Partners"),
-    REVIEWS_FAQ("Reviews & FAQ")
+    REVIEWS_FAQ("FAQ's & Reviews")
 }
 
 private data class CompactExploreItem(
@@ -292,10 +290,12 @@ fun SingleScreenQuickHub(
                     ) {
                         Text(
                             text = tab.label,
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp),
                             fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
                             color = if (selected) LuxuryGoldChampagne else LuxuryNavySecondary,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 12.dp)
                         )
                     }
                 }
@@ -321,7 +321,7 @@ fun SingleScreenQuickHub(
                                 border = BorderStroke(1.dp, item.tint.copy(alpha = 0.24f)),
                                 shadowElevation = 3.dp,
                                 modifier = Modifier
-                                    .width(134.dp)
+                                    .width(152.dp)
                                     .luxuryBounceClick { item.onClick() }
                                     .testTag("category_tile_${item.title.lowercase().replace(" ", "_")}")
                             ) {
@@ -359,96 +359,6 @@ fun SingleScreenQuickHub(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                HomeHubTab.POPULAR -> {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 14.dp),
-                        horizontalArrangement = Arrangement.spacedBy(9.dp)
-                    ) {
-                        items(popularServices, key = { it.id }) { svc ->
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                shadowElevation = 2.dp,
-                                modifier = Modifier
-                                    .width(196.dp)
-                                    .luxuryBounceClick { onOpenService(svc) }
-                                    .testTag("trending_service_${svc.id}")
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Service3DBadgeIcon(
-                                        kind = Home3DIconKind.COURT_DOCS,
-                                        accent = LuxuryRoyalBlue,
-                                        modifier = Modifier.size(32.dp)
-                                    )
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = svc.shortTitle,
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = "${formatInr(svc.startingPriceInr)} • ${svc.turnaroundLabel}",
-                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-                                            color = LuxurySuccess,
-                                            fontWeight = FontWeight.SemiBold,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                HomeHubTab.SOLUTIONS -> {
-                    LazyRow(
-                        contentPadding = PaddingValues(horizontal = 14.dp),
-                        horizontalArrangement = Arrangement.spacedBy(9.dp)
-                    ) {
-                        items(solutions, key = { it.id }) { sol ->
-                            val accent = Color(sol.accentHex)
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.surface,
-                                border = BorderStroke(1.dp, accent.copy(alpha = 0.25f)),
-                                shadowElevation = 2.dp,
-                                modifier = Modifier
-                                    .width(176.dp)
-                                    .luxuryBounceClick { onOpenMatchEnquiry(sol.matchCategory) }
-                                    .testTag("solution_card_${sol.id}")
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Text(
-                                        text = sol.title,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = accent,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = "Match Expert >",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
                                 }
                             }
                         }

@@ -239,10 +239,10 @@ fun CaseTrackerTabContent(
                             color = if (hasLiveCourtsApi) Color(0xFFECFDF5) else Color(0xFFFFFBEB)
                         ) {
                             Text(
-                                text = if (hasLiveCourtsApi) "API v17 LIVE" else "KEY NEEDED",
+                                text = if (hasLiveCourtsApi) "API v17 LIVE" else "PORTAL READY",
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                                 fontWeight = FontWeight.ExtraBold,
-                                color = if (hasLiveCourtsApi) LuxurySuccess else Color(0xFF92400E),
+                                color = if (hasLiveCourtsApi) LuxurySuccess else LuxuryRoyalBlue,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                             )
                         }

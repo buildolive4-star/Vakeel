@@ -204,10 +204,10 @@ object CourtCaseApiClient {
                 caseTitle = "${request.courtLevel.label} — $primaryRef",
                 courtName = request.courtLevel.label,
                 caseType = defaultCaseType(request.courtLevel),
-                currentStatus = "API Key Needed",
+                currentStatus = "Portal Ready",
                 nextHearingDate = "Check Live Portal",
-                latestUpdate = "E-Courts API v17 endpoint ready ($relativePath). Add ECOURTS_API_KEY in Secrets panel or Admin Desk to fetch live case status.",
-                note = "E-Courts v17 ready — add API Key to fetch live data from ${request.courtLevel.shortLabel}, or tap '${request.courtLevel.portalName}'.",
+                latestUpdate = "Direct official court lookup is ready. Tap '${request.courtLevel.portalName}' below to check live case status immediately.",
+                note = "Open '${request.courtLevel.portalName}' for instant official status from ${request.courtLevel.shortLabel}.",
                 endpointUsed = endpoint
             )
         }

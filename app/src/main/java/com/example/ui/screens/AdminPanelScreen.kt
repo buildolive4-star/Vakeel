@@ -131,6 +131,7 @@ fun AdminPanelScreen(
     ) -> Unit,
     onApproveProfessional: (String) -> Unit,
     onRejectProfessional: (String, String) -> Unit,
+    onToggleTicketVerified: (String, Boolean) -> Unit = { _, _ -> },
     onAdvanceApplication: (ServiceApplication) -> Unit
 ) {
     var activeSegment by remember { mutableIntStateOf(0) }
@@ -183,7 +184,8 @@ fun AdminPanelScreen(
                 pendingCount = pendingProsCount,
                 onSelectFilter = { proFilter = it },
                 onApprove = onApproveProfessional,
-                onReject = onRejectProfessional
+                onReject = onRejectProfessional,
+                onToggleTicketVerified = onToggleTicketVerified
             )
 
             else -> AdminOrdersOverviewTab(
@@ -635,7 +637,8 @@ private fun AdminVerifyProfessionalsTab(
     pendingCount: Int,
     onSelectFilter: (String) -> Unit,
     onApprove: (String) -> Unit,
-    onReject: (String, String) -> Unit
+    onReject: (String, String) -> Unit,
+    onToggleTicketVerified: (String, Boolean) -> Unit
 ) {
     val filtered = remember(professionals, selectedFilter) {
         if (selectedFilter == "ALL") professionals
@@ -805,6 +808,45 @@ private fun AdminVerifyProfessionalsTab(
                                         text = if (pro.verificationStatus == VerificationStatus.APPROVED.key) "Revoke" else "Reject",
                                         color = VakilCrimson,
                                         fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+
+                        if (pro.verificationStatus == VerificationStatus.APPROVED.key) {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (pro.isTicketVerified) Color(0xFFECFDF5) else Color(0xFFF8FAFC),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (pro.isTicketVerified) VakilEmerald.copy(alpha = 0.5f) else Color(0xFFE2E8F0)
+                                ),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Verified Ticket Advocate Spotlight",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = if (pro.isTicketVerified) Color(0xFF065F46) else LuxuryNavyPrimary
+                                        )
+                                        Text(
+                                            text = "Feature on Home & Traffic Challan desk",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = LuxuryNavySecondary.copy(alpha = 0.72f)
+                                        )
+                                    }
+                                    Switch(
+                                        checked = pro.isTicketVerified,
+                                        onCheckedChange = { checked -> onToggleTicketVerified(pro.id, checked) },
+                                        modifier = Modifier.testTag("admin_ticket_toggle_${pro.id}")
                                     )
                                 }
                             }

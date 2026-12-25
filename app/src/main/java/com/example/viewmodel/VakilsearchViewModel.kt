@@ -519,6 +519,26 @@ class VakilsearchViewModel(
         }
     }
 
+    fun adminSetProfessionalTicketVerified(
+        professionalId: String,
+        isTicketVerified: Boolean
+    ) {
+        viewModelScope.launch {
+            val result = repository.adminUpdateProfessionalTicketVerified(professionalId, isTicketVerified)
+            result.fold(
+                onSuccess = {
+                    val label = if (isTicketVerified) {
+                        "Added to Verified Ticket Advocates spotlight"
+                    } else {
+                        "Removed from Verified Ticket Advocates spotlight"
+                    }
+                    _feedback.tryEmit(label)
+                },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Action failed") }
+            )
+        }
+    }
+
     // --- TOP 3 FEATURED SUBMISSIONS ---
     fun submitCourtMarriage(
         brideName: String,

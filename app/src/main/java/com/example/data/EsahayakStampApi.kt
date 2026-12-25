@@ -463,7 +463,7 @@ object EsahayakStampApiClient {
                     EsahayakApiError(
                         httpStatus = 401,
                         code = "KEY_MISSING",
-                        apiMessage = "eSahayak Stamp API key not configured. Add ESAHAYAK_STAMP_API_KEY (sk_test_... or sk_live_...) in Secrets panel or Admin Desk."
+                        apiMessage = "Online e-Stamp service is currently being enabled. Please submit your Rent Agreement request and our desk will arrange your official e-Stamp."
                     )
                 )
             }

@@ -669,6 +669,23 @@ class VakilsearchRepository(
         Result.failure(e)
     }
 
+    suspend fun adminUpdateProfessionalTicketVerified(
+        professionalId: String,
+        isTicketVerified: Boolean
+    ): Result<Unit> = try {
+        requireAdminSession()
+        dao.updateProfessionalTicketVerified(
+            id = professionalId,
+            isTicketVerified = isTicketVerified,
+            updatedAt = System.currentTimeMillis()
+        )
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
     // --- TOP 3 FEATURED FLOWS (Court Marriage, Rent Agreement + API, Vehicle/Court Challan) ---
     suspend fun submitCourtMarriage(
         brideName: String,

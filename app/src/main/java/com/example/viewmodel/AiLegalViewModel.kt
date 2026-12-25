@@ -124,7 +124,7 @@ class AiLegalViewModel(
                 val rawErr = e.localizedMessage.orEmpty()
                 val friendlyError = when {
                     rawErr.contains("Default FirebaseApp is not initialized", ignoreCase = true) ->
-                        "Firebase config (google-services.json) is missing in this APK build. Add GOOGLE_SERVICES_JSON in GitHub Secrets or app/google-services.json and rebuild."
+                        "AI Legal Assistant is temporarily unavailable right now. Please try again shortly or consult a verified advocate directly."
                     rawErr.isNotBlank() -> rawErr
                     else -> "Could not reach VakeelDesk AI. Check your internet connection and try again."
                 }
@@ -177,7 +177,7 @@ class AiLegalViewModel(
                 val rawErr = e.localizedMessage.orEmpty()
                 val friendlyError = when {
                     rawErr.contains("Default FirebaseApp is not initialized", ignoreCase = true) ->
-                        "Firebase config (google-services.json) is missing in this APK build. Add GOOGLE_SERVICES_JSON in GitHub Secrets or app/google-services.json and rebuild."
+                        "AI Draft Generator is temporarily unavailable right now. You can browse ready templates above or retry shortly."
                     rawErr.isNotBlank() -> rawErr
                     else -> "Could not generate AI draft. Check internet connectivity and retry."
                 }

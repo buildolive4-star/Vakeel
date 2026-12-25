@@ -700,6 +700,7 @@ object VakilsearchCatalog {
             phone = "+91 98230 77814",
             email = "rajeshwari.adv@vakeeldesk.in",
             verificationStatus = VerificationStatus.APPROVED.key,
+            isTicketVerified = true,
             nextAvailable = "Available Now"
         ),
         ProfessionalProfileEntity(

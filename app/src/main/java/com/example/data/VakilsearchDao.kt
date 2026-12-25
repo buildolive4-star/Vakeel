@@ -105,6 +105,13 @@ interface VakilsearchDao {
         updatedAt: Long
     )
 
+    @Query("UPDATE professionals SET isTicketVerified = :isTicketVerified, updatedAtMillis = :updatedAt WHERE id = :id")
+    suspend fun updateProfessionalTicketVerified(
+        id: String,
+        isTicketVerified: Boolean,
+        updatedAt: Long
+    )
+
     // --- USER PROFILE ---
     @Query("SELECT * FROM user_profile WHERE id = 1 LIMIT 1")
     fun observeUserProfile(): Flow<UserProfile?>

@@ -103,6 +103,7 @@ fun HomeScreen(
     consultations: List<ExpertConsultation>,
     compliances: List<ComplianceTask>,
     reviews: List<ClientReview>,
+    verifiedTicketAdvocates: List<ProfessionalProfileEntity> = emptyList(),
     onOpenCourtMarriage: () -> Unit,
     onOpenRentAgreement: () -> Unit,
     onOpenVehicleChallan: () -> Unit,
@@ -306,13 +307,120 @@ fun HomeScreen(
             onGoToDirectory = onGoToDirectory
         )
 
-        // 6. AI & CASE TOOLS
+        // 5b. VERIFIED TICKET ADVOCATES SPOTLIGHT
+        if (verifiedTicketAdvocates.isNotEmpty()) {
+            HomeSectionLabel(title = "VERIFIED TICKET ADVOCATES", modifier = Modifier.padding(horizontal = 14.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                verifiedTicketAdvocates.take(3).forEach { adv ->
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color(0xFFECFDF5),
+                        border = BorderStroke(1.dp, LuxurySuccess.copy(alpha = 0.45f)),
+                        shadowElevation = 2.dp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .luxuryBounceClick { onOpenVehicleChallan() }
+                            .testTag("home_ticket_advocate_${adv.id}")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            androidx.compose.foundation.layout.Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(LuxuryNavyPrimary),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.VerifiedUser,
+                                    contentDescription = "Verified Ticket Advocate",
+                                    tint = LuxuryGold,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = adv.name,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = LuxuryNavyObsidian,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                    Surface(shape = RoundedCornerShape(50), color = LuxurySuccess) {
+                                        Text(
+                                            text = "VERIFIED",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp),
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = Color.White,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = "${adv.city} • ${adv.experienceYears} yrs • ${adv.licenseNumber}",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                    color = Color(0xFF065F46),
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = adv.practiceArea,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                                    color = LuxuryNavyPrimary.copy(alpha = 0.72f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = LuxuryNavyPrimary,
+                                border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.65f)),
+                                onClick = { onGoToConsult() },
+                                modifier = Modifier.testTag("home_ticket_advocate_consult_${adv.id}")
+                            ) {
+                                androidx.compose.foundation.layout.Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 14.dp)
+                                ) {
+                                    Text(
+                                        text = "Consult",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = LuxuryGoldChampagne,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 6. AI & CASE TOOLS (Balanced 2-card row; Drafts accessible via Quick Access & Hub)
         HomeSectionLabel(title = "AI & CASE TOOLS", modifier = Modifier.padding(horizontal = 14.dp))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
@@ -321,7 +429,7 @@ fun HomeScreen(
                 border = BorderStroke(1.2.dp, LuxuryGold.copy(alpha = 0.80f)),
                 shadowElevation = 5.dp,
                 modifier = Modifier
-                    .weight(1.24f)
+                    .weight(1.1f)
                     .luxuryBounceClick { onOpenAiAssistant() }
                     .testTag("home_ai_legal_assistant_btn")
             ) {
@@ -338,28 +446,28 @@ fun HomeScreen(
                             sheenColor = LuxuryGoldChampagne,
                             alpha = 0.24f
                         )
-                        .padding(horizontal = 10.dp, vertical = 10.dp),
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.AutoAwesome,
                         contentDescription = "Ask Legal AI",
                         tint = LuxuryGold,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Ask Legal AI",
-                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
+                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.5.sp),
                             fontWeight = FontWeight.ExtraBold,
                             color = Color.White,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "हिंदी / EN Counsel",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                            text = "हिंदी / English Counsel",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                             color = LuxuryGoldChampagne,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -371,86 +479,46 @@ fun HomeScreen(
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = LuxuryGlassSurface,
-                border = BorderStroke(1.dp, LuxuryViolet.copy(alpha = 0.34f)),
-                shadowElevation = 3.dp,
-                modifier = Modifier
-                    .weight(0.94f)
-                    .luxuryBounceClick { onOpenDocGenerator() }
-                    .testTag("home_doc_generator_btn")
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Description,
-                        contentDescription = "Draft Builder",
-                        tint = LuxuryViolet,
-                        modifier = Modifier.size(17.dp)
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Draft Builder",
-                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
-                            fontWeight = FontWeight.ExtraBold,
-                            color = LuxuryNavyObsidian,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "NDA, POA, Notice",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-                            color = LuxuryViolet,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = LuxuryGlassSurface,
                 border = BorderStroke(1.dp, LuxuryRoyalBlue.copy(alpha = 0.34f)),
                 shadowElevation = 3.dp,
                 modifier = Modifier
-                    .weight(0.94f)
+                    .weight(1f)
                     .luxuryBounceClick { onOpenCaseTracker() }
                     .testTag("home_case_tracker_btn")
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.TrackChanges,
                         contentDescription = "Case Status",
                         tint = LuxuryRoyalBlue,
-                        modifier = Modifier.size(17.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Case Status",
-                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
+                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.5.sp),
                             fontWeight = FontWeight.ExtraBold,
                             color = LuxuryNavyObsidian,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "All Courts Live",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                            text = "All Courts Portal",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                             color = LuxuryRoyalBlue,
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
             }
         }
 
-        // 7. FREE LEGAL RESOURCES (Draft Library, FIR Directory, National Legal Services)
-        // NOTE: e-Stamp is strictly inside Rent Agreement sheet (not cluttering Home)
+        // 7. FREE LEGAL RESOURCES (FIR Directory & National Legal Services)
         HomeSectionLabel(title = "FREE LEGAL RESOURCES", modifier = Modifier.padding(horizontal = 14.dp))
         Column(
             modifier = Modifier
@@ -458,91 +526,6 @@ fun HomeScreen(
                 .padding(horizontal = 14.dp),
             verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
-            Surface(
-                shape = RoundedCornerShape(15.dp),
-                color = Color(0xFFFFFBF0),
-                border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.72f)),
-                shadowElevation = 2.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("home_free_drafts_strip")
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 11.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Description,
-                        contentDescription = "Free Legal Drafts",
-                        tint = LuxuryNavyPrimary,
-                        modifier = Modifier.size(19.dp)
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "FREE 5,000+ Legal Drafts",
-                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
-                            fontWeight = FontWeight.ExtraBold,
-                            color = LuxuryNavyObsidian,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = "Draft Library • English & Hindi",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-                            color = LuxuryNavyPrimary.copy(alpha = 0.72f),
-                            maxLines = 1
-                        )
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = LuxuryNavyPrimary,
-                        onClick = {
-                            runCatching {
-                                homeContext.startActivity(
-                                    android.content.Intent(
-                                        android.content.Intent.ACTION_VIEW,
-                                        android.net.Uri.parse("https://drive.google.com/drive/folders/1-RSQqN3O-srYJ1t26pJSjjoPznwecX7T")
-                                    )
-                                )
-                            }
-                        },
-                        modifier = Modifier.testTag("home_english_drafts_btn")
-                    ) {
-                        Text(
-                            text = "English",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                            fontWeight = FontWeight.ExtraBold,
-                            color = LuxuryGold,
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp)
-                        )
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = LuxuryGold,
-                        onClick = {
-                            runCatching {
-                                homeContext.startActivity(
-                                    android.content.Intent(
-                                        android.content.Intent.ACTION_VIEW,
-                                        android.net.Uri.parse("https://drive.google.com/drive/folders/1_iNe1zbXlAv5Q2MVomPUNorKbTVk1lSs")
-                                    )
-                                )
-                            }
-                        },
-                        modifier = Modifier.testTag("home_hindi_drafts_btn")
-                    ) {
-                        Text(
-                            text = "Hindi",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                            fontWeight = FontWeight.ExtraBold,
-                            color = LuxuryNavyObsidian,
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp)
-                        )
-                    }
-                }
-            }
 
             Surface(
                 shape = RoundedCornerShape(15.dp),
@@ -657,7 +640,7 @@ fun HomeScreen(
             }
         }
 
-        // 8. LEARNING & CAREER (4 crisp icon-grid buttons + bottom Admission Registration button)
+        // 8. LEARNING & CAREER (VakeelDesk Academy banner on top, 4 category buttons below)
         HomeSectionLabel(title = "LEARNING & CAREER", modifier = Modifier.padding(horizontal = 14.dp))
         Column(
             modifier = Modifier
@@ -665,6 +648,73 @@ fun HomeScreen(
                 .padding(horizontal = 14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            Surface(
+                shape = RoundedCornerShape(15.dp),
+                color = Color(0xFFFFFBF0),
+                border = BorderStroke(1.2.dp, LuxuryGold.copy(alpha = 0.85f)),
+                shadowElevation = 3.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .luxuryBounceClick { onOpenAcademyTab(0) }
+                    .testTag("home_law_courses_btn")
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        androidx.compose.foundation.layout.Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(LuxuryNavyPrimary),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.School,
+                                contentDescription = "VakeelDesk Academy",
+                                tint = LuxuryGold,
+                                modifier = Modifier.size(21.dp)
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "VakeelDesk Academy",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = LuxuryNavyObsidian,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "DBRAU Admissions • BA.LL.B • ₹2,000/mo EMI • Free Hostel",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                color = LuxuryRoyalBlue,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    Surface(shape = RoundedCornerShape(50), color = VakilGold) {
+                        Text(
+                            text = "Apply",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = VakilOnGold,
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -680,7 +730,7 @@ fun HomeScreen(
                     modifier = Modifier.weight(1f)
                 )
                 AcademyCategoryCard(
-                    title = "AIBE Preparation",
+                    title = "AIBE Prep",
                     badge = "MCQ & Bare Acts",
                     icon = Icons.Rounded.Quiz,
                     accent = LuxuryNavyPrimary,
@@ -695,7 +745,7 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 AcademyCategoryCard(
-                    title = "AOR Preparation",
+                    title = "AOR Prep",
                     badge = "SC AOR & SCR",
                     icon = Icons.Rounded.Verified,
                     accent = Color(0xFF7C3AED),
@@ -714,65 +764,6 @@ fun HomeScreen(
                     testTag = "home_judiciary_btn",
                     modifier = Modifier.weight(1f)
                 )
-            }
-
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = Color(0xFFFFFBF0),
-                border = BorderStroke(1.2.dp, LuxuryGold.copy(alpha = 0.85f)),
-                shadowElevation = 2.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .luxuryBounceClick { onOpenAcademyTab(0) }
-                    .testTag("home_law_courses_btn")
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(9.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.School,
-                            contentDescription = "VakeelDesk Academy Admissions",
-                            tint = LuxuryNavyPrimary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "VakeelDesk Academy • Admission Registration",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = LuxuryNavyObsidian,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "BA.LL.B 5-Yr • ₹2,000/mo EMI • Free Hostel",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                color = LuxuryRoyalBlue,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                    Surface(shape = RoundedCornerShape(50), color = VakilGold) {
-                        Text(
-                            text = "Apply >",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = VakilOnGold,
-                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                        )
-                    }
-                }
             }
         }
 

@@ -279,7 +279,7 @@ fun LegalDocGeneratorSheet(
                                     .height(48.dp)
                                     .testTag("open_english_drafts_drive")
                             ) {
-                                Text("English (5100+)", fontWeight = FontWeight.ExtraBold, maxLines = 1, fontSize = 12.sp)
+                                Text("English Draft", fontWeight = FontWeight.ExtraBold, maxLines = 1, fontSize = 12.sp)
                             }
                             Button(
                                 onClick = {
@@ -299,7 +299,7 @@ fun LegalDocGeneratorSheet(
                                     .height(48.dp)
                                     .testTag("open_hindi_drafts_drive")
                             ) {
-                                Text("Hindi Drafts", fontWeight = FontWeight.ExtraBold, maxLines = 1, fontSize = 12.sp)
+                                Text("Hindi Draft", fontWeight = FontWeight.ExtraBold, maxLines = 1, fontSize = 12.sp)
                             }
                         }
                         OutlinedButton(

@@ -385,6 +385,9 @@ private fun VakeelDeskAppRoot() {
                                         consultations = consultations,
                                         compliances = compliances,
                                         reviews = reviews,
+                                        verifiedTicketAdvocates = allProfessionals.filter {
+                                            it.verificationStatus == VerificationStatus.APPROVED.key && it.isTicketVerified
+                                        },
                                         onOpenCourtMarriage = { showCourtMarriageSheet = true },
                                         onOpenRentAgreement = { showRentAgreementSheet = true },
                                         onOpenVehicleChallan = { showVehicleChallanSheet = true },
@@ -682,6 +685,9 @@ private fun VakeelDeskAppRoot() {
                                         onRejectProfessional = { proId, reason ->
                                             viewModel.adminSetProfessionalVerification(proId, VerificationStatus.REJECTED, reason)
                                         },
+                                        onToggleTicketVerified = { proId, verified ->
+                                            viewModel.adminSetProfessionalTicketVerified(proId, verified)
+                                        },
                                         onAdvanceApplication = { app -> viewModel.advanceApplicationStage(app) }
                                     )
                                 }
@@ -785,6 +791,9 @@ private fun VakeelDeskAppRoot() {
                     defaultName = defaultUserName,
                     defaultPhone = defaultUserPhone,
                     isBusy = isBusy,
+                    verifiedTicketAdvocates = allProfessionals.filter {
+                        it.verificationStatus == VerificationStatus.APPROVED.key && it.isTicketVerified
+                    },
                     onDismiss = { showVehicleChallanSheet = false },
                     onSubmit = { veh, chNo, type, fine, name, st, phone, notes, fee ->
                         pendingPayment = PendingRazorpayPayment(
@@ -1030,6 +1039,10 @@ private fun VakeelDeskAppRoot() {
                     defaultPhone = defaultUserPhone,
                     defaultEmail = activeSession.email.ifBlank { userProfile?.email.orEmpty() },
                     isBusy = isBusy,
+                    onOpenCounsellor = {
+                        showLawCoursesSheet = false
+                        showAiAssistantSheet = true
+                    },
                     onDismiss = { showLawCoursesSheet = false },
                     onSubmitAdmission = { studentName, fatherName, phone, email, cityState, courseName, qualification, emiRequired, hostelRequired, attachedDocs, feeInr ->
                         pendingPayment = PendingRazorpayPayment(
