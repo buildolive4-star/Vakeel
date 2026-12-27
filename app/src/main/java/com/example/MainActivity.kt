@@ -34,13 +34,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.BusinessCenter
 import androidx.compose.material.icons.filled.FolderCopy
-import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.BusinessCenter
 import androidx.compose.material.icons.outlined.FolderCopy
-import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.SupportAgent
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.sp
+import com.example.ui.theme.VakilCrimson
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -145,7 +148,7 @@ private enum class MainTab(
 ) {
     HOME("home", "Home", Icons.Filled.Home, Icons.Outlined.Home),
     SERVICES("services", "Services", Icons.Filled.BusinessCenter, Icons.Outlined.BusinessCenter),
-    CONSULT("consult", "Consult", Icons.Filled.Gavel, Icons.Outlined.Gavel),
+    CONSULT("consult", "Consult", Icons.Filled.SupportAgent, Icons.Outlined.SupportAgent),
     FILINGS("filings", "My Work", Icons.Filled.FolderCopy, Icons.Outlined.FolderCopy),
     ADMIN("admin", "Admin", Icons.Filled.AdminPanelSettings, Icons.Outlined.AdminPanelSettings)
 }
@@ -317,6 +320,10 @@ private fun VakeelDeskAppRoot() {
                 currentTab = MainTab.HOME
             }
 
+            val myWorkBadgeCount = applications.count { it.status != "COMPLETED" && it.status != "CANCELLED" } +
+                consultations.count { it.status == "SCHEDULED" } +
+                compliances.count { !it.completed }
+
             BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                 val useNavRail = maxWidth >= 700.dp
 
@@ -329,6 +336,7 @@ private fun VakeelDeskAppRoot() {
                             VakeelFloatingBottomBar(
                                 tabs = visibleTabs,
                                 currentTab = currentTab,
+                                myWorkBadgeCount = myWorkBadgeCount,
                                 onSelectTab = { currentTab = it }
                             )
                         }
@@ -346,14 +354,35 @@ private fun VakeelDeskAppRoot() {
                             ) {
                                 visibleTabs.forEach { tab ->
                                     val selected = currentTab == tab
+                                    val badgeCount = if (tab == MainTab.FILINGS) myWorkBadgeCount else 0
                                     NavigationRailItem(
                                         selected = selected,
                                         onClick = { currentTab = tab },
                                         icon = {
-                                            Icon(
-                                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                                contentDescription = tab.label
-                                            )
+                                            Box {
+                                                Icon(
+                                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                                    contentDescription = tab.label
+                                                )
+                                                if (badgeCount > 0) {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .align(Alignment.TopEnd)
+                                                            .offset(x = 6.dp, y = (-4).dp)
+                                                            .size(15.dp)
+                                                            .clip(CircleShape)
+                                                            .background(VakilCrimson),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        Text(
+                                                            text = badgeCount.coerceAtMost(9).toString(),
+                                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp),
+                                                            fontWeight = FontWeight.ExtraBold,
+                                                            color = Color.White
+                                                        )
+                                                    }
+                                                }
+                                            }
                                         },
                                         label = { Text(tab.label) },
                                         modifier = Modifier.testTag("nav_rail_${tab.route}")
@@ -1129,6 +1158,7 @@ private fun VakeelDeskAppRoot() {
 private fun VakeelFloatingBottomBar(
     tabs: List<MainTab>,
     currentTab: MainTab,
+    myWorkBadgeCount: Int = 0,
     onSelectTab: (MainTab) -> Unit
 ) {
     Box(
@@ -1218,17 +1248,42 @@ private fun VakeelFloatingBottomBar(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            Icon(
-                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                contentDescription = tab.label,
-                                tint = contentColor,
-                                modifier = Modifier
-                                    .size(21.dp)
-                                    .graphicsLayer {
-                                        scaleX = iconScale
-                                        scaleY = iconScale
+                            val badgeCount = if (tab == MainTab.FILINGS) myWorkBadgeCount else 0
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                    contentDescription = tab.label,
+                                    tint = contentColor,
+                                    modifier = Modifier
+                                        .size(21.dp)
+                                        .graphicsLayer {
+                                            scaleX = iconScale
+                                            scaleY = iconScale
+                                        }
+                                )
+                                if (badgeCount > 0) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = VakilCrimson,
+                                        border = BorderStroke(1.2.dp, if (selected) LuxuryNavyObsidian else Color.White),
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .offset(x = 8.dp, y = (-5).dp)
+                                            .size(16.dp)
+                                            .testTag("nav_my_work_badge")
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Text(
+                                                text = if (badgeCount > 9) "9+" else badgeCount.toString(),
+                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+                                                fontWeight = FontWeight.ExtraBold,
+                                                color = Color.White,
+                                                maxLines = 1
+                                            )
+                                        }
                                     }
-                            )
+                                }
+                            }
                             Text(
                                 text = tab.label,
                                 style = MaterialTheme.typography.labelSmall,

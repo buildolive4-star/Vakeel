@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.Emergency
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.TrackChanges
 import androidx.compose.material.icons.rounded.VerifiedUser
@@ -412,29 +413,28 @@ fun LuxuryHomeHeader(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
-                                    if (session?.authProvider == "GOOGLE") {
-                                        Surface(
-                                            shape = CircleShape,
-                                            color = Color.White,
-                                            modifier = Modifier.size(16.dp)
-                                        ) {
-                                            Box(contentAlignment = Alignment.Center) {
-                                                GoogleGLogo(size = 11.dp)
-                                            }
+                                    val chipText = when {
+                                        session?.role == AccountRole.GUEST.key -> "Sign In"
+                                        session?.role == AccountRole.ADMIN.key -> "Admin"
+                                        session?.role == AccountRole.PROFESSIONAL.key -> "ADV/CA/CS"
+                                        else -> "Hi, $roleLabel"
+                                    }
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = LuxuryNavyObsidian.copy(alpha = 0.14f),
+                                        modifier = Modifier.size(18.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Person,
+                                                contentDescription = "Account",
+                                                tint = VakilOnGold,
+                                                modifier = Modifier.size(12.dp)
+                                            )
                                         }
-                                    } else {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(7.dp)
-                                                .clip(CircleShape)
-                                                .background(
-                                                    if (session?.role == AccountRole.GUEST.key) LuxuryNavyPrimary
-                                                    else LuxurySuccess
-                                                )
-                                        )
                                     }
                                     Text(
-                                        text = roleLabel,
+                                        text = chipText,
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.ExtraBold,
                                         color = VakilOnGold,
@@ -621,37 +621,6 @@ fun LuxuryHomeHeader(
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                         fontWeight = FontWeight.ExtraBold,
                         color = Color.White
-                    )
-                }
-            }
-
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = Color.Transparent,
-                border = BorderStroke(1.dp, LuxuryGoldDeep.copy(alpha = 0.55f)),
-                shadowElevation = 3.dp,
-                modifier = Modifier
-                    .luxuryBounceClick { onOpenMatchEnquiry() }
-                    .testTag("home_10min_match_btn")
-            ) {
-                Row(
-                    modifier = Modifier
-                        .background(Brush.horizontalGradient(listOf(Color(0xFFFFFAEA), Color(0xFFFFF0C2))))
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Bolt,
-                        contentDescription = null,
-                        tint = LuxuryGoldBurnished,
-                        modifier = Modifier.size(13.dp)
-                    )
-                    Text(
-                        text = "Quick Match",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                        fontWeight = FontWeight.ExtraBold,
-                        color = VakilOnGold
                     )
                 }
             }
@@ -1483,7 +1452,7 @@ fun ConsultationHeroBanner(
                         )
 
                         Text(
-                            text = "Direct Connect FREE • Priority Callback Slots",
+                            text = "15-Min Slot • Verified Experts • 15–30 min SLA",
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
                             fontWeight = FontWeight.SemiBold,
                             color = LuxuryGoldChampagne.copy(alpha = 0.94f),

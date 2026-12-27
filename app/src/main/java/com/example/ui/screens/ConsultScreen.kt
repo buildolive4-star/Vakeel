@@ -79,7 +79,10 @@ import com.example.data.ExpertConsultation
 import com.example.data.ExpertRole
 import com.example.data.ExpertSpecialist
 import com.example.data.VakilsearchCatalog
+import com.example.ui.components.AdvocateVisitingCardData
+import com.example.ui.components.AdvocateVisitingCardSheet
 import com.example.ui.components.AvatarMonogram
+import com.example.ui.components.toVisitingCardData
 import com.example.ui.components.GoldenJusticeScales3D
 import com.example.ui.components.JudgeGavel3DIcon
 import com.example.ui.components.LuxuryDarkSummaryBanner
@@ -161,6 +164,7 @@ fun ConsultScreen(
     var dirState by remember { mutableStateOf("All") }
     var dirPage by remember { mutableIntStateOf(1) }
     var directoryBookingTarget by remember { mutableStateOf<DirectoryAdvocate?>(null) }
+    var visitingCardTarget by remember { mutableStateOf<Pair<AdvocateVisitingCardData, (() -> Unit)?>?>(null) }
 
     val reducedMotion = rememberReducedMotion()
     val phase = rememberLuxuryMotionPhase(reducedMotion).value
@@ -276,14 +280,14 @@ fun ConsultScreen(
                                         size = 6.dp
                                     )
                                     Text(
-                                        text = "FREE DIRECT CONNECT • CALLBACK APPOINTMENTS",
+                                        text = "PRIORITY CALLBACK DESK • 15–30 MIN SLA",
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.ExtraBold,
                                         color = LuxuryGold
                                     )
                                 }
                                 Text(
-                                    text = "Direct Connect is FREE • Scheduled Callbacks:",
+                                    text = "15-Min Slot with Verified Experts:",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = Color.White
@@ -485,6 +489,11 @@ fun ConsultScreen(
                     items(pagedAdvocates, key = { "${it.enrollmentNo}_${it.name}" }) { adv ->
                         DirectoryAdvocateCard(
                             advocate = adv,
+                            onViewCard = {
+                                visitingCardTarget = adv.toVisitingCardData() to {
+                                    directoryBookingTarget = adv
+                                }
+                            },
                             onConsult = { directoryBookingTarget = adv },
                             modifier = Modifier.padding(horizontal = 16.dp)
                         )
@@ -608,6 +617,11 @@ fun ConsultScreen(
                     items(filteredExperts, key = { it.id }) { expert ->
                         ExpertSpecialistCard(
                             expert = expert,
+                            onViewCard = {
+                                visitingCardTarget = expert.toVisitingCardData() to {
+                                    bookingTarget = expert to "AUDIO"
+                                }
+                            },
                             onBookAudio = { bookingTarget = expert to "AUDIO" },
                             onBookVideo = { bookingTarget = expert to "VIDEO" },
                             modifier = Modifier.padding(horizontal = 16.dp)
@@ -658,11 +672,20 @@ fun ConsultScreen(
             }
         )
     }
+
+    visitingCardTarget?.let { (cardData, onBook) ->
+        AdvocateVisitingCardSheet(
+            card = cardData,
+            onBookCallback = onBook,
+            onDismiss = { visitingCardTarget = null }
+        )
+    }
 }
 
 @Composable
 private fun DirectoryAdvocateCard(
     advocate: DirectoryAdvocate,
+    onViewCard: () -> Unit,
     onConsult: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -673,7 +696,7 @@ private fun DirectoryAdvocateCard(
         border = BorderStroke(1.dp, Color(0xFFFDE68A)),
         modifier = modifier
             .fillMaxWidth()
-            .luxuryBounceClick { onConsult() }
+            .luxuryBounceClick { onViewCard() }
     ) {
         Column(
             modifier = Modifier.padding(13.dp),
@@ -932,6 +955,7 @@ private fun DirectoryAdvocateCallbackSheet(
 @Composable
 private fun ExpertSpecialistCard(
     expert: ExpertSpecialist,
+    onViewCard: () -> Unit,
     onBookAudio: () -> Unit,
     onBookVideo: () -> Unit,
     modifier: Modifier = Modifier
@@ -943,6 +967,7 @@ private fun ExpertSpecialistCard(
         border = BorderStroke(1.dp, Color(0xFFDCE6F5)),
         modifier = modifier
             .fillMaxWidth()
+            .clickable(onClick = onViewCard)
             .testTag("expert_card_${expert.id}")
     ) {
         Column(

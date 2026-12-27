@@ -231,7 +231,7 @@ fun OpeningSplashScreen(
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
-                        text = "ISO 9001:2015 CERTIFIED PLATFORM",
+                        text = "ISO 27001 CERTIFIED PLATFORM",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 10.sp,
                             letterSpacing = 0.8.sp

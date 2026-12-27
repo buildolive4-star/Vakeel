@@ -318,6 +318,7 @@ fun LawCoursesSheet(
                         // === ADMISSIONS OVERVIEW (Matches WA0054 Target Design) ===
                         Surface(
                             shape = RoundedCornerShape(18.dp),
+                            color = LuxuryNavyObsidian,
                             shadowElevation = 4.dp,
                             border = BorderStroke(1.2.dp, LuxuryGold.copy(alpha = 0.65f)),
                             modifier = Modifier.fillMaxWidth()
@@ -325,10 +326,9 @@ fun LawCoursesSheet(
                             Image(
                                 painter = painterResource(id = R.drawable.vakeeldesk_academy_poster),
                                 contentDescription = "VakeelDesk Legal Academy Admission 2026-27 Poster",
-                                contentScale = ContentScale.Crop,
+                                contentScale = ContentScale.FillWidth,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(210.dp)
                                     .clip(RoundedCornerShape(18.dp))
                             )
                         }
@@ -398,7 +398,7 @@ fun LawCoursesSheet(
                                         modifier = Modifier.weight(1f)
                                     )
                                     AcademyKpiBox(
-                                        value = "₹2,000",
+                                        value = "₹1,000",
                                         label = "Seat Block",
                                         accent = Color(0xFF065F46),
                                         bg = Color(0xFFECFDF5),
@@ -443,70 +443,56 @@ fun LawCoursesSheet(
                                     }
                                 }
 
-                                // Side-by-side Primary Actions
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                // Full-width Primary Admission Action
+                                Button(
+                                    onClick = { showAdmissionForm = true },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = LuxuryNavyPrimary,
+                                        contentColor = LuxuryGoldLight
+                                    ),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp)
+                                        .testTag("academy_apply_admission_button")
                                 ) {
-                                    Button(
-                                        onClick = { showAdmissionForm = true },
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = LuxuryNavyPrimary,
-                                            contentColor = LuxuryGoldLight
-                                        ),
-                                        shape = RoundedCornerShape(12.dp),
-                                        modifier = Modifier
-                                            .weight(1.15f)
-                                            .height(48.dp)
-                                            .testTag("academy_apply_admission_button")
-                                    ) {
-                                        Text(
-                                            text = "Apply for Admission",
-                                            fontWeight = FontWeight.ExtraBold,
-                                            fontSize = 12.5.sp,
-                                            maxLines = 1
-                                        )
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, modifier = Modifier.size(15.dp))
-                                    }
-                                    OutlinedButton(
-                                        onClick = { openExternalUrl(VakeelDeskAcademyData.DBRAU_ADMISSION_URL) },
-                                        shape = RoundedCornerShape(12.dp),
-                                        border = BorderStroke(1.dp, LuxuryNavyPrimary.copy(alpha = 0.45f)),
-                                        modifier = Modifier
-                                            .weight(0.95f)
-                                            .height(48.dp)
-                                            .testTag("open_university_link_button")
-                                    ) {
-                                        Text(
-                                            text = "DBRAU Info",
-                                            fontWeight = FontWeight.Bold,
-                                            color = LuxuryNavyPrimary,
-                                            fontSize = 12.sp,
-                                            maxLines = 1
-                                        )
-                                        Spacer(modifier = Modifier.width(3.dp))
-                                        Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(14.dp))
-                                    }
+                                    Text(
+                                        text = "Apply for Admission",
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 13.5.sp,
+                                        maxLines = 1
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp))
                                 }
 
-                                // Clean Amber Verification Advisory
+                                // Single-line Amber Verification Advisory
                                 Surface(
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = RoundedCornerShape(10.dp),
                                     color = Color(0xFFFFFBEB),
                                     border = BorderStroke(1.dp, VakilAmber.copy(alpha = 0.45f)),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Row(
-                                        modifier = Modifier.padding(10.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(7.dp),
-                                        verticalAlignment = Alignment.Top
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState())
+                                            .padding(horizontal = 8.dp, vertical = 7.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Icon(Icons.Rounded.Info, contentDescription = null, tint = Color(0xFF92400E), modifier = Modifier.size(16.dp))
+                                        Icon(
+                                            Icons.Rounded.Info,
+                                            contentDescription = null,
+                                            tint = Color(0xFF92400E),
+                                            modifier = Modifier.size(13.dp)
+                                        )
                                         Text(
-                                            text = "Verify official fee schedule, hostel allotment terms, attendance rules (minimum 75% per DBRAU rules), refund policy & affiliated college BCI approval before final payment.",
-                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, lineHeight = 14.sp),
-                                            color = Color(0xFF92400E)
+                                            text = "Verify fees, hostel allotment, and 75% attendance rules before paying.",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp, lineHeight = 12.sp),
+                                            color = Color(0xFF92400E),
+                                            maxLines = 1,
+                                            softWrap = false
                                         )
                                     }
                                 }
@@ -520,57 +506,42 @@ fun LawCoursesSheet(
                             fontWeight = FontWeight.ExtraBold,
                             color = LuxuryNavyPrimary
                         )
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                AcademyQuickJumpButton(
-                                    label = "FREE Courses",
-                                    subLabel = "17 Certificates",
-                                    icon = Icons.Rounded.MenuBook,
-                                    accent = Color(0xFF065F46),
-                                    bgColor = Color(0xFFECFDF5),
-                                    onClick = { activeTab = 1 },
-                                    testTag = "academy_jump_free",
-                                    modifier = Modifier.weight(1f)
-                                )
-                                AcademyQuickJumpButton(
-                                    label = "AIBE Prep",
-                                    subLabel = "MCQ & Bare Acts",
-                                    icon = Icons.Rounded.Quiz,
-                                    accent = LuxuryNavyPrimary,
-                                    bgColor = Color(0xFFEEF2FF),
-                                    onClick = { activeTab = 2 },
-                                    testTag = "academy_jump_aibe",
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                AcademyQuickJumpButton(
-                                    label = "AOR Prep",
-                                    subLabel = "SC AOR & SCR",
-                                    icon = Icons.Rounded.Verified,
-                                    accent = Color(0xFF7C3AED),
-                                    bgColor = Color(0xFFF5F3FF),
-                                    onClick = { activeTab = 3 },
-                                    testTag = "academy_jump_aor",
-                                    modifier = Modifier.weight(1f)
-                                )
-                                AcademyQuickJumpButton(
-                                    label = "Judiciary",
-                                    subLabel = "24 Free Portals",
-                                    icon = Icons.Rounded.Balance,
-                                    accent = Color(0xFF9A3412),
-                                    bgColor = Color(0xFFFFF7ED),
-                                    onClick = { activeTab = 4 },
-                                    testTag = "academy_jump_judiciary",
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            AcademyQuickJumpButton(
+                                label = "FREE Courses",
+                                icon = Icons.Rounded.MenuBook,
+                                accent = Color(0xFF065F46),
+                                onClick = { activeTab = 1 },
+                                testTag = "academy_jump_free",
+                                modifier = Modifier.weight(1f)
+                            )
+                            AcademyQuickJumpButton(
+                                label = "AIBE Prep",
+                                icon = Icons.Rounded.Quiz,
+                                accent = LuxuryNavyPrimary,
+                                onClick = { activeTab = 2 },
+                                testTag = "academy_jump_aibe",
+                                modifier = Modifier.weight(1f)
+                            )
+                            AcademyQuickJumpButton(
+                                label = "AOR Prep",
+                                icon = Icons.Rounded.Verified,
+                                accent = Color(0xFF7C3AED),
+                                onClick = { activeTab = 3 },
+                                testTag = "academy_jump_aor",
+                                modifier = Modifier.weight(1f)
+                            )
+                            AcademyQuickJumpButton(
+                                label = "Judiciary",
+                                icon = Icons.Rounded.Balance,
+                                accent = Color(0xFF9A3412),
+                                onClick = { activeTab = 4 },
+                                testTag = "academy_jump_judiciary",
+                                modifier = Modifier.weight(1f)
+                            )
                         }
                     } else {
                         // === DEDICATED ADMISSION APPLICATION FORM (Matches WA0055 Target Design) ===
@@ -840,7 +811,7 @@ fun LawCoursesSheet(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = "Reg. Fee: ₹1,000  |  Easy EMI: ₹2,000/mo  |  Seat Booking: ₹2,000",
+                                text = "Reg. Fee: ₹1,000  |  Easy EMI: ₹2,000/mo  |  Seat Booking: ₹1,000",
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
                                 fontWeight = FontWeight.ExtraBold,
                                 color = LuxuryGoldLight,
@@ -1037,55 +1008,44 @@ private fun AcademyKpiBox(
 @Composable
 private fun AcademyQuickJumpButton(
     label: String,
-    subLabel: String,
     icon: ImageVector,
     accent: Color,
-    bgColor: Color,
     onClick: () -> Unit,
     testTag: String,
     modifier: Modifier = Modifier
 ) {
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = bgColor,
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
+        color = Color.White,
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.24f)),
+        shadowElevation = 2.dp,
         onClick = onClick,
-        modifier = modifier
-            .height(58.dp)
-            .testTag(testTag)
+        modifier = modifier.testTag(testTag)
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(horizontal = 4.dp, vertical = 9.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(32.dp)
-                    .background(accent.copy(alpha = 0.14f), RoundedCornerShape(9.dp)),
+                    .size(34.dp)
+                    .background(accent.copy(alpha = 0.11f), RoundedCornerShape(10.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(icon, contentDescription = label, tint = accent, modifier = Modifier.size(17.dp))
+                Icon(icon, contentDescription = label, tint = accent, modifier = Modifier.size(19.dp))
             }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = accent,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = subLabel,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-                    color = LuxuryNavySecondary.copy(alpha = 0.78f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                fontWeight = FontWeight.ExtraBold,
+                color = LuxuryNavyObsidian,
+                maxLines = 1,
+                textAlign = TextAlign.Center,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

@@ -33,9 +33,11 @@ import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Payments
 import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +45,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -105,6 +108,8 @@ fun DesireKidsTrustFooter(
     val titleColor = if (darkBackground) Color.White else LuxuryNavyPrimary
     val subColor = if (darkBackground) LuxuryGold else LuxuryNavySecondary.copy(alpha = 0.78f)
 
+    var showPolicyDialog by remember { mutableStateOf(false) }
+
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = bgColor,
@@ -113,29 +118,116 @@ fun DesireKidsTrustFooter(
             .fillMaxWidth()
             .testTag("desire_kids_trust_footer")
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Verified,
-                contentDescription = null,
-                tint = if (darkBackground) LuxuryGold else VakilEmerald,
-                modifier = Modifier.size(15.dp)
-            )
-            Spacer(modifier = Modifier.width(6.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Verified,
+                    contentDescription = null,
+                    tint = if (darkBackground) LuxuryGold else VakilEmerald,
+                    modifier = Modifier.size(15.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "Powered By : Desire Kids Trust - 2018 • ISO 27001",
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                    fontWeight = FontWeight.Bold,
+                    color = titleColor,
+                    maxLines = 1,
+                    textAlign = TextAlign.Center
+                )
+            }
             Text(
-                text = "Powered By : Desire Kids Trust - 2018 • ISO 9001:2015",
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                fontWeight = FontWeight.Bold,
-                color = titleColor,
-                maxLines = 1,
-                textAlign = TextAlign.Center
+                text = "Terms • Refund Policy • BCI Disclaimer",
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                fontWeight = FontWeight.SemiBold,
+                color = subColor,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .clickable { showPolicyDialog = true }
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                    .testTag("trust_footer_legal_links")
             )
         }
+    }
+
+    if (showPolicyDialog) {
+        AlertDialog(
+            onDismissRequest = { showPolicyDialog = false },
+            containerColor = Color.White,
+            title = {
+                Text(
+                    text = "Legal & Policy Disclosures",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = LuxuryNavyPrimary
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "1. Bar Council of India (BCI) Disclaimer",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = LuxuryNavyPrimary
+                        )
+                        Text(
+                            text = "VakeelDesk is a technology facilitation platform and not a law firm. Listings, court directories, and academic information do not constitute legal solicitation or advertisement under BCI rules.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LuxuryNavySecondary
+                        )
+                    }
+                    HorizontalDivider(color = LuxuryBorderSubtle)
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "2. Refund & No-Show Reschedule Policy",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = LuxuryNavyPrimary
+                        )
+                        Text(
+                            text = "Scheduled ₹99 Audio / ₹499+ Video Callbacks carry a 15-minute consultation slot (15–30 min callback SLA). If a verified expert misses the slot, users receive a free reschedule or full refund to source. Government & stamp fees are non-refundable once filed.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LuxuryNavySecondary
+                        )
+                    }
+                    HorizontalDivider(color = LuxuryBorderSubtle)
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "3. Terms & Data Security (ISO 27001)",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = LuxuryNavyPrimary
+                        )
+                        Text(
+                            text = "Powered by Desire Kids Trust - 2018. Uploaded documents and client contact details are used solely to process your requested filing or callback and are protected under ISO 27001 information security practices.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LuxuryNavySecondary
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { showPolicyDialog = false },
+                    modifier = Modifier.testTag("trust_footer_dialog_close")
+                ) {
+                    Text("Close", fontWeight = FontWeight.Bold, color = LuxuryNavyPrimary)
+                }
+            }
+        )
     }
 }
 

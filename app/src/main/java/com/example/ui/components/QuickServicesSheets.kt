@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,6 +25,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Api
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PersonAdd
@@ -66,6 +69,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -74,6 +78,8 @@ import com.example.data.RentAgreementApiRequest
 import com.example.data.VakilsearchCatalog
 import com.example.ui.theme.FrauncesFontFamily
 import com.example.ui.theme.LuxuryBorderSubtle
+import com.example.ui.theme.LuxuryGold
+import com.example.ui.theme.LuxuryGoldChampagne
 import com.example.ui.theme.LuxuryNavyObsidian
 import com.example.ui.theme.LuxuryNavyPrimary
 import com.example.ui.theme.LuxuryNavySecondary
@@ -1226,6 +1232,7 @@ fun VehicleChallanSheet(
     var uploadedChallanDoc by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
     var errorText by remember { mutableStateOf<String?>(null) }
+    var selectedAdvocateCard by remember { mutableStateOf<AdvocateVisitingCardData?>(null) }
 
     val challanPdfPicker = androidx.activity.compose.rememberLauncherForActivityResult(
         contract = androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
@@ -1263,39 +1270,117 @@ fun VehicleChallanSheet(
                 onDismiss = onDismiss
             )
 
-            // Verified Ticket Advocates Spotlight Strip
+            // Premium Assigned Panel Advocate Spotlight Card
             if (verifiedTicketAdvocates.isNotEmpty()) {
                 val leadAdv = verifiedTicketAdvocates.first()
+                val monogram = remember(leadAdv.name) {
+                    val skip = setOf("adv", "adv.", "ca", "cs", "dr", "mr", "ms")
+                    val parts = leadAdv.name.replace(".", " ").split(Regex("\\s+")).filter { it.isNotBlank() && it.lowercase() !in skip }
+                    when {
+                        parts.size >= 2 -> "${parts[0].first().uppercaseChar()}${parts[1].first().uppercaseChar()}"
+                        parts.size == 1 -> parts[0].take(2).uppercase()
+                        else -> "AV"
+                    }
+                }
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFFECFDF5),
-                    border = BorderStroke(1.dp, VakilEmerald.copy(alpha = 0.4f)),
-                    modifier = Modifier.fillMaxWidth()
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color.Transparent,
+                    border = BorderStroke(1.2.dp, LuxuryGold.copy(alpha = 0.72f)),
+                    shadowElevation = 4.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { selectedAdvocateCard = leadAdv.toVisitingCardData() }
+                        .testTag("challan_assigned_advocate_card")
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(LuxuryNavyObsidian, LuxuryNavyPrimary, Color(0xFF1A3A6E))
+                                )
+                            )
+                            .padding(horizontal = 12.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(11.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.VerifiedUser,
-                            contentDescription = "Verified Ticket Advocate",
-                            tint = VakilEmerald,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
+                        Box(modifier = Modifier.size(46.dp)) {
+                            Surface(
+                                shape = RoundedCornerShape(13.dp),
+                                color = Color(0xFF0A192F),
+                                border = BorderStroke(1.4.dp, LuxuryGold),
+                                modifier = Modifier.size(44.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = monogram,
+                                        style = MaterialTheme.typography.titleMedium.copy(fontFamily = FrauncesFontFamily),
+                                        fontWeight = FontWeight.Bold,
+                                        color = LuxuryGold
+                                    )
+                                }
+                            }
+                            Surface(
+                                shape = CircleShape,
+                                color = VakilEmerald,
+                                border = BorderStroke(1.5.dp, Color.White),
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .align(Alignment.BottomEnd)
+                                    .offset(x = 1.dp, y = 1.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = "Verified",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(10.dp)
+                                    )
+                                }
+                            }
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
                             Text(
-                                text = "Assigned Panel: ${leadAdv.name}",
-                                style = MaterialTheme.typography.labelMedium,
+                                text = "ASSIGNED PANEL ADVOCATE",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 8.5.sp,
+                                    letterSpacing = 0.7.sp
+                                ),
                                 fontWeight = FontWeight.ExtraBold,
-                                color = Color(0xFF065F46),
+                                color = LuxuryGoldChampagne,
                                 maxLines = 1
+                            )
+                            Text(
+                                text = leadAdv.name,
+                                style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp),
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "${leadAdv.city} • ${leadAdv.experienceYears} yrs • ${leadAdv.licenseNumber}",
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                color = LuxuryNavyPrimary.copy(alpha = 0.78f),
-                                maxLines = 1
+                                color = Color.White.copy(alpha = 0.80f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = LuxuryGold,
+                            border = BorderStroke(0.8.dp, LuxuryGoldChampagne)
+                        ) {
+                            Text(
+                                text = "Profile",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                fontWeight = FontWeight.ExtraBold,
+                                color = VakilOnGold,
+                                maxLines = 1,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                             )
                         }
                     }
@@ -1326,21 +1411,46 @@ fun VehicleChallanSheet(
                 Text("Pay Challan Yourself", fontWeight = FontWeight.ExtraBold, color = VakilEmerald)
             }
 
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+            // 1 Line mein 3 concise Challan Service Buttons
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
                 listOf(
-                    "Court / Lok Adalat Settlement",
-                    "Virtual Court Notice Disposal",
-                    "RC / DL Seizure Release"
-                ).forEach { opt ->
-                    val optFee = if (opt.contains("Virtual Court") || opt.contains("RC / DL")) "₹499+" else "₹299"
-                    LuxuryFilterChip(
-                        selected = challanType == opt,
-                        onClick = { challanType = opt },
-                        label = "$opt ($optFee)"
-                    )
+                    "Court / Lok Adalat Settlement" to "Lok Adalat",
+                    "Virtual Court Notice Disposal" to "Virtual Court",
+                    "RC / DL Seizure Release" to "RC/DL Release"
+                ).forEach { (fullValue, shortLabel) ->
+                    val selected = challanType == fullValue
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (selected) LuxuryNavyPrimary else Color(0xFFF4F7FC),
+                        border = BorderStroke(
+                            width = if (selected) 1.4.dp else 1.dp,
+                            color = if (selected) LuxuryGold else LuxuryBorderSubtle
+                        ),
+                        onClick = { challanType = fullValue },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("challan_type_${shortLabel.lowercase().replace(Regex("[^a-z0-9]"), "_")}")
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        ) {
+                            Text(
+                                text = shortLabel,
+                                style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
+                                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
+                                color = if (selected) LuxuryGoldChampagne else LuxuryNavyPrimary,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
                 }
             }
 
@@ -1485,5 +1595,12 @@ fun VehicleChallanSheet(
                 }
             }
         }
+    }
+
+    selectedAdvocateCard?.let { cardData ->
+        AdvocateVisitingCardSheet(
+            card = cardData,
+            onDismiss = { selectedAdvocateCard = null }
+        )
     }
 }

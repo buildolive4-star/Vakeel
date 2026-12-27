@@ -59,6 +59,8 @@ import com.example.data.ProfessionalProfileEntity
 import com.example.data.ServiceApplication
 import com.example.data.ServiceCategory
 import com.example.data.VakeelDeskAcademyData
+import com.example.ui.components.AdvocateVisitingCardData
+import com.example.ui.components.AdvocateVisitingCardSheet
 import com.example.ui.components.CompactActivityStrip
 import com.example.ui.components.CompactSearchPill
 import com.example.ui.components.ConsultationHeroBanner
@@ -68,6 +70,7 @@ import com.example.ui.components.LuxuryHomeHeader
 import com.example.ui.components.QuickLegalActionsSection
 import com.example.ui.components.SingleScreenQuickHub
 import com.example.ui.components.SmartSearchModalSheet
+import com.example.ui.components.toVisitingCardData
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -139,6 +142,7 @@ fun HomeScreen(
     var showNotificationsSheet by remember { mutableStateOf(false) }
     var showSearchSheet by remember { mutableStateOf(false) }
     var triggerVoiceInSearch by remember { mutableStateOf(false) }
+    var selectedVisitingCard by remember { mutableStateOf<AdvocateVisitingCardData?>(null) }
 
     val activeApps = applications.count { it.status != "COMPLETED" && it.status != "CANCELLED" }
     val upcomingCalls = consultations.count { it.status == "SCHEDULED" }
@@ -152,10 +156,15 @@ fun HomeScreen(
     val challanPrice = services.firstOrNull { it.id == "vehicle_challan" }?.startingPriceInr ?: 299L
 
     val isPro = session?.role == AccountRole.PROFESSIONAL.key
+    val friendlyFirstName = remember(session?.displayName) {
+        val skipPrefixes = setOf("md", "md.", "mohd", "mohd.", "mr", "mr.", "ms", "ms.", "dr", "dr.", "adv", "adv.", "smt", "shri")
+        val tokens = session?.displayName.orEmpty().split(Regex("\\s+")).filter { it.isNotBlank() }
+        tokens.firstOrNull { it.lowercase() !in skipPrefixes } ?: tokens.firstOrNull().orEmpty()
+    }
     val roleLabel = when (AccountRole.fromKey(session?.role ?: "GUEST")) {
         AccountRole.ADMIN -> "Admin"
         AccountRole.PROFESSIONAL -> "ADV/CA/CS"
-        AccountRole.CLIENT -> session?.displayName?.split(" ")?.firstOrNull().orEmpty().ifEmpty { "Account" }
+        AccountRole.CLIENT -> friendlyFirstName.ifEmpty { "Account" }
         AccountRole.GUEST -> "Sign In"
     }
 
@@ -307,9 +316,9 @@ fun HomeScreen(
             onGoToDirectory = onGoToDirectory
         )
 
-        // 5b. VERIFIED TICKET ADVOCATES SPOTLIGHT
+        // 5b. VERIFIED LEGAL EXPERTS SPOTLIGHT
         if (verifiedTicketAdvocates.isNotEmpty()) {
-            HomeSectionLabel(title = "VERIFIED TICKET ADVOCATES", modifier = Modifier.padding(horizontal = 14.dp))
+            HomeSectionLabel(title = "VERIFIED LEGAL EXPERTS", modifier = Modifier.padding(horizontal = 14.dp))
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -324,7 +333,7 @@ fun HomeScreen(
                         shadowElevation = 2.dp,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .luxuryBounceClick { onOpenVehicleChallan() }
+                            .luxuryBounceClick { selectedVisitingCard = adv.toVisitingCardData() }
                             .testTag("home_ticket_advocate_${adv.id}")
                     ) {
                         Row(
@@ -684,7 +693,7 @@ fun HomeScreen(
                                 modifier = Modifier.size(21.dp)
                             )
                         }
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 text = "VakeelDesk Academy",
                                 style = MaterialTheme.typography.titleSmall,
@@ -694,13 +703,26 @@ fun HomeScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "DBRAU Admissions • BA.LL.B • ₹2,000/mo EMI • Free Hostel",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                text = "DBRAU BA.LL.B • ₹2,000/mo EMI • Free Hostel",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 13.5.sp),
                                 color = LuxuryRoyalBlue,
                                 fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = LuxuryNavyPrimary.copy(alpha = 0.08f)
+                            ) {
+                                Text(
+                                    text = "Admission Assistance",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp),
+                                    fontWeight = FontWeight.Bold,
+                                    color = LuxuryNavyPrimary,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
                         }
                     }
                     Surface(shape = RoundedCornerShape(50), color = VakilGold) {
@@ -721,45 +743,32 @@ fun HomeScreen(
             ) {
                 AcademyCategoryCard(
                     title = "FREE Courses",
-                    badge = "17 Certificates",
                     icon = Icons.Rounded.MenuBook,
                     accent = Color(0xFF065F46),
-                    bgColor = Color(0xFFECFDF5),
                     onClick = { onOpenAcademyTab(1) },
                     testTag = "home_free_courses_btn",
                     modifier = Modifier.weight(1f)
                 )
                 AcademyCategoryCard(
                     title = "AIBE Prep",
-                    badge = "MCQ & Bare Acts",
                     icon = Icons.Rounded.Quiz,
                     accent = LuxuryNavyPrimary,
-                    bgColor = Color(0xFFEEF2FF),
                     onClick = { onOpenAcademyTab(2) },
                     testTag = "home_aibe_prep_btn",
                     modifier = Modifier.weight(1f)
                 )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
                 AcademyCategoryCard(
                     title = "AOR Prep",
-                    badge = "SC AOR & SCR",
                     icon = Icons.Rounded.Verified,
                     accent = Color(0xFF7C3AED),
-                    bgColor = Color(0xFFF5F3FF),
                     onClick = { onOpenAcademyTab(3) },
                     testTag = "home_aor_prep_btn",
                     modifier = Modifier.weight(1f)
                 )
                 AcademyCategoryCard(
-                    title = "Judiciary Prep",
-                    badge = "24 Free Portals",
+                    title = "Judiciary",
                     icon = Icons.Rounded.Balance,
                     accent = Color(0xFF9A3412),
-                    bgColor = Color(0xFFFFF7ED),
                     onClick = { onOpenAcademyTab(4) },
                     testTag = "home_judiciary_btn",
                     modifier = Modifier.weight(1f)
@@ -767,48 +776,41 @@ fun HomeScreen(
             }
         }
 
-        // 9. VAKEELDESK ECOSYSTEM (Lawyer's Loan, Doc. Dispatch, Health & Wellness, LawMart Store)
+        // 9. VAKEELDESK ECOSYSTEM (Single-row clean square icon tiles matching Quick Access)
         HomeSectionLabel(title = "VAKEELDESK ECOSYSTEM", modifier = Modifier.padding(horizontal = 14.dp))
-        Column(
+        val ecoList = remember {
+            VakeelDeskAcademyData.ecosystemLinks.filterNot { it.id == "health_wellness" }
+        }
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            val ecoList = VakeelDeskAcademyData.ecosystemLinks
-            ecoList.chunked(2).forEach { pair ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    pair.forEach { eco ->
-                        val (iconVec, accentCol, bgCol) = when (eco.id) {
-                            "lawyers_loan" -> Triple(Icons.Rounded.AccountBalanceWallet, LuxuryNavyPrimary, Color(0xFFF2F7FF))
-                            "doc_dispatch" -> Triple(Icons.Rounded.LocalShipping, Color(0xFFB45309), Color(0xFFFFFBEB))
-                            "health_wellness" -> Triple(Icons.Rounded.HealthAndSafety, Color(0xFF047857), Color(0xFFECFDF5))
-                            else -> Triple(Icons.Rounded.Storefront, LuxuryViolet, Color(0xFFF5F3FF))
-                        }
-                        EcosystemHomeCard(
-                            title = eco.title,
-                            subtitle = eco.subtitle,
-                            icon = iconVec,
-                            accent = accentCol,
-                            bgColor = bgCol,
-                            onClick = {
-                                runCatching {
-                                    homeContext.startActivity(
-                                        android.content.Intent(
-                                            android.content.Intent.ACTION_VIEW,
-                                            android.net.Uri.parse(eco.url)
-                                        )
-                                    )
-                                }
-                            },
-                            testTag = "home_eco_${eco.id}",
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
+            ecoList.forEach { eco ->
+                val (iconVec, accentCol) = when (eco.id) {
+                    "lawyers_loan" -> Icons.Rounded.AccountBalanceWallet to LuxuryNavyPrimary
+                    "doc_dispatch" -> Icons.Rounded.LocalShipping to Color(0xFFB45309)
+                    "health_wellness" -> Icons.Rounded.HealthAndSafety to Color(0xFF047857)
+                    else -> Icons.Rounded.Storefront to LuxuryViolet
                 }
+                EcosystemHomeCard(
+                    title = eco.title,
+                    icon = iconVec,
+                    accent = accentCol,
+                    onClick = {
+                        runCatching {
+                            homeContext.startActivity(
+                                android.content.Intent(
+                                    android.content.Intent.ACTION_VIEW,
+                                    android.net.Uri.parse(eco.url)
+                                )
+                            )
+                        }
+                    },
+                    testTag = "home_eco_${eco.id}",
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
 
@@ -872,6 +874,14 @@ fun HomeScreen(
                 showSearchSheet = false
                 triggerVoiceInSearch = false
             }
+        )
+    }
+
+    selectedVisitingCard?.let { cardData ->
+        AdvocateVisitingCardSheet(
+            card = cardData,
+            onBookCallback = onGoToConsult,
+            onDismiss = { selectedVisitingCard = null }
         )
     }
 }
@@ -959,61 +969,51 @@ private fun QuickAccessMiniButton(
 @Composable
 private fun AcademyCategoryCard(
     title: String,
-    badge: String,
     icon: ImageVector,
     accent: Color,
-    bgColor: Color,
     onClick: () -> Unit,
     testTag: String,
     modifier: Modifier = Modifier
 ) {
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = bgColor,
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
+        color = Color.White,
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.24f)),
         shadowElevation = 2.dp,
         modifier = modifier
             .luxuryBounceClick { onClick() }
             .testTag(testTag)
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(horizontal = 4.dp, vertical = 9.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             androidx.compose.foundation.layout.Box(
                 modifier = Modifier
                     .size(34.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(accent.copy(alpha = 0.14f)),
+                    .background(accent.copy(alpha = 0.11f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = title,
                     tint = accent,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(19.dp)
                 )
             }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
-                    fontWeight = FontWeight.ExtraBold,
-                    color = accent,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = badge,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-                    color = LuxuryNavyPrimary.copy(alpha = 0.72f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, lineHeight = 12.sp),
+                fontWeight = FontWeight.ExtraBold,
+                color = LuxuryNavyObsidian,
+                maxLines = 1,
+                textAlign = TextAlign.Center,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -1021,62 +1021,51 @@ private fun AcademyCategoryCard(
 @Composable
 private fun EcosystemHomeCard(
     title: String,
-    subtitle: String,
     icon: ImageVector,
     accent: Color,
-    bgColor: Color,
     onClick: () -> Unit,
     testTag: String,
     modifier: Modifier = Modifier
 ) {
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = bgColor,
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.30f)),
+        color = Color.White,
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.24f)),
         shadowElevation = 2.dp,
         modifier = modifier
             .luxuryBounceClick { onClick() }
             .testTag(testTag)
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(horizontal = 6.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             androidx.compose.foundation.layout.Box(
                 modifier = Modifier
                     .size(34.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(accent.copy(alpha = 0.14f)),
+                    .background(accent.copy(alpha = 0.11f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = title,
                     tint = accent,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(19.dp)
                 )
             }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
-                    fontWeight = FontWeight.ExtraBold,
-                    color = LuxuryNavyObsidian,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-                    color = accent,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                fontWeight = FontWeight.ExtraBold,
+                color = LuxuryNavyObsidian,
+                maxLines = 1,
+                textAlign = TextAlign.Center,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
