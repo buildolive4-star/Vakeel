@@ -87,11 +87,13 @@ jobs:
             echo "No google-services.json found; building APK without Google Services plugin."
           fi
 
-      - name: Build Debug APK
+      - name: Build User Panel Debug APK
         run: |
+          mkdir -p release-artifacts
           for attempt in 1 2 3; do
-            echo "Gradle build attempt $attempt..."
-            if gradle :app:assembleDebug --no-daemon --max-workers=2; then
+            echo "Building User Panel APK (attempt $attempt)..."
+            if gradle :app:assembleDebug -PvakeeldeskMode=user --no-daemon --max-workers=2; then
+              cp app/build/outputs/apk/debug/app-debug.apk release-artifacts/VakeelDesk-User-debug.apk
               exit 0
             fi
             echo "Attempt $attempt failed; waiting 15s before retry..."
@@ -99,16 +101,33 @@ jobs:
           done
           exit 1
 
-      - name: Prepare downloadable Debug APK
-        run: |
-          mkdir -p release-artifacts
-          cp app/build/outputs/apk/debug/app-debug.apk release-artifacts/VakeelDesk-debug.apk
-
-      - name: Upload Debug APK Artifact (Downloadable)
+      - name: Upload User Panel APK (Downloadable)
         uses: actions/upload-artifact@v4
         with:
-          name: VakeelDesk-Debug-APK
-          path: release-artifacts/VakeelDesk-debug.apk
+          name: VakeelDesk-User-APK
+          path: release-artifacts/VakeelDesk-User-debug.apk
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Build Admin Panel Debug APK
+        run: |
+          mkdir -p release-artifacts
+          for attempt in 1 2 3; do
+            echo "Building Admin Panel APK (attempt $attempt)..."
+            if gradle :app:assembleDebug -PvakeeldeskMode=admin --no-daemon --max-workers=2; then
+              cp app/build/outputs/apk/debug/app-debug.apk release-artifacts/VakeelDesk-Admin-debug.apk
+              exit 0
+            fi
+            echo "Attempt $attempt failed; waiting 15s before retry..."
+            sleep 15
+          done
+          exit 1
+
+      - name: Upload Admin Panel APK (Downloadable)
+        uses: actions/upload-artifact@v4
+        with:
+          name: VakeelDesk-Admin-APK
+          path: release-artifacts/VakeelDesk-Admin-debug.apk
           retention-days: 30
           if-no-files-found: error
 

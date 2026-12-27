@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -132,7 +133,8 @@ fun AdminPanelScreen(
     onApproveProfessional: (String) -> Unit,
     onRejectProfessional: (String, String) -> Unit,
     onToggleTicketVerified: (String, Boolean) -> Unit = { _, _ -> },
-    onAdvanceApplication: (ServiceApplication) -> Unit
+    onAdvanceApplication: (ServiceApplication) -> Unit,
+    onLogout: (() -> Unit)? = null
 ) {
     var activeSegment by remember { mutableIntStateOf(0) }
     var editingService by remember { mutableStateOf<ManagedServiceEntity?>(null) }
@@ -153,7 +155,21 @@ fun AdminPanelScreen(
             title = "Admin Desk",
             subtitle = "$pendingProsCount pending ADV/CA/CS • ${managedServices.size} services • ${applications.size} orders",
             badgeLabel = "CONTROL",
-            showAdvocateSticker = true,
+            showAdvocateSticker = onLogout == null,
+            trailingSlot = onLogout?.let { signOutAction ->
+                {
+                    IconButton(
+                        onClick = signOutAction,
+                        modifier = Modifier.testTag("admin_sign_out_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.Logout,
+                            contentDescription = "Sign Out Admin",
+                            tint = LuxuryNavyPrimary
+                        )
+                    }
+                }
+            },
             bottomSlot = {
                 LuxurySegmentedBar(
                     tabs = listOf(

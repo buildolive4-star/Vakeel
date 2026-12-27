@@ -132,13 +132,16 @@ fun AuthScreen(
         onError: (String) -> Unit
     ) -> Unit,
     onClaimFirstAdmin: (name: String, email: String, phone: String, password: String, onError: (String) -> Unit) -> Unit,
-    onContinueAsGuest: () -> Unit
+    onContinueAsGuest: () -> Unit,
+    panelMode: String = "COMBINED"
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val isAdminOnly = panelMode == "ADMIN"
+    val isUserOnly = panelMode == "USER"
 
-    // 0 = Login, 1 = Client Sign Up, 2 = ADV/CA/CS Register, 3 = Hidden Admin Portal (5-tap logo)
-    var activeTab by remember { mutableIntStateOf(0) }
+    // 0 = Login, 1 = Client Sign Up, 2 = ADV/CA/CS Register, 3 = Admin Portal
+    var activeTab by remember(panelMode) { mutableIntStateOf(if (isAdminOnly) 3 else 0) }
     var logoTapCount by remember { mutableIntStateOf(0) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
     var showPassword by remember { mutableStateOf(false) }
@@ -203,27 +206,42 @@ fun AuthScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
-                        modifier = Modifier.clickable {
-                            logoTapCount++
-                            if (logoTapCount >= 5) {
-                                logoTapCount = 0
-                                activeTab = 3
-                                errorMsg = null
+                        modifier = if (!isUserOnly && !isAdminOnly) {
+                            Modifier.clickable {
+                                logoTapCount++
+                                if (logoTapCount >= 5) {
+                                    logoTapCount = 0
+                                    activeTab = 3
+                                    errorMsg = null
+                                }
                             }
+                        } else {
+                            Modifier
                         }
                     ) {
                         VakilBrandLogo(lightOnDark = true)
                     }
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = Color(0xFF10B981).copy(alpha = 0.22f),
-                        border = BorderStroke(1.dp, Color(0xFF34D399).copy(alpha = 0.55f))
+                        color = if (isAdminOnly) {
+                            VakilGold.copy(alpha = 0.22f)
+                        } else {
+                            Color(0xFF10B981).copy(alpha = 0.22f)
+                        },
+                        border = BorderStroke(
+                            1.dp,
+                            if (isAdminOnly) {
+                                VakilGold.copy(alpha = 0.65f)
+                            } else {
+                                Color(0xFF34D399).copy(alpha = 0.55f)
+                            }
+                        )
                     ) {
                         Text(
-                            text = "FREE Direct Connect",
+                            text = if (isAdminOnly) "Admin Console" else "FREE Direct Connect",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF6EE7B7),
+                            color = if (isAdminOnly) LuxuryGoldChampagne else Color(0xFF6EE7B7),
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                         )
                     }
@@ -239,7 +257,11 @@ fun AuthScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "India's Unified Legal, Tax & Court Desk",
+                            text = if (isAdminOnly) {
+                                "VakeelDesk Admin Control Desk"
+                            } else {
+                                "India's Unified Legal, Tax & Court Desk"
+                            },
                             style = MaterialTheme.typography.headlineMedium.copy(
                                 fontFamily = FrauncesFontFamily
                             ),
@@ -247,7 +269,11 @@ fun AuthScreen(
                             color = Color.White
                         )
                         Text(
-                            text = "Court Marriage, Rent Agreements, Challan Settlement, 239+ CA/CS Filings & FREE Direct Expert Connect.",
+                            text = if (isAdminOnly) {
+                                "Manage service pricing, API configurations, ADV / CA / CS verifications & order tracking."
+                            } else {
+                                "Court Marriage, Rent Agreements, Challan Settlement, 239+ CA/CS Filings & FREE Direct Expert Connect."
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.White.copy(alpha = 0.88f)
                         )
@@ -288,116 +314,118 @@ fun AuthScreen(
                 }
             }
 
-            // Flagship Google Sign-In Card
-            Surface(
-                shape = RoundedCornerShape(22.dp),
-                color = Color.White.copy(alpha = 0.13f),
-                border = BorderStroke(1.2.dp, LuxuryGoldChampagne.copy(alpha = 0.65f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+            if (!isAdminOnly) {
+                // Flagship Google Sign-In Card
+                Surface(
+                    shape = RoundedCornerShape(22.dp),
+                    color = Color.White.copy(alpha = 0.13f),
+                    border = BorderStroke(1.2.dp, LuxuryGoldChampagne.copy(alpha = 0.65f)),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text(
-                            text = "INSTANT ACCESS",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = VakilGold
-                        )
-                        Text(
-                            text = if (GoogleSignInHelper.isLiveGoogleClientConfigured()) "Google OAuth Active" else "One-Tap Google Sign-In",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.8f)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "INSTANT ACCESS",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = VakilGold
+                            )
+                            Text(
+                                text = if (GoogleSignInHelper.isLiveGoogleClientConfigured()) "Google OAuth Active" else "One-Tap Google Sign-In",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White.copy(alpha = 0.8f)
+                            )
+                        }
+                        ContinueWithGoogleButton(
+                            isBusy = isBusy || googleBusy,
+                            onClick = {
+                                errorMsg = null
+                                if (GoogleSignInHelper.isLiveGoogleClientConfigured()) {
+                                    googleBusy = true
+                                    scope.launch {
+                                        val liveRes = GoogleSignInHelper.requestLiveGoogleSignIn(context)
+                                        googleBusy = false
+                                        liveRes.fold(
+                                            onSuccess = { profile ->
+                                                onGoogleSignIn(
+                                                    profile.displayName,
+                                                    profile.email,
+                                                    AccountRole.CLIENT,
+                                                    "",
+                                                    ExpertRole.LAWYER,
+                                                    "",
+                                                    "Delhi NCR"
+                                                ) { errorMsg = it }
+                                            },
+                                            onFailure = {
+                                                // Fallback cleanly to interactive picker if device has no Play Services credentials
+                                                showGoogleChooser = true
+                                            }
+                                        )
+                                    }
+                                } else {
+                                    showGoogleChooser = true
+                                }
+                            }
                         )
                     }
-                    ContinueWithGoogleButton(
-                        isBusy = isBusy || googleBusy,
-                        onClick = {
-                            errorMsg = null
-                            if (GoogleSignInHelper.isLiveGoogleClientConfigured()) {
-                                googleBusy = true
-                                scope.launch {
-                                    val liveRes = GoogleSignInHelper.requestLiveGoogleSignIn(context)
-                                    googleBusy = false
-                                    liveRes.fold(
-                                        onSuccess = { profile ->
-                                            onGoogleSignIn(
-                                                profile.displayName,
-                                                profile.email,
-                                                AccountRole.CLIENT,
-                                                "",
-                                                ExpertRole.LAWYER,
-                                                "",
-                                                "Delhi NCR"
-                                            ) { errorMsg = it }
-                                        },
-                                        onFailure = {
-                                            // Fallback cleanly to interactive picker if device has no Play Services credentials
-                                            showGoogleChooser = true
-                                        }
-                                    )
-                                }
-                            } else {
-                                showGoogleChooser = true
-                            }
-                        }
-                    )
                 }
-            }
 
-            // Divider
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                HorizontalDivider(modifier = Modifier.weight(1f), color = Color.White.copy(alpha = 0.25f))
-                Text(
-                    text = "OR USE EMAIL / PARTNER PORTAL",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White.copy(alpha = 0.78f)
-                )
-                HorizontalDivider(modifier = Modifier.weight(1f), color = Color.White.copy(alpha = 0.25f))
-            }
+                // Divider
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    HorizontalDivider(modifier = Modifier.weight(1f), color = Color.White.copy(alpha = 0.25f))
+                    Text(
+                        text = "OR USE EMAIL / PARTNER PORTAL",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White.copy(alpha = 0.78f)
+                    )
+                    HorizontalDivider(modifier = Modifier.weight(1f), color = Color.White.copy(alpha = 0.25f))
+                }
 
-            // Role / Auth Mode Switcher
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color.White.copy(alpha = 0.14f))
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                listOf("Login", "Client", "ADV/CA/CS").forEachIndexed { idx, label ->
-                    val selected = activeTab == idx
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (selected) VakilGold else Color.Transparent)
-                            .clickable {
-                                activeTab = idx
-                                errorMsg = null
-                            }
-                            .padding(vertical = 10.dp)
-                            .testTag("auth_tab_${label.lowercase().replace("/", "_")}"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = if (selected) VakilOnGold else Color.White,
-                            maxLines = 1
-                        )
+                // Role / Auth Mode Switcher
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Color.White.copy(alpha = 0.14f))
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    listOf("Login", "Client", "ADV/CA/CS").forEachIndexed { idx, label ->
+                        val selected = activeTab == idx
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (selected) VakilGold else Color.Transparent)
+                                .clickable {
+                                    activeTab = idx
+                                    errorMsg = null
+                                }
+                                .padding(vertical = 10.dp)
+                                .testTag("auth_tab_${label.lowercase().replace("/", "_")}"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = if (selected) VakilOnGold else Color.White,
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
             }
@@ -676,47 +704,51 @@ fun AuthScreen(
                 }
             }
 
-            // Guest Preview Option
-            TextButton(
-                onClick = onContinueAsGuest,
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .testTag("auth_guest_button")
-            ) {
-                Text(
-                    text = "Continue as Guest (Explore VakeelDesk) >",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    textAlign = TextAlign.Center
-                )
+            if (!isAdminOnly) {
+                // Guest Preview Option
+                TextButton(
+                    onClick = onContinueAsGuest,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .testTag("auth_guest_button")
+                ) {
+                    Text(
+                        text = "Continue as Guest (Explore VakeelDesk) >",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
 
-            TextButton(
-                onClick = {
-                    activeTab = if (activeTab == 3) 0 else 3
-                    errorMsg = null
-                },
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .testTag("auth_admin_portal_button")
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.AdminPanelSettings,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-                    modifier = Modifier.size(15.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = if (activeTab == 3) {
-                        "Back to Client / Partner Login"
-                    } else {
-                        "Owner / Admin Portal >"
+            if (!isUserOnly && !isAdminOnly) {
+                TextButton(
+                    onClick = {
+                        activeTab = if (activeTab == 3) 0 else 3
+                        errorMsg = null
                     },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
-                    textAlign = TextAlign.Center
-                )
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .testTag("auth_admin_portal_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.AdminPanelSettings,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = if (activeTab == 3) {
+                            "Back to Client / Partner Login"
+                        } else {
+                            "Owner / Admin Portal >"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                        textAlign = TextAlign.Center
+                    )
+                }
             }
 
             DesireKidsTrustFooter(darkBackground = false)

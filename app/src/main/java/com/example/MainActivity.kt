@@ -196,12 +196,16 @@ private fun VakeelDeskAppRoot() {
     val esahayakState by viewModel.esahayakState.collectAsStateWithLifecycle()
     val isBusy by viewModel.busy.collectAsStateWithLifecycle()
 
+    val panelMode = BuildConfig.APP_PANEL_MODE
+    val isAdminOnlyBuild = panelMode == "ADMIN"
+    val isUserOnlyBuild = panelMode == "USER"
+
     val appContext = LocalContext.current.applicationContext
     val disclaimerPrefs = remember(appContext) {
         appContext.getSharedPreferences("vakeeldesk_user_prefs", Context.MODE_PRIVATE)
     }
     var bciDisclaimerAccepted by remember {
-        mutableStateOf(disclaimerPrefs.getBoolean("bci_disclaimer_accepted_v1", false))
+        mutableStateOf(isAdminOnlyBuild || disclaimerPrefs.getBoolean("bci_disclaimer_accepted_v1", false))
     }
     var showOpeningSplash by remember { mutableStateOf(true) }
 
@@ -243,7 +247,7 @@ private fun VakeelDeskAppRoot() {
         }
         is UiState.Success -> {
             val activeSession = sState.data
-            if (activeSession == null) {
+            if (activeSession == null || (isAdminOnlyBuild && activeSession.role != AccountRole.ADMIN.key)) {
                 AuthScreen(
                     hasAdminAccount = hasAdminAccount,
                     savedGoogleAccounts = savedGoogleAccounts,
@@ -263,15 +267,20 @@ private fun VakeelDeskAppRoot() {
                     onClaimFirstAdmin = { name, email, phone, pwd, onErr ->
                         viewModel.claimFirstAdmin(name, email, phone, pwd, onErr)
                     },
-                    onContinueAsGuest = { viewModel.continueAsGuest() }
+                    onContinueAsGuest = { viewModel.continueAsGuest() },
+                    panelMode = panelMode
                 )
                 return
             }
 
             val isAdmin = activeSession.role == AccountRole.ADMIN.key
-            val visibleTabs = remember(isAdmin) {
-                if (isAdmin) MainTab.entries
-                else MainTab.entries.filter { it != MainTab.ADMIN }
+            val visibleTabs = remember(isAdmin, panelMode) {
+                when {
+                    isAdminOnlyBuild -> listOf(MainTab.ADMIN)
+                    isUserOnlyBuild -> MainTab.entries.filter { it != MainTab.ADMIN }
+                    isAdmin -> MainTab.entries
+                    else -> MainTab.entries.filter { it != MainTab.ADMIN }
+                }
             }
 
             val userProfile = (profileState as? UiState.Success)?.data
@@ -283,8 +292,14 @@ private fun VakeelDeskAppRoot() {
                 ?: userProfile?.fullName.orEmpty()
             val defaultUserPhone = activeSession.phone.ifBlank { userProfile?.phone.orEmpty() }
 
-            var currentTab by remember(isAdmin) {
-                mutableStateOf(if (isAdmin) MainTab.ADMIN else MainTab.HOME)
+            var currentTab by remember(isAdmin, panelMode) {
+                mutableStateOf(
+                    when {
+                        isAdminOnlyBuild -> MainTab.ADMIN
+                        isAdmin && !isUserOnlyBuild -> MainTab.ADMIN
+                        else -> MainTab.HOME
+                    }
+                )
             }
             var selectedCategory by remember { mutableStateOf<ServiceCategory?>(null) }
             var showCaCsCatalogMode by remember { mutableStateOf(false) }
@@ -316,7 +331,7 @@ private fun VakeelDeskAppRoot() {
             var pendingPayment by remember { mutableStateOf<PendingRazorpayPayment?>(null) }
             var filingsInitialSegment by remember { mutableStateOf(0) }
 
-            BackHandler(enabled = currentTab != MainTab.HOME) {
+            BackHandler(enabled = !isAdminOnlyBuild && currentTab != MainTab.HOME) {
                 currentTab = MainTab.HOME
             }
 
@@ -332,7 +347,7 @@ private fun VakeelDeskAppRoot() {
                     snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
                     containerColor = MaterialTheme.colorScheme.background,
                     bottomBar = {
-                        if (!useNavRail) {
+                        if (!useNavRail && !isAdminOnlyBuild) {
                             VakeelFloatingBottomBar(
                                 tabs = visibleTabs,
                                 currentTab = currentTab,
@@ -347,7 +362,7 @@ private fun VakeelDeskAppRoot() {
                             .fillMaxSize()
                             .padding(innerPadding)
                     ) {
-                        if (useNavRail) {
+                        if (useNavRail && !isAdminOnlyBuild) {
                             NavigationRail(
                                 containerColor = MaterialTheme.colorScheme.surface,
                                 modifier = Modifier.fillMaxHeight()
@@ -717,7 +732,8 @@ private fun VakeelDeskAppRoot() {
                                         onToggleTicketVerified = { proId, verified ->
                                             viewModel.adminSetProfessionalTicketVerified(proId, verified)
                                         },
-                                        onAdvanceApplication = { app -> viewModel.advanceApplicationStage(app) }
+                                        onAdvanceApplication = { app -> viewModel.advanceApplicationStage(app) },
+                                        onLogout = if (isAdminOnlyBuild) { { viewModel.logout() } } else null
                                     )
                                 }
                             }

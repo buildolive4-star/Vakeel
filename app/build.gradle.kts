@@ -5,7 +5,10 @@ plugins {
   alias(libs.plugins.secrets)
 }
 
-if (file("google-services.json").exists()) {
+val vakeeldeskMode = (project.findProperty("vakeeldeskMode") as? String)?.trim()?.lowercase()
+  ?.takeIf { it in setOf("user", "admin", "combined") } ?: "combined"
+
+if (vakeeldeskMode != "admin" && file("google-services.json").exists()) {
   apply(plugin = "com.google.gms.google-services")
 }
 
@@ -14,11 +17,17 @@ android {
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.vakilsearch.vzknpr"
+    applicationId = if (vakeeldeskMode == "admin") {
+      "com.aistudio.vakilsearch.vzknpr.admin"
+    } else {
+      "com.aistudio.vakilsearch.vzknpr"
+    }
     minSdk = 24
     targetSdk = 36
     versionCode = 1
     versionName = "1.0"
+    manifestPlaceholders["appLabel"] = if (vakeeldeskMode == "admin") "VakeelDesk Admin" else "VakeelDesk"
+    buildConfigField("String", "APP_PANEL_MODE", "\"${vakeeldeskMode.uppercase()}\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
