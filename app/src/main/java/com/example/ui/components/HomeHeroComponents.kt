@@ -994,12 +994,12 @@ fun QuickLegalActionsSection(
                 }
             }
 
-            // Bottom Property Verification Action Bar (Online Form + Official Portals)
+            // Bottom PAN INDIA Property Verification Highlighted Action Bar
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = Color.Transparent,
-                border = BorderStroke(1.dp, LuxuryRoyalBlue.copy(alpha = 0.35f)),
-                shadowElevation = 2.dp,
+                border = BorderStroke(1.4.dp, LuxuryGold),
+                shadowElevation = 4.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .luxuryBounceClick { onOpenPropertyVerification() }
@@ -1008,54 +1008,54 @@ fun QuickLegalActionsSection(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Brush.horizontalGradient(listOf(Color(0xFFEEF5FF), Color(0xFFDCEBFF))))
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .background(Brush.horizontalGradient(listOf(Color(0xFF0A2E73), Color(0xFF1D4ED8), Color(0xFF0F4C81))))
+                        .padding(horizontal = 12.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(32.dp)
+                            .size(34.dp)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(LuxuryNavyPrimary),
+                            .background(LuxuryGold),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.VerifiedUser,
-                            contentDescription = "Property Verification",
-                            tint = LuxuryGoldChampagne,
-                            modifier = Modifier.size(18.dp)
+                            contentDescription = "PAN INDIA Property Verification",
+                            tint = VakilOnGold,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Property Verification",
+                            text = "PAN INDIA Property Verification",
                             style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.5.sp),
                             fontWeight = FontWeight.ExtraBold,
-                            color = LuxuryNavyObsidian,
+                            color = Color.White,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "Title Check • IGRSUP • UP Bhulekh • RERA Links",
+                            text = "83 Official Portals • Land Records, Registry & RERA",
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
                             fontWeight = FontWeight.SemiBold,
-                            color = LuxuryRoyalBlue,
+                            color = LuxuryGoldChampagne,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                     Box(
                         modifier = Modifier
-                            .size(22.dp)
+                            .size(24.dp)
                             .clip(CircleShape)
-                            .background(LuxuryRoyalBlue),
+                            .background(LuxuryGold),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                             contentDescription = null,
-                            tint = Color.White,
+                            tint = VakilOnGold,
                             modifier = Modifier.size(16.dp)
                         )
                     }

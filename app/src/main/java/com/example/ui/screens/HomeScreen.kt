@@ -84,7 +84,6 @@ import com.example.ui.components.AdvocateVisitingCardSheet
 import com.example.ui.components.CompactActivityStrip
 import com.example.ui.components.CompactSearchPill
 import com.example.ui.components.ConsultationHeroBanner
-import com.example.ui.components.DesireKidsTrustFooter
 import com.example.ui.components.HomeNotificationsSheet
 import com.example.ui.components.LuxuryHomeHeader
 import com.example.ui.components.QuickLegalActionsSection
@@ -398,6 +397,38 @@ fun HomeScreen(
             }
         }
 
+        // 3b. MY WORK SNAPSHOT & EXPLORE HUB (moved up directly below Priority Banner per user sample)
+        HomeSectionLabel(title = "MY WORK & QUICK HUB", modifier = Modifier.padding(horizontal = 14.dp))
+        CompactActivityStrip(
+            activeApps = activeApps,
+            upcomingCalls = upcomingCalls,
+            pendingTasks = pendingTasks,
+            reducedMotion = reducedMotion,
+            onGoToFilings = onGoToFilings,
+            onOpenTrackRequest = onOpenTrackRequest
+        )
+
+        SingleScreenQuickHub(
+            services = services,
+            popularServices = popularServices,
+            reviews = reviews,
+            isPro = isPro,
+            onExploreCategory = onExploreCategory,
+            onOpenService = onOpenService,
+            onOpenMatchEnquiry = onOpenMatchEnquiry,
+            onOpenNameChecker = onOpenNameChecker,
+            onOpenCalculator = onOpenCalculator,
+            onOpenAiAssistant = onOpenAiAssistant,
+            onOpenDocGenerator = onOpenDocGenerator,
+            onOpenCaseTracker = onOpenCaseTracker,
+            onOpenEmergencyHelp = onOpenEmergencyHelp,
+            onOpenFirDirectory = onOpenFirDirectory,
+            onOpenNationalLegalServices = onOpenNationalLegalServices,
+            onOpenPartnerLeads = onOpenPartnerLeads,
+            onOpenAuthSwitch = onOpenAuthSwitch,
+            onOpenWriteReview = onOpenWriteReview
+        )
+
         // 4. QUICK ACCESS (Compact 4-button row matching structured category layout)
         HomeSectionLabel(title = "QUICK ACCESS", modifier = Modifier.padding(horizontal = 14.dp))
         Row(
@@ -597,11 +628,7 @@ fun HomeScreen(
                                     color = LuxuryNavyPrimary,
                                     border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.65f)),
                                     onClick = {
-                                        if (roleOption == ExpertRole.CA || roleOption == ExpertRole.CS) {
-                                            onGoToCaCsExperts()
-                                        } else {
-                                            onGoToConsult()
-                                        }
+                                        selectedVisitingCard = adv.toVisitingCardData()
                                     },
                                     modifier = Modifier
                                         .minimumInteractiveComponentSize()
@@ -772,8 +799,8 @@ fun HomeScreen(
             }
         }
 
-        // 7. FREE LEGAL RESOURCES (FIR Search & Download + National Legal Services in 1 clean row)
-        HomeSectionLabel(title = "FREE LEGAL RESOURCES", modifier = Modifier.padding(horizontal = 14.dp))
+        // 7. FREE LEGAL RESOURCES (Emergency Red highlight for SOS & Urgent Help)
+        HomeSectionLabel(title = "FREE LEGAL RESOURCES • SOS", modifier = Modifier.padding(horizontal = 14.dp))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -782,9 +809,9 @@ fun HomeScreen(
         ) {
             Surface(
                 shape = RoundedCornerShape(15.dp),
-                color = LuxuryNavyPrimary,
-                border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.65f)),
-                shadowElevation = 2.dp,
+                color = Color.Transparent,
+                border = BorderStroke(1.1.dp, Color(0xFFFCA5A5)),
+                shadowElevation = 3.dp,
                 modifier = Modifier
                     .weight(1f)
                     .luxuryBounceClick { onOpenFirDirectory() }
@@ -793,6 +820,7 @@ fun HomeScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .background(Brush.horizontalGradient(listOf(Color(0xFF991B1B), Color(0xFFDC2626))))
                         .padding(horizontal = 10.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(7.dp)
@@ -800,7 +828,7 @@ fun HomeScreen(
                     Icon(
                         imageVector = Icons.Rounded.LocalPolice,
                         contentDescription = "FIR Search & Download",
-                        tint = LuxuryGold,
+                        tint = LuxuryGoldChampagne,
                         modifier = Modifier.size(19.dp)
                     )
                     Column(modifier = Modifier.weight(1f)) {
@@ -813,10 +841,10 @@ fun HomeScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "36 States & UTs",
+                            text = "36 States & UTs • SOS",
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-                            color = LuxuryGoldChampagne,
-                            fontWeight = FontWeight.Medium,
+                            color = Color(0xFFFEE2E2),
+                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -824,7 +852,7 @@ fun HomeScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                         contentDescription = "Open Official FIR Directory",
-                        tint = LuxuryGold,
+                        tint = LuxuryGoldChampagne,
                         modifier = Modifier.size(14.dp)
                     )
                 }
@@ -832,9 +860,9 @@ fun HomeScreen(
 
             Surface(
                 shape = RoundedCornerShape(15.dp),
-                color = Color(0xFFECFDF5),
-                border = BorderStroke(1.dp, Color(0xFF10B981).copy(alpha = 0.45f)),
-                shadowElevation = 2.dp,
+                color = Color.Transparent,
+                border = BorderStroke(1.1.dp, Color(0xFFFCA5A5)),
+                shadowElevation = 3.dp,
                 modifier = Modifier
                     .weight(1f)
                     .luxuryBounceClick { onOpenNationalLegalServices() }
@@ -843,6 +871,7 @@ fun HomeScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .background(Brush.horizontalGradient(listOf(Color(0xFFB91C1C), Color(0xFFEF4444))))
                         .padding(horizontal = 10.dp, vertical = 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(7.dp)
@@ -850,7 +879,7 @@ fun HomeScreen(
                     Icon(
                         imageVector = Icons.Rounded.AccountBalance,
                         contentDescription = "National Legal Services",
-                        tint = Color(0xFF065F46),
+                        tint = LuxuryGoldChampagne,
                         modifier = Modifier.size(19.dp)
                     )
                     Column(modifier = Modifier.weight(1f)) {
@@ -858,14 +887,14 @@ fun HomeScreen(
                             text = "National Legal Services",
                             style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp, lineHeight = 13.sp),
                             fontWeight = FontWeight.ExtraBold,
-                            color = Color(0xFF064E3B),
+                            color = Color.White,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "41 Govt • NALSA • RTI",
+                            text = "41 Govt • NALSA • SOS",
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-                            color = Color(0xFF047857),
+                            color = Color(0xFFFEE2E2),
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -874,7 +903,7 @@ fun HomeScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                         contentDescription = "Open National Legal Services Directory",
-                        tint = Color(0xFF065F46),
+                        tint = LuxuryGoldChampagne,
                         modifier = Modifier.size(14.dp)
                     )
                 }
@@ -1060,42 +1089,7 @@ fun HomeScreen(
             }
         }
 
-        // 10. MY WORK SNAPSHOT & EXPLORE HUB
-        HomeSectionLabel(title = "MY WORK & QUICK HUB", modifier = Modifier.padding(horizontal = 14.dp))
-        CompactActivityStrip(
-            activeApps = activeApps,
-            upcomingCalls = upcomingCalls,
-            pendingTasks = pendingTasks,
-            reducedMotion = reducedMotion,
-            onGoToFilings = onGoToFilings,
-            onOpenTrackRequest = onOpenTrackRequest
-        )
-
-        SingleScreenQuickHub(
-            services = services,
-            popularServices = popularServices,
-            reviews = reviews,
-            isPro = isPro,
-            onExploreCategory = onExploreCategory,
-            onOpenService = onOpenService,
-            onOpenMatchEnquiry = onOpenMatchEnquiry,
-            onOpenNameChecker = onOpenNameChecker,
-            onOpenCalculator = onOpenCalculator,
-            onOpenAiAssistant = onOpenAiAssistant,
-            onOpenDocGenerator = onOpenDocGenerator,
-            onOpenCaseTracker = onOpenCaseTracker,
-            onOpenEmergencyHelp = onOpenEmergencyHelp,
-            onOpenFirDirectory = onOpenFirDirectory,
-            onOpenNationalLegalServices = onOpenNationalLegalServices,
-            onOpenPartnerLeads = onOpenPartnerLeads,
-            onOpenAuthSwitch = onOpenAuthSwitch,
-            onOpenWriteReview = onOpenWriteReview
-        )
-
-        DesireKidsTrustFooter(
-            darkBackground = false,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)
-        )
+        Spacer(modifier = Modifier.height(6.dp))
     }
 
     if (showNotificationsSheet) {
@@ -1126,7 +1120,9 @@ fun HomeScreen(
     selectedVisitingCard?.let { cardData ->
         AdvocateVisitingCardSheet(
             card = cardData,
-            onBookCallback = onGoToConsult,
+            onBookCallback = {
+                onOpenMatchEnquiry("Direct Consult: ${cardData.name} (${cardData.practiceArea.ifBlank { "Legal / Tax" }})")
+            },
             onDismiss = { selectedVisitingCard = null }
         )
     }

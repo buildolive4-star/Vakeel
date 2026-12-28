@@ -518,8 +518,6 @@ fun RazorpayCheckoutSheet(
                     fontWeight = FontWeight.ExtraBold
                 )
             }
-
-            DesireKidsTrustFooter(darkBackground = false)
         }
     }
 }

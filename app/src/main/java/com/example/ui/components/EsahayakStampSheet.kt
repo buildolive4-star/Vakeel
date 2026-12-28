@@ -736,8 +736,6 @@ fun EsahayakStampSheet(
                     }
                 }
             }
-
-            DesireKidsTrustFooter()
         }
     }
 }

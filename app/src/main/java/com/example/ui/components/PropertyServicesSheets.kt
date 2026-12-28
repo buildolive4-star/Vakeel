@@ -26,6 +26,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.FactCheck
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.Apartment
@@ -33,11 +35,11 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.FactCheck
 import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.HomeWork
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Landscape
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.Button
@@ -63,6 +65,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -83,6 +86,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.PanIndiaPropertyDirectoryData
 import com.example.data.VakilsearchCatalog
 import com.example.ui.theme.FrauncesFontFamily
 import com.example.ui.theme.LuxuryBorderSubtle
@@ -100,23 +104,6 @@ data class OfficialPortalLink(
     val title: String,
     val subtitle: String,
     val url: String
-)
-
-private val propertyVerificationPortals = listOf(
-    OfficialPortalLink("IGRSUP", "UP Stamp, Registration & Barah Sala (EC)", "https://igrsup.gov.in"),
-    OfficialPortalLink("UP Bhulekh", "Khatauni, Khasra & Mutation Records", "https://upbhulekh.gov.in"),
-    OfficialPortalLink("UP RERA", "Project Registration & Complaints", "https://www.up-rera.in"),
-    OfficialPortalLink("Delhi DORIS", "Sub-Registrar Deeds & e-Search", "https://doris.delhigovt.nic.in"),
-    OfficialPortalLink("Haryana Jamabandi", "Land Records & Property Mutation", "https://jamabandi.nic.in"),
-    OfficialPortalLink("SHCIL e-Stamp", "Verify Official e-Stamp Certificate", "https://www.shcilestamp.com"),
-    OfficialPortalLink("e-Courts India", "Check Litigation, Stay & Notices", "https://services.ecourts.gov.in")
-)
-
-private val propertyRegistrationPortals = listOf(
-    OfficialPortalLink("IGRSUP Portal", "UP Deed Drafting & Slot Booking", "https://igrsup.gov.in"),
-    OfficialPortalLink("Delhi DORIS", "NCT Delhi Deed Registration", "https://doris.delhigovt.nic.in"),
-    OfficialPortalLink("Haryana Jamabandi", "Web-HALRIS Deed Registration", "https://jamabandi.nic.in"),
-    OfficialPortalLink("SHCIL e-Stamp", "Purchase / Verify e-Stamp Paper", "https://www.shcilestamp.com")
 )
 
 @Composable
@@ -308,6 +295,8 @@ fun PropertyVerificationSheet(
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    // 0 = PAN-India Official Portals (83), 1 = Hire Legal Verification Form
+    var activeTab by remember { mutableIntStateOf(0) }
 
     // Section 1: Applicant
     var applicantName by remember { mutableStateOf(defaultName) }
@@ -317,8 +306,9 @@ fun PropertyVerificationSheet(
 
     // Section 2: Property Identification
     var propertyType by remember { mutableStateOf("Residential Flat / Apartment") }
+    var selectedState by remember { mutableStateOf("Uttar Pradesh") }
+    var stateExpanded by remember { mutableStateOf(false) }
     var district by remember { mutableStateOf("Noida (Gautam Buddha Nagar)") }
-    var districtExpanded by remember { mutableStateOf(false) }
     var propertyAddress by remember { mutableStateOf("") }
     var khasraPlotNo by remember { mutableStateOf("") }
     var authority by remember { mutableStateOf("Noida Authority") }
@@ -379,19 +369,12 @@ fun PropertyVerificationSheet(
     var errorText by remember { mutableStateOf<String?>(null) }
     var submittedRefId by remember { mutableStateOf<String?>(null) }
 
-    val districts = remember {
-        listOf(
-            "Ghaziabad", "Noida (Gautam Buddha Nagar)", "Greater Noida",
-            "Yamuna Expressway (YEIDA)", "Lucknow", "Gurugram",
-            "Faridabad", "New Delhi", "Meerut", "Hapur", "Other"
-        )
-    }
     val authorities = remember {
         listOf(
-            "GDA (Ghaziabad Development Authority)", "Noida Authority",
-            "Greater Noida Authority (GNIDA)", "YEIDA", "UP Awas Vikas Parishad",
-            "SRO Ghaziabad (Sadar / Loni / Modinagar)", "SRO Noida / Dadri",
-            "DDA / MCD (Delhi)", "Other Sub-Registrar Office"
+            "Sub-Registrar Office (SRO)", "GDA (Ghaziabad Development Authority)", "Noida Authority",
+            "Greater Noida Authority (GNIDA)", "YEIDA", "DDA / MCD (Delhi)",
+            "MHADA / CIDCO / BMC (Maharashtra)", "BDA / BBMP (Karnataka)",
+            "HUDA / HSVP (Haryana)", "State Revenue / Tehsil Office", "Other Authority"
         )
     }
 
@@ -425,15 +408,97 @@ fun PropertyVerificationSheet(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             PropertySheetHeader(
-                icon = Icons.Rounded.FactCheck,
-                title = "Property Verification",
-                subtitle = "UP & Delhi NCR Due Diligence • IGRSUP / Bhulekh / RERA",
-                accentGradient = listOf(Color(0xFFEEF5FF), Color(0xFFDCEBFF)),
+                icon = Icons.AutoMirrored.Rounded.FactCheck,
+                title = "PAN INDIA Property Verification",
+                subtitle = "${PanIndiaPropertyDirectoryData.allPortals.size} Official Portals • Land Records, Registry & RERA",
+                accentGradient = listOf(Color(0xFFE8F1FF), Color(0xFFD0E4FF)),
                 borderTint = LuxuryRoyalBlue,
                 onDismiss = onDismiss
             )
 
-            if (submittedRefId != null) {
+            // Crisp 2-Tab Switcher: Official Portals Directory vs Expert Legal Verification Form
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (activeTab == 0) LuxuryNavyPrimary else Color(0xFFF1F5F9),
+                    border = BorderStroke(
+                        width = if (activeTab == 0) 1.4.dp else 1.dp,
+                        color = if (activeTab == 0) LuxuryGold else LuxuryBorderSubtle
+                    ),
+                    onClick = { activeTab = 0 },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .testTag("pv_tab_directory")
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                        modifier = Modifier.padding(horizontal = 8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Public,
+                            contentDescription = null,
+                            tint = if (activeTab == 0) LuxuryGold else LuxuryRoyalBlue,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "PAN-India Portals (${PanIndiaPropertyDirectoryData.allPortals.size})",
+                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
+                            fontWeight = FontWeight.ExtraBold,
+                            color = if (activeTab == 0) Color.White else LuxuryNavyObsidian,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (activeTab == 1) LuxuryNavyPrimary else Color(0xFFF1F5F9),
+                    border = BorderStroke(
+                        width = if (activeTab == 1) 1.4.dp else 1.dp,
+                        color = if (activeTab == 1) LuxuryGold else LuxuryBorderSubtle
+                    ),
+                    onClick = { activeTab = 1 },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(48.dp)
+                        .testTag("pv_tab_expert_form")
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                        modifier = Modifier.padding(horizontal = 8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.VerifiedUser,
+                            contentDescription = null,
+                            tint = if (activeTab == 1) LuxuryGold else VakilEmerald,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Expert Verify • ${formatInr(startingFeeInr)}",
+                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
+                            fontWeight = FontWeight.ExtraBold,
+                            color = if (activeTab == 1) Color.White else LuxuryNavyObsidian,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+
+            if (activeTab == 0) {
+                PanIndiaPropertyDirectorySection(
+                    startingFeeInr = startingFeeInr,
+                    onHireExpertClick = { activeTab = 1 }
+                )
+            } else if (submittedRefId != null) {
                 val refId = submittedRefId!!
                 Surface(
                     shape = RoundedCornerShape(16.dp),
@@ -465,7 +530,7 @@ fun PropertyVerificationSheet(
                             color = LuxuryNavyObsidian
                         )
                         Text(
-                            text = "Standard turnaround time for IGRSUP / UP Bhulekh / Authority due diligence report is 3–5 working days.",
+                            text = "Standard turnaround time for State Land Record, SRO Encumbrance & RERA due diligence report is 3–5 working days.",
                             style = MaterialTheme.typography.bodySmall,
                             textAlign = TextAlign.Center,
                             color = Color(0xFF047857)
@@ -480,19 +545,15 @@ fun PropertyVerificationSheet(
                                 Text("Copy ID")
                             }
                             Button(
-                                onClick = onDismiss,
+                                onClick = { activeTab = 0 },
                                 colors = ButtonDefaults.buttonColors(containerColor = LuxuryNavyPrimary),
                                 shape = RoundedCornerShape(10.dp)
                             ) {
-                                Text("Done", fontWeight = FontWeight.Bold)
+                                Text("Browse Portals", fontWeight = FontWeight.Bold)
                             }
                         }
                     }
                 }
-                OfficialPortalLinksBlock(
-                    title = "Official Property Verification Portals",
-                    portals = propertyVerificationPortals
-                )
             } else {
                 // Progress tracker
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -551,52 +612,124 @@ fun PropertyVerificationSheet(
                         modifier = Modifier.weight(1f)
                     )
                 }
-                Text("Purpose of Verification *", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(
-                        "Purchase / Buying Property",
-                        "Home Loan / Mortgage",
-                        "Long-Term Lease / Rent",
-                        "General Legal Due Diligence"
-                    ).forEach { p ->
-                        LuxuryFilterChip(selected = purpose == p, onClick = { purpose = p }, label = p)
+                Text("Purpose of Verification *", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = LuxuryNavyObsidian)
+                val purposeOptions = listOf(
+                    "Purchase / Buying Property" to "Buying Property",
+                    "Home Loan / Mortgage" to "Home Loan / Bank",
+                    "Long-Term Lease / Rent" to "Lease / Rent",
+                    "General Legal Due Diligence" to "Due Diligence"
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    purposeOptions.chunked(2).forEach { rowItems ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            rowItems.forEach { (fullVal, shortLabel) ->
+                                val selected = purpose == fullVal
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (selected) LuxuryNavyPrimary else Color(0xFFF4F7FC),
+                                    border = BorderStroke(
+                                        width = if (selected) 1.3.dp else 1.dp,
+                                        color = if (selected) LuxuryGold else LuxuryBorderSubtle
+                                    ),
+                                    onClick = { purpose = fullVal },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 6.dp)) {
+                                        Text(
+                                            text = shortLabel,
+                                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
+                                            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
+                                            color = if (selected) LuxuryGoldChampagne else LuxuryNavyPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 
                 // 2. Property Identification
                 PvSectionTitle("2", "Property Identification Details")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(
-                        "Residential Flat / Apartment",
-                        "Residential / Industrial Plot",
-                        "Independent Builder Floor",
-                        "Commercial Shop / Office",
-                        "Agricultural Land (Khasra/Khatauni)"
-                    ).forEach { pt ->
-                        LuxuryFilterChip(selected = propertyType == pt, onClick = { propertyType = pt }, label = pt)
-                    }
-                }
-                ExposedDropdownMenuBox(
-                    expanded = districtExpanded,
-                    onExpandedChange = { districtExpanded = it }
-                ) {
-                    OutlinedTextField(
-                        value = district,
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("District / City *") },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = districtExpanded) },
-                        modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth()
-                    )
-                    ExposedDropdownMenu(
-                        expanded = districtExpanded,
-                        onDismissRequest = { districtExpanded = false }
-                    ) {
-                        districts.forEach { d ->
-                            DropdownMenuItem(text = { Text(d) }, onClick = { district = d; districtExpanded = false })
+                val propTypeGrid = listOf(
+                    "Residential Flat / Apartment" to "Residential Flat",
+                    "Residential / Industrial Plot" to "Plot / Land",
+                    "Independent Builder Floor" to "Builder Floor",
+                    "Commercial Shop / Office" to "Commercial",
+                    "Agricultural Land (Khasra/Khatauni)" to "Agricultural Land"
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    propTypeGrid.chunked(2).forEach { rowItems ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            rowItems.forEach { (fullValue, shortLabel) ->
+                                val selected = propertyType == fullValue
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (selected) LuxuryNavyPrimary else Color(0xFFF4F7FC),
+                                    border = BorderStroke(
+                                        width = if (selected) 1.3.dp else 1.dp,
+                                        color = if (selected) LuxuryGold else LuxuryBorderSubtle
+                                    ),
+                                    onClick = { propertyType = fullValue },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 6.dp)) {
+                                        Text(
+                                            text = shortLabel,
+                                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
+                                            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
+                                            color = if (selected) LuxuryGoldChampagne else LuxuryNavyPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
+                                }
+                            }
+                            if (rowItems.size == 1) Spacer(modifier = Modifier.weight(1f))
                         }
                     }
                 }
+                ExposedDropdownMenuBox(
+                    expanded = stateExpanded,
+                    onExpandedChange = { stateExpanded = it }
+                ) {
+                    OutlinedTextField(
+                        value = selectedState,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("State / UT *") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = stateExpanded) },
+                        modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth()
+                    )
+                    ExposedDropdownMenu(
+                        expanded = stateExpanded,
+                        onDismissRequest = { stateExpanded = false }
+                    ) {
+                        VakilsearchCatalog.indianStates.forEach { st ->
+                            DropdownMenuItem(text = { Text(st) }, onClick = { selectedState = st; stateExpanded = false })
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = district,
+                    onValueChange = { district = it.take(80) },
+                    label = { Text("District / City *") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 OutlinedTextField(
                     value = propertyAddress,
                     onValueChange = { propertyAddress = it.take(220) },
@@ -650,10 +783,43 @@ fun PropertyVerificationSheet(
                         modifier = Modifier.weight(0.8f)
                     )
                 }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Sq. Ft.", "Sq. Yards (Gaj)", "Sq. Meters", "Hectare", "Bigha", "Acre").forEach { u ->
-                        LuxuryFilterChip(selected = areaUnit == u, onClick = { areaUnit = u }, label = u)
-                    }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("Sq. Ft.", "Sq. Yards (Gaj)", "Sq. Meters", "Hectare", "Bigha", "Acre")
+                        .chunked(3)
+                        .forEach { rowUnits ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                rowUnits.forEach { u ->
+                                    val selected = areaUnit == u
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = if (selected) LuxuryNavyPrimary else Color(0xFFF4F7FC),
+                                        border = BorderStroke(
+                                            width = if (selected) 1.3.dp else 1.dp,
+                                            color = if (selected) LuxuryGold else LuxuryBorderSubtle
+                                        ),
+                                        onClick = { areaUnit = u },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(48.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp)) {
+                                            Text(
+                                                text = u,
+                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                                                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
+                                                color = if (selected) LuxuryGoldChampagne else LuxuryNavyPrimary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                textAlign = TextAlign.Center
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                 }
 
                 // 3. Ownership & Title
@@ -674,14 +840,87 @@ fun PropertyVerificationSheet(
                         modifier = Modifier.weight(1f)
                     )
                 }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("Sale Deed (Bainama)", "Conveyance Deed", "Lease Deed", "Gift Deed", "Allotment Letter").forEach { dt ->
-                        LuxuryFilterChip(selected = titleDocType == dt, onClick = { titleDocType = dt }, label = dt)
+                Text("Title Document Type", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = LuxuryNavyObsidian)
+                val titleDocs = listOf(
+                    "Sale Deed (Bainama)" to "Sale Deed",
+                    "Conveyance Deed" to "Conveyance",
+                    "Lease Deed" to "Lease Deed",
+                    "Gift Deed" to "Gift Deed",
+                    "Allotment Letter" to "Allotment Letter"
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    titleDocs.chunked(3).forEach { rowItems ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            rowItems.forEach { (fullValue, shortLabel) ->
+                                val selected = titleDocType == fullValue
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (selected) LuxuryNavyPrimary else Color(0xFFF4F7FC),
+                                    border = BorderStroke(
+                                        width = if (selected) 1.3.dp else 1.dp,
+                                        color = if (selected) LuxuryGold else LuxuryBorderSubtle
+                                    ),
+                                    onClick = { titleDocType = fullValue },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp)) {
+                                        Text(
+                                            text = shortLabel,
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                                            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
+                                            color = if (selected) LuxuryGoldChampagne else LuxuryNavyPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
+                                }
+                            }
+                            if (rowItems.size < 3) {
+                                repeat(3 - rowItems.size) { Spacer(modifier = Modifier.weight(1f)) }
+                            }
+                        }
                     }
                 }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("12 Years (Barah Sala - Standard)", "20 Years (Extended)", "30 Years (Full Title)").forEach { cy ->
-                        LuxuryFilterChip(selected = chainYears == cy, onClick = { chainYears = cy }, label = cy)
+                Text("Chain of Title Search Duration", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = LuxuryNavyObsidian)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf(
+                        "12 Years (Barah Sala - Standard)" to "12 Years",
+                        "20 Years (Extended)" to "20 Years",
+                        "30 Years (Full Title)" to "30 Years"
+                    ).forEach { (fullValue, shortLabel) ->
+                        val selected = chainYears == fullValue
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (selected) LuxuryNavyPrimary else Color(0xFFF4F7FC),
+                            border = BorderStroke(
+                                width = if (selected) 1.3.dp else 1.dp,
+                                color = if (selected) LuxuryGold else LuxuryBorderSubtle
+                            ),
+                            onClick = { chainYears = fullValue },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp)) {
+                                Text(
+                                    text = shortLabel,
+                                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
+                                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
+                                    color = if (selected) LuxuryGoldChampagne else LuxuryNavyPrimary,
+                                    maxLines = 1,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -831,11 +1070,7 @@ fun PropertyVerificationSheet(
                             !declarationAccepted -> errorText = "Please accept the declaration checkbox."
                             else -> {
                                 errorText = null
-                                val stateLabel = when {
-                                    district.contains("Delhi", ignoreCase = true) -> "Delhi (NCT)"
-                                    district.contains("Gurugram", ignoreCase = true) || district.contains("Faridabad", ignoreCase = true) -> "Haryana (NCR)"
-                                    else -> "Uttar Pradesh"
-                                }
+                                val stateLabel = selectedState.ifBlank { "India" }
                                 val notes = buildString {
                                     append("Purpose: $purpose | Type: $propertyType | Dist: $district | SRO: $authority")
                                     append(" | Plot/Khasra: $khasraPlotNo | Area: $areaValue $areaUnit")
@@ -875,10 +1110,44 @@ fun PropertyVerificationSheet(
 
                 HorizontalDivider(color = Color(0xFFE5ECF6))
 
-                OfficialPortalLinksBlock(
-                    title = "Official Property Verification Portals",
-                    portals = propertyVerificationPortals
-                )
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color(0xFFEEF5FF),
+                    border = BorderStroke(1.2.dp, LuxuryRoyalBlue.copy(alpha = 0.5f)),
+                    onClick = { activeTab = 0 },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("pv_form_jump_to_portals")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Browse ${PanIndiaPropertyDirectoryData.allPortals.size} Official PAN-India Portals",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = LuxuryNavyObsidian
+                            )
+                            Text(
+                                text = "National • 31 State Land RoR • 17 Registry • 24 RERA",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                color = LuxuryRoyalBlue,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = "Open PAN-India Portals",
+                            tint = LuxuryRoyalBlue,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
             }
         }
     }
@@ -1114,11 +1383,6 @@ fun PropertyRegistrationSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
-            )
-
-            OfficialPortalLinksBlock(
-                title = "Official Registration & e-Stamp Portals",
-                portals = propertyRegistrationPortals
             )
         }
     }

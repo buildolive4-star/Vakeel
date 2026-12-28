@@ -80,7 +80,6 @@ import com.example.data.ExpertRole
 import com.example.data.GoogleSignInHelper
 import com.example.data.UserAccount
 import com.example.ui.components.ContinueWithGoogleButton
-import com.example.ui.components.DesireKidsTrustFooter
 import com.example.ui.components.GoogleAccountChooserSheet
 import com.example.ui.components.HeroAtmosphericCanvas
 import com.example.ui.components.VakilBrandLogo
@@ -857,8 +856,6 @@ fun AuthScreen(
                     )
                 }
             }
-
-            DesireKidsTrustFooter(darkBackground = false)
         }
     }
 

@@ -335,16 +335,40 @@ fun CourtMarriageSheet(
                 fontWeight = FontWeight.Bold,
                 color = LuxuryNavyObsidian
             )
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 listOf(
-                    "Notice of Intended Marriage (30-Day)",
-                    "Solemnization & Registration"
-                ).forEach { mode ->
-                    LuxuryFilterChip(
-                        selected = applicationMode == mode,
-                        onClick = { applicationMode = mode },
-                        label = mode
-                    )
+                    "Notice of Intended Marriage (30-Day)" to "30-Day Notice",
+                    "Solemnization & Registration" to "Solemnization & Reg."
+                ).forEach { (fullValue, shortLabel) ->
+                    val selected = applicationMode == fullValue
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (selected) LuxuryNavyPrimary else Color(0xFFF4F7FC),
+                        border = BorderStroke(
+                            width = if (selected) 1.4.dp else 1.dp,
+                            color = if (selected) LuxuryGold else LuxuryBorderSubtle
+                        ),
+                        onClick = { applicationMode = fullValue },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("cm_mode_${shortLabel.lowercase().replace(Regex("[^a-z0-9]"), "_")}")
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 6.dp)) {
+                            Text(
+                                text = shortLabel,
+                                style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
+                                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
+                                color = if (selected) LuxuryGoldChampagne else LuxuryNavyPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
                 }
             }
 
@@ -1023,9 +1047,36 @@ fun RentAgreementSheet(
                 )
             }
             Text("Notice Period for Vacating", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("1 Month", "2 Months", "3 Months").forEach { np ->
-                    LuxuryFilterChip(selected = noticePeriod == np, onClick = { noticePeriod = np }, label = np)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                listOf("15 Days", "1 Month", "2 Months", "3 Months").forEach { np ->
+                    val selected = noticePeriod == np
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (selected) LuxuryNavyPrimary else Color(0xFFF4F7FC),
+                        border = BorderStroke(
+                            width = if (selected) 1.3.dp else 1.dp,
+                            color = if (selected) LuxuryGold else LuxuryBorderSubtle
+                        ),
+                        onClick = { noticePeriod = np },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp)) {
+                            Text(
+                                text = np,
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
+                                color = if (selected) LuxuryGoldChampagne else LuxuryNavyPrimary,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                 }
             }
             Row(
@@ -1037,9 +1088,40 @@ fun RentAgreementSheet(
                 Switch(checked = maintenanceIncluded, onCheckedChange = { maintenanceIncluded = it })
             }
             Text("Payment Mode", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("Bank Transfer / UPI", "Account Payee Cheque", "ECS / Auto-Debit").forEach { pm ->
-                    LuxuryFilterChip(selected = paymentMode == pm, onClick = { paymentMode = pm }, label = pm)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                listOf(
+                    "Bank Transfer / UPI" to "Bank / UPI",
+                    "Account Payee Cheque" to "Payee Cheque",
+                    "ECS / Auto-Debit" to "ECS / Auto"
+                ).forEach { (fullValue, shortLabel) ->
+                    val selected = paymentMode == fullValue
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (selected) LuxuryNavyPrimary else Color(0xFFF4F7FC),
+                        border = BorderStroke(
+                            width = if (selected) 1.3.dp else 1.dp,
+                            color = if (selected) LuxuryGold else LuxuryBorderSubtle
+                        ),
+                        onClick = { paymentMode = fullValue },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp)) {
+                            Text(
+                                text = shortLabel,
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
+                                color = if (selected) LuxuryGoldChampagne else LuxuryNavyPrimary,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                 }
             }
             OutlinedTextField(
@@ -1259,22 +1341,6 @@ fun RentAgreementSheet(
                 }
             }
 
-            if (onOpenEsahayakStamp != null) {
-                OutlinedButton(
-                    onClick = { onOpenEsahayakStamp(landlordName.trim(), tenantName.trim(), phone.trim(), state) },
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, LuxuryRoyalBlue),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .testTag("ra_order_estamp_button")
-                ) {
-                    Icon(Icons.Rounded.VerifiedUser, contentDescription = null, modifier = Modifier.size(16.dp), tint = LuxuryRoyalBlue)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Order Official e-Stamp Certificate", fontWeight = FontWeight.Bold, color = LuxuryRoyalBlue)
-                }
-            }
-
             if (errorText != null) {
                 Text(errorText ?: "", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
@@ -1394,15 +1460,21 @@ fun RentAgreementSheet(
                 }
             }
 
-            OfficialPortalLinksBlock(
-                title = "Official Rent & e-Stamp Portals",
-                portals = listOf(
-                    OfficialPortalLink("IGRSUP", "UP Stamp & Registration", "https://igrsup.gov.in"),
-                    OfficialPortalLink("Delhi DORIS", "Delhi Rent / Lease Registration", "https://doris.delhigovt.nic.in"),
-                    OfficialPortalLink("UP Police", "Tenant Verification (UPCop)", "https://uppolice.gov.in"),
-                    OfficialPortalLink("SHCIL e-Stamp", "Verify / Order e-Stamp Paper", "https://www.shcilestamp.com")
-                )
-            )
+            if (onOpenEsahayakStamp != null) {
+                OutlinedButton(
+                    onClick = { onOpenEsahayakStamp(landlordName.trim(), tenantName.trim(), phone.trim(), state) },
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.2.dp, LuxuryRoyalBlue),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("ra_order_estamp_button")
+                ) {
+                    Icon(Icons.Rounded.VerifiedUser, contentDescription = null, modifier = Modifier.size(16.dp), tint = LuxuryRoyalBlue)
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Order Official e-Stamp Certificate", fontWeight = FontWeight.Bold, color = LuxuryRoyalBlue)
+                }
+            }
         }
     }
 
@@ -1552,116 +1624,6 @@ fun VehicleChallanSheet(
                 onDismiss = onDismiss
             )
 
-            // Premium Assigned Panel Advocate Spotlight Card
-            if (verifiedTicketAdvocates.isNotEmpty()) {
-                val leadAdv = verifiedTicketAdvocates.first()
-                val monogram = remember(leadAdv.name) {
-                    val skip = setOf("adv", "adv.", "ca", "cs", "dr", "mr", "ms")
-                    val parts = leadAdv.name.replace(".", " ").split(Regex("\\s+")).filter { it.isNotBlank() && it.lowercase() !in skip }
-                    when {
-                        parts.size >= 2 -> "${parts[0].first().uppercaseChar()}${parts[1].first().uppercaseChar()}"
-                        parts.size == 1 -> parts[0].take(2).uppercase()
-                        else -> "AV"
-                    }
-                }
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color.Transparent,
-                    border = BorderStroke(1.2.dp, LuxuryGold.copy(alpha = 0.72f)),
-                    shadowElevation = 4.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { selectedAdvocateCard = leadAdv.toVisitingCardData() }
-                        .testTag("challan_assigned_advocate_card")
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(
-                                Brush.horizontalGradient(
-                                    listOf(LuxuryNavyObsidian, LuxuryNavyPrimary, Color(0xFF1A3A6E))
-                                )
-                            )
-                            .padding(horizontal = 12.dp, vertical = 11.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(11.dp)
-                    ) {
-                        Box(modifier = Modifier.size(46.dp)) {
-                            UploadedPhotoAvatar(
-                                photoPath = leadAdv.photoPath,
-                                fallbackMonogram = monogram,
-                                contentDescription = leadAdv.name,
-                                size = 44.dp,
-                                cornerRadius = 13.dp,
-                                borderColor = LuxuryGold
-                            )
-                            Surface(
-                                shape = CircleShape,
-                                color = VakilEmerald,
-                                border = BorderStroke(1.5.dp, Color.White),
-                                modifier = Modifier
-                                    .size(16.dp)
-                                    .align(Alignment.BottomEnd)
-                                    .offset(x = 1.dp, y = 1.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Check,
-                                        contentDescription = "Verified",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(10.dp)
-                                    )
-                                }
-                            }
-                        }
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Text(
-                                text = "ASSIGNED PANEL ADVOCATE",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 8.5.sp,
-                                    letterSpacing = 0.7.sp
-                                ),
-                                fontWeight = FontWeight.ExtraBold,
-                                color = LuxuryGoldChampagne,
-                                maxLines = 1
-                            )
-                            Text(
-                                text = leadAdv.name,
-                                style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp),
-                                fontWeight = FontWeight.ExtraBold,
-                                color = Color.White,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "${leadAdv.city} • ${leadAdv.experienceYears} yrs • ${leadAdv.licenseNumber}",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                color = Color.White.copy(alpha = 0.80f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = LuxuryGold,
-                            border = BorderStroke(0.8.dp, LuxuryGoldChampagne)
-                        ) {
-                            Text(
-                                text = "Profile",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                fontWeight = FontWeight.ExtraBold,
-                                color = VakilOnGold,
-                                maxLines = 1,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
             // 1 Line mein 3 concise Challan Service Buttons
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1789,9 +1751,37 @@ fun VehicleChallanSheet(
             }
 
             Text("Traffic Police Zone / Jurisdiction", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = LuxuryNavyObsidian)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("Noida / GBN", "Ghaziabad", "Delhi Traffic Police", "Pan-India Parivahan").forEach { st ->
-                    LuxuryFilterChip(selected = state == st, onClick = { state = st }, label = st)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                listOf("Noida / GBN", "Ghaziabad", "Delhi Traffic Police").forEach { st ->
+                    val selected = state == st
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = if (selected) LuxuryNavyPrimary else Color(0xFFF4F7FC),
+                        border = BorderStroke(
+                            width = if (selected) 1.3.dp else 1.dp,
+                            color = if (selected) LuxuryGold else LuxuryBorderSubtle
+                        ),
+                        onClick = { state = st },
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp)) {
+                            Text(
+                                text = st,
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
+                                color = if (selected) LuxuryGoldChampagne else LuxuryNavyPrimary,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
                 }
             }
 
@@ -1885,9 +1875,7 @@ fun VehicleChallanSheet(
                 title = "Official Traffic & Challan Portals",
                 portals = listOf(
                     OfficialPortalLink("Parivahan e-Challan", "Check RC & Pending Challans", "https://echallan.parivahan.gov.in"),
-                    OfficialPortalLink("Virtual Courts", "Online Traffic Court Settlement", "https://vcourts.gov.in"),
-                    OfficialPortalLink("Delhi Traffic Police", "Notice Check & Receipt", "https://traffic.delhipolice.gov.in"),
-                    OfficialPortalLink("UP Police", "UP e-Challan & Traffic Help", "https://uppolice.gov.in")
+                    OfficialPortalLink("Virtual Courts", "Online Traffic Court Settlement", "https://vcourts.gov.in")
                 )
             )
 

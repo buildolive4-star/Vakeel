@@ -83,7 +83,6 @@ import com.example.data.UserProfile
 import com.example.data.VakilsearchCatalog
 import com.example.ui.components.AvatarMonogram
 import com.example.ui.components.CaseTrackerTabContent
-import com.example.ui.components.DesireKidsTrustFooter
 import com.example.ui.components.GoogleGLogo
 import com.example.ui.components.Home3DIconKind
 import com.example.ui.components.LuxuryDarkSummaryBanner
@@ -1066,8 +1065,6 @@ private fun ProfileTab(
                     fontWeight = FontWeight.Bold
                 )
             }
-            Spacer(modifier = Modifier.height(12.dp))
-            DesireKidsTrustFooter(darkBackground = false)
         }
         item { Spacer(modifier = Modifier.height(24.dp)) }
     }

@@ -926,9 +926,10 @@ fun LawCoursesSheet(
 
             if (activeTab != 0) {
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = Color(0xFFFFFBF0),
-                    border = BorderStroke(1.2.dp, LuxuryGold),
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color.Transparent,
+                    shadowElevation = 4.dp,
+                    border = BorderStroke(1.5.dp, LuxuryGold),
                     onClick = {
                         activeTab = 0
                         showAdmissionForm = true
@@ -940,41 +941,85 @@ fun LawCoursesSheet(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(
+                                        LuxuryNavyObsidian,
+                                        LuxuryNavyPrimary,
+                                        LuxuryNavySecondary
+                                    )
+                                )
+                            )
+                            .padding(horizontal = 14.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(LuxuryGold.copy(alpha = 0.2f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.School,
+                                contentDescription = null,
+                                tint = LuxuryGold,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
                         Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "ADMISSIONS OPEN",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = LuxuryGold,
+                                letterSpacing = 0.8.sp
+                            )
                             Text(
                                 text = "Admission Registration (DBRAU Agra)",
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = LuxuryNavyPrimary
+                                color = Color.White,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
                                 text = "BA.LL.B 5-Yr • ₹2,000/mo EMI • Free Hostel",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = LuxuryRoyalBlue,
-                                fontWeight = FontWeight.SemiBold
+                                color = LuxuryGoldLight,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = VakilGold
+                            color = VakilGold,
+                            shadowElevation = 2.dp
                         ) {
-                            Text(
-                                text = "Apply",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = VakilOnGold,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                            ) {
+                                Text(
+                                    text = "Apply",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = VakilOnGold
+                                )
+                                Spacer(modifier = Modifier.width(3.dp))
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                    contentDescription = null,
+                                    tint = VakilOnGold,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                            }
                         }
                     }
                 }
             }
-
-            DesireKidsTrustFooter(darkBackground = false)
         }
     }
 }
