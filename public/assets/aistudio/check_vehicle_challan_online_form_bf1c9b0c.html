@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Check Vehicle Challan Online Form | UP &amp; Delhi NCR</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            50: '#f0f4f8',
+                            100: '#d9e2ec',
+                            200: '#bcccdc',
+                            600: '#243b53',
+                            700: '#102a43',
+                            800: '#0b1e30',
+                            900: '#061421',
+                        },
+                        emerald: {
+                            600: '#059669',
+                            700: '#047857',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #0f172a !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .receipt-container {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+                margin: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+            .print-header-bg {
+                background-color: #102a43 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Top Navigation Header -->
+    <header class="no-print bg-navy-700 text-white shadow-md sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center shadow-inner shrink-0">
+                    <i data-lucide="car" class="w-5 h-5 text-white"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="font-bold text-base sm:text-lg leading-tight tracking-tight flex items-center gap-2 truncate">
+                        <span id="brand-name">VakeelDesk</span>
+                        <span id="brand-badge" class="text-[11px] font-semibold bg-white/15 px-2 py-0.5 rounded-full text-emerald-200 hidden sm:inline-block">Legal-Tech NCR</span>
+                    </div>
+                    <p class="text-[11px] sm:text-xs text-navy-200 truncate">Check Vehicle Challan Online Form • UP &amp; Delhi NCR</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <!-- Brand Mode Toggle -->
+                <button type="button" onclick="toggleBrandMode()" title="Switch Branding Mode" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 transition border border-white/15">
+                    <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
+                    <span id="brand-toggle-label" class="hidden md:inline">NSC Mode</span>
+                </button>
+                <button type="button" onclick="saveDraft(true)" title="Save Lookup Draft" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 transition border border-white/15">
+                    <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                    <span class="hidden md:inline">Save</span>
+                </button>
+                <button type="button" onclick="clearAllHistory()" title="Clear Saved History" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-500/20 hover:bg-rose-500/35 text-rose-100 transition border border-rose-300/25">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    <span class="hidden md:inline">Reset</span>
+                </button>
+                <button type="button" onclick="openPortalModal()" class="lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 transition">
+                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                    <span>Portals</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- Left / Main Column -->
+            <div class="lg:col-span-8 xl:col-span-9 space-y-6">
+
+                <!-- Disclaimer Banner -->
+                <div class="no-print rounded-2xl border border-amber-200 bg-amber-50/90 p-4 flex items-start gap-3 text-xs sm:text-sm text-amber-950">
+                    <i data-lucide="shield-alert" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+                    <div>
+                        <p class="font-bold">Simulation &amp; Pre-Filing Notice</p>
+                        <p class="text-amber-900/90 mt-0.5 leading-relaxed">
+                            This portal provides simulated challan records, Lok Adalat eligibility checks, and case tracking for demonstration. Always verify live challan status and execute payments on official government portals (<strong>echallan.parivahan.gov.in</strong>, UP Traffic Police, Delhi Traffic Police, or <strong>vcourts.gov.in</strong>).
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Primary Lookup & Verification Form -->
+                <section id="lookup-section" class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden fade-in">
+                    <div class="px-5 sm:px-7 py-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/60">
+                        <div>
+                            <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Check Vehicle Challan Online Form</h1>
+                            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Verify e-challans, RLVD/speed camera notices, court challans, and Lok Adalat eligibility.</p>
+                        </div>
+                        <span id="draft-status" class="text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full self-start sm:self-auto">Local draft ready</span>
+                    </div>
+
+                    <form id="challan-form" novalidate class="p-5 sm:p-7 space-y-5">
+                        <!-- Vehicle Registration Number + Prefix Chips -->
+                        <div>
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                                <label for="vehicleNumber" class="text-sm font-semibold text-slate-700">
+                                    Vehicle Registration Number <span class="text-rose-500">*</span>
+                                </label>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="text-[11px] text-slate-400 font-medium">Quick Prefix:</span>
+                                    <button type="button" onclick="applyPrefix('UP16')" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-navy-50 text-navy-700 hover:bg-emerald-100 hover:text-emerald-800 border border-navy-200 transition">UP16</button>
+                                    <button type="button" onclick="applyPrefix('UP14')" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-navy-50 text-navy-700 hover:bg-emerald-100 hover:text-emerald-800 border border-navy-200 transition">UP14</button>
+                                    <button type="button" onclick="applyPrefix('DL01')" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-navy-50 text-navy-700 hover:bg-emerald-100 hover:text-emerald-800 border border-navy-200 transition">DL01</button>
+                                    <button type="button" onclick="applyPrefix('DL8C')" class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-navy-50 text-navy-700 hover:bg-emerald-100 hover:text-emerald-800 border border-navy-200 transition">DL8C</button>
+                                </div>
+                            </div>
+                            <input type="text" id="vehicleNumber" name="vehicleNumber" maxlength="13" placeholder="e.g. UP16AB1234 or DL8CAF4321"
+                                class="form-input w-full uppercase rounded-xl border border-slate-300 px-4 py-3 text-sm sm:text-base font-bold tracking-wider text-slate-900 focus:outline-none focus:ring-2 focus:ring-navy-600 transition">
+                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-vehicleNumber"></p>
+                        </div>
+
+                        <!-- Conditional Chassis & Engine Numbers -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="chassisLast5" class="block text-sm font-semibold text-slate-700 mb-1">
+                                    Chassis Number (Last 5 Digits) <span class="text-xs font-normal text-slate-400">(Optional / Conditional)</span>
+                                </label>
+                                <input type="text" id="chassisLast5" name="chassisLast5" maxlength="5" placeholder="e.g. 94821"
+                                    class="form-input w-full uppercase rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-600 transition">
+                                <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-chassisLast5"></p>
+                            </div>
+                            <div>
+                                <label for="engineLast5" class="block text-sm font-semibold text-slate-700 mb-1">
+                                    Engine Number (Last 5 Digits) <span class="text-xs font-normal text-slate-400">(Optional / Conditional)</span>
+                                </label>
+                                <input type="text" id="engineLast5" name="engineLast5" maxlength="5" placeholder="e.g. 31094"
+                                    class="form-input w-full uppercase rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-600 transition">
+                                <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-engineLast5"></p>
+                            </div>
+                        </div>
+
+                        <!-- Owner Name & Mobile Number -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="ownerName" class="block text-sm font-semibold text-slate-700 mb-1">
+                                    Registered Owner Name <span class="text-xs font-normal text-slate-400">(For Receipt Mapping)</span>
+                                </label>
+                                <input type="text" id="ownerName" name="ownerName" placeholder="e.g. Vikramaditya Sharma"
+                                    class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-600 transition">
+                            </div>
+                            <div>
+                                <label for="ownerMobile" class="block text-sm font-semibold text-slate-700 mb-1">
+                                    Mobile Number (+91) <span class="text-rose-500">*</span>
+                                </label>
+                                <input type="tel" id="ownerMobile" name="ownerMobile" maxlength="10" placeholder="10-digit mobile for SMS/WhatsApp alerts"
+                                    class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-600 transition">
+                                <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-ownerMobile"></p>
+                            </div>
+                        </div>
+
+                        <!-- Alert Opt-in -->
+                        <label class="flex items-center gap-2.5 text-xs sm:text-sm text-slate-700 cursor-pointer bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
+                            <input type="checkbox" id="alertOptIn" checked class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                            <span>Enable SMS &amp; WhatsApp alert reminders for new challans, court hearing dates, and Lok Adalat tokens.</span>
+                        </label>
+
+                        <!-- Jurisdiction & Challan Type Filter -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="jurisdiction" class="block text-sm font-semibold text-slate-700 mb-1">
+                                    Traffic Police Zone / Jurisdiction <span class="text-rose-500">*</span>
+                                </label>
+                                <select id="jurisdiction" name="jurisdiction" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-navy-600 transition">
+                                    <option value="Gautam Buddha Nagar / Noida Traffic Police">Gautam Buddha Nagar / Noida Traffic Police</option>
+                                    <option value="Ghaziabad Traffic Police" selected>Ghaziabad Traffic Police</option>
+                                    <option value="Delhi Traffic Police">Delhi Traffic Police</option>
+                                    <option value="Pan-India Parivahan">Pan-India Parivahan</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label for="challanFilter" class="block text-sm font-semibold text-slate-700 mb-1">
+                                    Challan Type / Status Filter
+                                </label>
+                                <select id="challanFilter" name="challanFilter" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-navy-600 transition">
+                                    <option value="ALL">All Challans</option>
+                                    <option value="Pending">Pending</option>
+                                    <option value="Disposed/Paid">Disposed / Paid</option>
+                                    <option value="Court Challan">Court Challan</option>
+                                    <option value="Virtual Court">Virtual Court</option>
+                                    <option value="Speed Camera/RLVD">Speed Camera / RLVD</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Verification Captcha Row -->
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-end pt-1">
+                            <div class="sm:col-span-5">
+                                <label class="block text-sm font-semibold text-slate-700 mb-1">Verification Code</label>
+                                <div class="flex items-center gap-2">
+                                    <div id="captcha-box" class="flex-1 h-11 rounded-xl bg-navy-900 text-emerald-300 font-mono font-extrabold text-lg tracking-[0.28em] flex items-center justify-center select-none border border-navy-700">
+                                        7K9P2
+                                    </div>
+                                    <button type="button" onclick="refreshCaptcha()" title="Refresh Code" class="h-11 px-3 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 transition">
+                                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="sm:col-span-7">
+                                <label for="captchaInput" class="block text-sm font-semibold text-slate-700 mb-1">Enter Captcha Code <span class="text-rose-500">*</span></label>
+                                <input type="text" id="captchaInput" name="captchaInput" maxlength="6" placeholder="Type code shown on left"
+                                    class="form-input w-full uppercase rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold tracking-widest focus:outline-none focus:ring-2 focus:ring-navy-600 transition">
+                                <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-captchaInput"></p>
+                            </div>
+                        </div>
+
+                        <!-- Submit & Sample Actions -->
+                        <div class="pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                            <button type="button" onclick="fillDemoVehicle()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold transition">
+                                <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600"></i>
+                                Fill Sample NCR Vehicle
+                            </button>
+                            <button type="submit" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition">
+                                <i data-lucide="search" class="w-4 h-4"></i>
+                                Check Challan Status
+                            </button>
+                        </div>
+                    </form>
+                </section>
+
+                <!-- Interactive Challan Results & Case Ledger -->
+                <section id="results-section" class="no-print hidden bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden fade-in">
+                    <div class="px-5 sm:px-7 py-5 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h2 class="text-lg sm:text-xl font-bold text-slate-900">Challan &amp; Case Ledger</h2>
+                                <span id="ledger-vehicle-badge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-navy-700 text-white tracking-wider">UP16AB1234</span>
+                                <span id="ledger-jurisdiction-badge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Ghaziabad Traffic Police</span>
+                            </div>
+                            <p id="ledger-summary-line" class="text-xs sm:text-sm text-slate-500 mt-1">Showing matching challan records.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="openAddSampleModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
+                                <i data-lucide="plus" class="w-4 h-4"></i>
+                                Add Sample Challan
+                            </button>
+                            <button type="button" onclick="generateReceipt()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-navy-700 hover:bg-navy-800 text-white text-xs font-semibold transition">
+                                <i data-lucide="file-check-2" class="w-4 h-4"></i>
+                                Generate Receipt
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Ledger Filter Pills -->
+                    <div class="px-5 sm:px-7 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-2 text-xs">
+                        <span class="font-semibold text-slate-500 mr-1">Filter:</span>
+                        <button type="button" data-filter="ALL" onclick="setLedgerFilter('ALL')" class="ledger-pill px-3 py-1 rounded-full font-semibold transition">All</button>
+                        <button type="button" data-filter="Pending" onclick="setLedgerFilter('Pending')" class="ledger-pill px-3 py-1 rounded-full font-semibold transition">Pending</button>
+                        <button type="button" data-filter="Disposed/Paid" onclick="setLedgerFilter('Disposed/Paid')" class="ledger-pill px-3 py-1 rounded-full font-semibold transition">Disposed/Paid</button>
+                        <button type="button" data-filter="Court Challan" onclick="setLedgerFilter('Court Challan')" class="ledger-pill px-3 py-1 rounded-full font-semibold transition">Court Challan</button>
+                        <button type="button" data-filter="Virtual Court" onclick="setLedgerFilter('Virtual Court')" class="ledger-pill px-3 py-1 rounded-full font-semibold transition">Virtual Court</button>
+                        <button type="button" data-filter="Speed Camera/RLVD" onclick="setLedgerFilter('Speed Camera/RLVD')" class="ledger-pill px-3 py-1 rounded-full font-semibold transition">Speed Camera/RLVD</button>
+                    </div>
+
+                    <!-- Challan Cards Container -->
+                    <div id="challan-list" class="p-5 sm:p-7 space-y-4">
+                        <!-- Rendered via JS -->
+                    </div>
+
+                    <!-- Payment & Settlement Checklist -->
+                    <div class="px-5 sm:px-7 py-5 bg-navy-50/70 border-t border-slate-200">
+                        <h3 class="text-xs sm:text-sm font-bold text-navy-800 uppercase tracking-wider mb-3 flex items-center gap-2">
+                            <i data-lucide="list-checks" class="w-4 h-4 text-emerald-600"></i>
+                            Payment &amp; Settlement Checklist
+                        </h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-slate-700">
+                            <label class="flex items-center gap-2.5 bg-white p-3 rounded-xl border border-slate-200 cursor-pointer">
+                                <input type="checkbox" class="settlement-check w-4 h-4 rounded border-slate-300 text-emerald-600">
+                                <span>Cross-check challan number &amp; RC details on Parivahan</span>
+                            </label>
+                            <label class="flex items-center gap-2.5 bg-white p-3 rounded-xl border border-slate-200 cursor-pointer">
+                                <input type="checkbox" class="settlement-check w-4 h-4 rounded border-slate-300 text-emerald-600">
+                                <span>Verify RLVD / speed camera photo timestamp &amp; location</span>
+                            </label>
+                            <label class="flex items-center gap-2.5 bg-white p-3 rounded-xl border border-slate-200 cursor-pointer">
+                                <input type="checkbox" class="settlement-check w-4 h-4 rounded border-slate-300 text-emerald-600">
+                                <span>Check Lok Adalat / Virtual Court token eligibility</span>
+                            </label>
+                            <label class="flex items-center gap-2.5 bg-white p-3 rounded-xl border border-slate-200 cursor-pointer">
+                                <input type="checkbox" class="settlement-check w-4 h-4 rounded border-slate-300 text-emerald-600">
+                                <span>Save GRN / e-Receipt PDF for PUC &amp; insurance renewal</span>
+                            </label>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Printable / Downloadable Challan Verification Receipt -->
+                <section id="receipt-section" class="hidden receipt-container bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden fade-in">
+                    <div class="print-header-bg bg-navy-700 text-white p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="flex items-start gap-4">
+                            <div class="w-12 h-12 rounded-full bg-emerald-500/25 border border-emerald-400/40 flex items-center justify-center shrink-0">
+                                <i data-lucide="shield-check" class="w-7 h-7 text-emerald-300"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-xl sm:text-2xl font-bold">Challan Verification Receipt</h2>
+                                <p id="receipt-brand-sub" class="text-navy-200 text-sm mt-1">VakeelDesk Case Summary &amp; Due Diligence Record</p>
+                            </div>
+                        </div>
+                        <div class="bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-left sm:text-right shrink-0">
+                            <p class="text-[11px] uppercase tracking-wider text-emerald-200 font-semibold">Reference ID</p>
+                            <p id="receipt-ref-id" class="text-lg font-extrabold tracking-wide">VC-2026-00000</p>
+                            <p id="receipt-timestamp" class="text-[11px] text-navy-200 mt-0.5"></p>
+                        </div>
+                    </div>
+
+                    <div id="receipt-body" class="p-6 sm:p-8 space-y-5">
+                        <!-- Dynamically filled -->
+                    </div>
+
+                    <div class="no-print bg-slate-50 border-t border-slate-200 px-6 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-3">
+                        <button type="button" onclick="backToLedger()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-100 transition">
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                            Back to Ledger
+                        </button>
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <button type="button" onclick="exportReceiptTxt()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-navy-200 bg-navy-50 text-navy-700 text-sm font-semibold hover:bg-navy-100 transition">
+                                <i data-lucide="file-text" class="w-4 h-4"></i>
+                                Export .TXT
+                            </button>
+                            <button type="button" onclick="exportReceiptJson()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 text-sm font-semibold hover:bg-emerald-100 transition">
+                                <i data-lucide="braces" class="w-4 h-4"></i>
+                                Export .JSON
+                            </button>
+                            <button type="button" onclick="window.print()" class="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-navy-700 text-white text-sm font-semibold hover:bg-navy-800 transition">
+                                <i data-lucide="printer" class="w-4 h-4"></i>
+                                Print / PDF
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+
+            <!-- Right Desktop Sidebar: Official Portals & Recent History -->
+            <aside class="no-print hidden lg:block lg:col-span-4 xl:col-span-3 space-y-5 sticky top-24">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                    <div class="flex items-center gap-2 mb-3">
+                        <i data-lucide="landmark" class="w-5 h-5 text-navy-700"></i>
+                        <h3 class="font-bold text-slate-900 text-sm">Official Portals</h3>
+                    </div>
+                    <p class="text-xs text-slate-500 mb-4">Verify live e-challans, pay court fines, and book Lok Adalat tokens.</p>
+                    <div class="space-y-2.5">
+                        <a href="https://echallan.parivahan.gov.in" target="_blank" rel="noopener noreferrer" class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition group">
+                            <i data-lucide="car-front" class="w-4 h-4 text-navy-700 shrink-0 mt-0.5 group-hover:text-emerald-700"></i>
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-slate-800 flex items-center gap-1">Parivahan e-Challan <i data-lucide="external-link" class="w-3 h-3 text-slate-400"></i></p>
+                                <p class="text-[11px] text-slate-500">echallan.parivahan.gov.in</p>
+                            </div>
+                        </a>
+                        <a href="https://uppolice.gov.in" target="_blank" rel="noopener noreferrer" class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition group">
+                            <i data-lucide="shield-check" class="w-4 h-4 text-navy-700 shrink-0 mt-0.5 group-hover:text-emerald-700"></i>
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-slate-800 flex items-center gap-1">UP Traffic Police <i data-lucide="external-link" class="w-3 h-3 text-slate-400"></i></p>
+                                <p class="text-[11px] text-slate-500">UP e-Challan &amp; NCR advisories</p>
+                            </div>
+                        </a>
+                        <a href="https://traffic.delhipolice.gov.in" target="_blank" rel="noopener noreferrer" class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition group">
+                            <i data-lucide="camera" class="w-4 h-4 text-navy-700 shrink-0 mt-0.5 group-hover:text-emerald-700"></i>
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-slate-800 flex items-center gap-1">Delhi Traffic Police <i data-lucide="external-link" class="w-3 h-3 text-slate-400"></i></p>
+                                <p class="text-[11px] text-slate-500">Notice / RLVD challan portal</p>
+                            </div>
+                        </a>
+                        <a href="https://vcourts.gov.in" target="_blank" rel="noopener noreferrer" class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition group">
+                            <i data-lucide="gavel" class="w-4 h-4 text-navy-700 shrink-0 mt-0.5 group-hover:text-emerald-700"></i>
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-slate-800 flex items-center gap-1">Virtual Courts <i data-lucide="external-link" class="w-3 h-3 text-slate-400"></i></p>
+                                <p class="text-[11px] text-slate-500">vcourts.gov.in — Traffic fine settlement</p>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Saved Lookup History -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-bold text-slate-900 text-xs uppercase tracking-wider flex items-center gap-1.5">
+                            <i data-lucide="history" class="w-4 h-4 text-emerald-600"></i>
+                            Recent Lookups
+                        </h3>
+                        <span id="history-count" class="text-[11px] font-semibold text-slate-500">0</span>
+                    </div>
+                    <div id="history-list" class="space-y-2 text-xs">
+                        <p class="text-slate-400 italic">No recent lookups saved.</p>
+                    </div>
+                </div>
+            </aside>
+
+        </div>
+    </main>
+
+    <!-- Add Sample Challan Modal -->
+    <div id="add-challan-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                <h3 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                    <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-600"></i>
+                    Add Sample Challan to Ledger
+                </h3>
+                <button type="button" onclick="closeAddSampleModal()" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-3 text-xs">
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Violation Title</label>
+                    <input type="text" id="sample-violation" value="Over-Speeding on NH-24 / DME" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">MVA Section</label>
+                        <input type="text" id="sample-section" value="Sec 183 MVA" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Amount (INR)</label>
+                        <input type="number" id="sample-amount" value="2000" min="100" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Category</label>
+                        <select id="sample-category" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                            <option value="Speed Camera/RLVD">Speed Camera/RLVD</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Virtual Court">Virtual Court</option>
+                            <option value="Court Challan">Court Challan</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Lok Adalat Eligible?</label>
+                        <select id="sample-lokadalat" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+                            <option value="true">Yes (Eligible)</option>
+                            <option value="false">No</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeAddSampleModal()" class="px-4 py-2 rounded-xl border border-slate-300 font-semibold text-slate-700">Cancel</button>
+                    <button type="button" onclick="saveSampleChallan()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 font-semibold text-white">Add Record</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Portals Modal -->
+    <div id="portal-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                <h3 class="font-bold text-slate-900 flex items-center gap-2"><i data-lucide="landmark" class="w-5 h-5 text-navy-700"></i> Official Portals</h3>
+                <button type="button" onclick="closePortalModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-5 space-y-3">
+                <a href="https://echallan.parivahan.gov.in" target="_blank" rel="noopener noreferrer" class="block p-3 rounded-xl border border-slate-200 hover:bg-emerald-50/40">
+                    <p class="text-sm font-bold text-slate-800">Parivahan e-Challan</p>
+                    <p class="text-xs text-slate-500">echallan.parivahan.gov.in</p>
+                </a>
+                <a href="https://uppolice.gov.in" target="_blank" rel="noopener noreferrer" class="block p-3 rounded-xl border border-slate-200 hover:bg-emerald-50/40">
+                    <p class="text-sm font-bold text-slate-800">UP Traffic Police</p>
+                    <p class="text-xs text-slate-500">UP e-Challan &amp; NCR advisories</p>
+                </a>
+                <a href="https://traffic.delhipolice.gov.in" target="_blank" rel="noopener noreferrer" class="block p-3 rounded-xl border border-slate-200 hover:bg-emerald-50/40">
+                    <p class="text-sm font-bold text-slate-800">Delhi Traffic Police</p>
+                    <p class="text-xs text-slate-500">Notice / RLVD challan portal</p>
+                </a>
+                <a href="https://vcourts.gov.in" target="_blank" rel="noopener noreferrer" class="block p-3 rounded-xl border border-slate-200 hover:bg-emerald-50/40">
+                    <p class="text-sm font-bold text-slate-800">Virtual Courts</p>
+                    <p class="text-xs text-slate-500">vcourts.gov.in — Traffic fine settlement</p>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <footer class="no-print py-6 text-center text-xs text-slate-500 border-t border-slate-200 bg-white mt-auto">
+        <p>&copy; 2026 <span id="footer-brand">VakeelDesk</span> — Vehicle Challan Verification Assistant (UP &amp; Delhi NCR). Simulated data for pre-filing guidance.</p>
+    </footer>
+
+    <script>
+        const STORAGE_KEY = 'vakeeldesk_challan_state_v1';
+        let brandMode = 'vakeeldesk'; // 'vakeeldesk' | 'nsc'
+        let currentCaptcha = '7K9P2';
+        let activeLedgerFilter = 'ALL';
+        let currentLookupMeta = null;
+        let lastReceiptPayload = null;
+        let lookupHistory = [];
+
+        let challanRecords = [
+            {
+                id: 'UP16CH2026001',
+                category: 'Speed Camera/RLVD',
+                status: 'Pending',
+                violation: 'Red Light Jump (RLVD Camera)',
+                section: 'Sec 119/177 MVA',
+                location: 'Sector 18 Crossing, Noida (GBN)',
+                date: '2026-11-18',
+                amount: 1000,
+                lokAdalatEligible: true,
+                evidenceNote: 'RLVD Frame #RL-88412 captured at 09:14 AM'
+            },
+            {
+                id: 'GZBCH2026004',
+                category: 'Virtual Court',
+                status: 'Pending',
+                violation: 'Over-Speeding on Delhi-Meerut Expressway',
+                section: 'Sec 183 MVA',
+                location: 'Vijay Nagar / Dasna Stretch, Ghaziabad',
+                date: '2026-10-04',
+                amount: 2000,
+                lokAdalatEligible: true,
+                evidenceNote: 'Radar Speed Log: 118 km/h in 100 km/h zone'
+            },
+            {
+                id: 'DL8CCH2026009',
+                category: 'Court Challan',
+                status: 'Pending',
+                violation: 'Driving Without Valid PUC Certificate',
+                section: 'Sec 190(2) MVA',
+                location: 'ITO / Vikas Marg, New Delhi',
+                date: '2026-08-29',
+                amount: 10000,
+                lokAdalatEligible: false,
+                evidenceNote: 'Referred to Traffic Court — Physical/e-hearing'
+            },
+            {
+                id: 'UP14CH2025077',
+                category: 'Disposed/Paid',
+                status: 'Disposed/Paid',
+                violation: 'Improper Parking in No-Parking Zone',
+                section: 'Sec 177 MVA',
+                location: 'RDC Raj Nagar, Ghaziabad',
+                date: '2025-12-12',
+                amount: 500,
+                lokAdalatEligible: false,
+                evidenceNote: 'GRN Settled via Parivahan e-Challan'
+            }
+        ];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            refreshCaptcha();
+            restoreState();
+            renderHistory();
+            updateFilterPills();
+
+            document.getElementById('challan-form').addEventListener('submit', handleLookupSubmit);
+            document.getElementById('challanFilter').addEventListener('change', (e) => {
+                setLedgerFilter(e.target.value);
+            });
+        });
+
+        function toggleBrandMode() {
+            brandMode = brandMode === 'vakeeldesk' ? 'nsc' : 'vakeeldesk';
+            const isNsc = brandMode === 'nsc';
+            document.getElementById('brand-name').textContent = isNsc ? 'Nagrik Service Centre' : 'VakeelDesk';
+            document.getElementById('brand-badge').textContent = isNsc ? 'NSC Citizen Desk' : 'Legal-Tech NCR';
+            document.getElementById('brand-toggle-label').textContent = isNsc ? 'VakeelDesk' : 'NSC Mode';
+            document.getElementById('footer-brand').textContent = isNsc ? 'Nagrik Service Centre (NSC)' : 'VakeelDesk';
+            showToast(`Switched branding to ${isNsc ? 'Nagrik Service Centre (NSC)' : 'VakeelDesk'}.`, 'info');
+            saveDraft(false);
+        }
+
+        function applyPrefix(prefix) {
+            const input = document.getElementById('vehicleNumber');
+            const rest = input.value.replace(/^[A-Z]{2}\d{1,2}[A-Z]{0,3}/i, '');
+            input.value = prefix + (rest || 'AB1234');
+            input.focus();
+        }
+
+        function fillDemoVehicle() {
+            document.getElementById('vehicleNumber').value = 'UP16AB1234';
+            document.getElementById('chassisLast5').value = '94821';
+            document.getElementById('engineLast5').value = '31094';
+            document.getElementById('ownerName').value = 'Vikramaditya Sharma';
+            document.getElementById('ownerMobile').value = '9811223344';
+            document.getElementById('jurisdiction').value = 'Gautam Buddha Nagar / Noida Traffic Police';
+            document.getElementById('captchaInput').value = currentCaptcha;
+            showToast('Sample NCR vehicle details filled.', 'info');
+        }
+
+        function refreshCaptcha() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 5; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            currentCaptcha = code;
+            document.getElementById('captcha-box').textContent = code;
+        }
+
+        function clearErrors() {
+            document.querySelectorAll('.error-msg').forEach(el => { el.textContent = ''; el.classList.add('hidden'); });
+            document.querySelectorAll('.form-input').forEach(el => el.classList.remove('border-rose-500', 'ring-1', 'ring-rose-500'));
+        }
+        function setError(id, msg) {
+            const err = document.getElementById(`err-${id}`);
+            const el = document.getElementById(id);
+            if (err) { err.textContent = msg; err.classList.remove('hidden'); }
+            if (el) { el.classList.add('border-rose-500', 'ring-1', 'ring-rose-500'); }
+        }
+
+        function validateForm() {
+            clearErrors();
+            let valid = true;
+
+            const veh = document.getElementById('vehicleNumber').value.trim().toUpperCase();
+            const chassis = document.getElementById('chassisLast5').value.trim();
+            const engine = document.getElementById('engineLast5').value.trim();
+            const mobile = document.getElementById('ownerMobile').value.trim();
+            const cap = document.getElementById('captchaInput').value.trim().toUpperCase();
+
+            if (!/^[A-Z]{2}\d{1,2}[A-Z]{1,3}\d{1,4}$/.test(veh)) {
+                setError('vehicleNumber', 'Enter valid Indian vehicle format (e.g. UP16AB1234, DL8CAF4321).');
+                valid = false;
+            }
+            if (chassis && chassis.length < 4) {
+                setError('chassisLast5', 'Enter last 5 characters of Chassis No.');
+                valid = false;
+            }
+            if (engine && engine.length < 4) {
+                setError('engineLast5', 'Enter last 5 characters of Engine No.');
+                valid = false;
+            }
+            if (!/^[6-9]\d{9}$/.test(mobile)) {
+                setError('ownerMobile', 'Enter valid 10-digit mobile number.');
+                valid = false;
+            }
+            if (cap !== currentCaptcha) {
+                setError('captchaInput', 'Captcha code does not match.');
+                valid = false;
+            }
+
+            if (!valid) showToast('Please correct the highlighted fields.', 'error');
+            return valid;
+        }
+
+        function handleLookupSubmit(e) {
+            e.preventDefault();
+            if (!validateForm()) return;
+
+            const veh = document.getElementById('vehicleNumber').value.trim().toUpperCase();
+            const jurisdiction = document.getElementById('jurisdiction').value;
+            const filterVal = document.getElementById('challanFilter').value;
+
+            currentLookupMeta = {
+                vehicleNumber: veh,
+                chassisLast5: document.getElementById('chassisLast5').value.trim().toUpperCase() || 'Not Provided',
+                engineLast5: document.getElementById('engineLast5').value.trim().toUpperCase() || 'Not Provided',
+                ownerName: document.getElementById('ownerName').value.trim() || 'Registered Owner (Unmapped)',
+                ownerMobile: document.getElementById('ownerMobile').value.trim(),
+                alertOptIn: document.getElementById('alertOptIn').checked,
+                jurisdiction
+            };
+
+            activeLedgerFilter = filterVal;
+            updateFilterPills();
+            renderLedger();
+
+            document.getElementById('receipt-section').classList.add('hidden');
+            document.getElementById('results-section').classList.remove('hidden');
+
+            // Save to history
+            lookupHistory = [
+                { vehicleNumber: veh, jurisdiction, time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) },
+                ...lookupHistory.filter(h => h.vehicleNumber !== veh)
+            ].slice(0, 6);
+            renderHistory();
+            saveDraft(false);
+
+            refreshCaptcha();
+            document.getElementById('captchaInput').value = '';
+            document.getElementById('results-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            showToast(`Fetched simulated records for ${veh}.`, 'success');
+        }
+
+        function setLedgerFilter(filter) {
+            activeLedgerFilter = filter;
+            document.getElementById('challanFilter').value = filter;
+            updateFilterPills();
+            renderLedger();
+        }
+
+        function updateFilterPills() {
+            document.querySelectorAll('.ledger-pill').forEach(btn => {
+                const active = btn.dataset.filter === activeLedgerFilter;
+                btn.className = active
+                    ? 'ledger-pill px-3 py-1 rounded-full font-semibold bg-navy-700 text-white transition'
+                    : 'ledger-pill px-3 py-1 rounded-full font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition';
+            });
+        }
+
+        function renderLedger() {
+            const meta = currentLookupMeta || { vehicleNumber: 'UP16AB1234', jurisdiction: 'Ghaziabad Traffic Police' };
+            document.getElementById('ledger-vehicle-badge').textContent = meta.vehicleNumber;
+            document.getElementById('ledger-jurisdiction-badge').textContent = meta.jurisdiction;
+
+            const filtered = challanRecords.filter(r => {
+                if (activeLedgerFilter === 'ALL') return true;
+                if (activeLedgerFilter === 'Pending') return r.status === 'Pending';
+                if (activeLedgerFilter === 'Disposed/Paid') return r.status === 'Disposed/Paid';
+                return r.category === activeLedgerFilter;
+            });
+
+            const pendingTotal = filtered.filter(r => r.status === 'Pending').reduce((acc, r) => acc + Number(r.amount), 0);
+            document.getElementById('ledger-summary-line').textContent =
+                `${filtered.length} record(s) shown • Pending Fine Total: ₹${pendingTotal.toLocaleString('en-IN')}`;
+
+            const list = document.getElementById('challan-list');
+            if (!filtered.length) {
+                list.innerHTML = `<div class="text-center py-10 text-sm text-slate-500 border border-dashed border-slate-200 rounded-xl">No challans match the selected filter.</div>`;
+                return;
+            }
+
+            list.innerHTML = filtered.map(rec => {
+                const isPaid = rec.status === 'Disposed/Paid';
+                return `
+                    <div class="rounded-xl border ${isPaid ? 'border-emerald-200 bg-emerald-50/30' : 'border-slate-200 bg-white'} p-4 sm:p-5 space-y-3">
+                        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="font-mono text-xs font-bold text-navy-800 bg-navy-50 px-2.5 py-0.5 rounded-md border border-navy-200">${escapeHtml(rec.id)}</span>
+                                    <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${isPaid ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${escapeHtml(rec.status)}</span>
+                                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">${escapeHtml(rec.category)}</span>
+                                    ${rec.lokAdalatEligible ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800">Lok Adalat Eligible</span>` : ''}
+                                </div>
+                                <h3 class="text-sm sm:text-base font-bold text-slate-900 mt-1.5">${escapeHtml(rec.violation)} <span class="text-xs font-semibold text-slate-500">(${escapeHtml(rec.section)})</span></h3>
+                                <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(rec.location)} • Date: ${escapeHtml(rec.date)}</p>
+                            </div>
+                            <div class="text-left sm:text-right shrink-0">
+                                <p class="text-[11px] text-slate-400 uppercase font-semibold">Fine Amount</p>
+                                <p class="text-lg font-extrabold ${isPaid ? 'text-emerald-700' : 'text-slate-900'}">₹${Number(rec.amount).toLocaleString('en-IN')}</p>
+                            </div>
+                        </div>
+
+                        <div class="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                            <span class="text-slate-600 flex items-center gap-1.5">
+                                <i data-lucide="image" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                                ${escapeHtml(rec.evidenceNote)}
+                            </span>
+                            <div class="flex items-center gap-2 shrink-0">
+                                ${!isPaid ? `
+                                    <button type="button" onclick="markChallanSettled('${rec.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition">
+                                        Mark Settled (Demo)
+                                    </button>
+                                ` : `
+                                    <span class="text-emerald-700 font-semibold">Settled</span>
+                                `}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function markChallanSettled(id) {
+            const rec = challanRecords.find(r => r.id === id);
+            if (!rec) return;
+            rec.status = 'Disposed/Paid';
+            rec.category = 'Disposed/Paid';
+            renderLedger();
+            saveDraft(false);
+            showToast(`Challan ${id} marked as Disposed/Paid (Demo).`, 'success');
+        }
+
+        function openAddSampleModal() {
+            const m = document.getElementById('add-challan-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+        function closeAddSampleModal() {
+            const m = document.getElementById('add-challan-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+        function saveSampleChallan() {
+            const violation = document.getElementById('sample-violation').value.trim() || 'Traffic Rule Violation';
+            const section = document.getElementById('sample-section').value.trim() || 'Sec 177 MVA';
+            const amount = Number(document.getElementById('sample-amount').value) || 1000;
+            const category = document.getElementById('sample-category').value;
+            const lokAdalatEligible = document.getElementById('sample-lokadalat').value === 'true';
+            const prefix = (currentLookupMeta?.vehicleNumber || 'UP16').slice(0, 4);
+
+            challanRecords.unshift({
+                id: `${prefix}CH${Math.floor(1000 + Math.random() * 9000)}`,
+                category,
+                status: 'Pending',
+                violation,
+                section,
+                location: currentLookupMeta?.jurisdiction || 'NCR Corridor',
+                date: new Date().toISOString().split('T')[0],
+                amount,
+                lokAdalatEligible,
+                evidenceNote: 'User-added simulated challan entry'
+            });
+
+            closeAddSampleModal();
+            renderLedger();
+            saveDraft(false);
+            showToast('Sample challan added to ledger.', 'success');
+        }
+
+        function generateReceipt() {
+            const meta = currentLookupMeta || {
+                vehicleNumber: document.getElementById('vehicleNumber').value.trim().toUpperCase() || 'UP16AB1234',
+                ownerName: document.getElementById('ownerName').value.trim() || 'Registered Owner',
+                ownerMobile: document.getElementById('ownerMobile').value.trim() || 'N/A',
+                jurisdiction: document.getElementById('jurisdiction').value,
+                chassisLast5: document.getElementById('chassisLast5').value.trim() || 'Not Provided',
+                engineLast5: document.getElementById('engineLast5').value.trim() || 'Not Provided',
+                alertOptIn: document.getElementById('alertOptIn').checked
+            };
+
+            const refId = `VC-2026-${Math.floor(10000 + Math.random() * 90000)}`;
+            const timestamp = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }) + ' IST';
+            const brandLabel = brandMode === 'nsc' ? 'Nagrik Service Centre (NSC)' : 'VakeelDesk';
+
+            const pendingTotal = challanRecords.filter(r => r.status === 'Pending').reduce((s, r) => s + Number(r.amount), 0);
+            const lokAdalatCount = challanRecords.filter(r => r.status === 'Pending' && r.lokAdalatEligible).length;
+
+            lastReceiptPayload = {
+                refId,
+                timestamp,
+                branding: brandLabel,
+                disclaimer: 'Simulated pre-filing verification summary. Confirm live status on echallan.parivahan.gov.in.',
+                vehicle: meta,
+                summary: {
+                    totalRecords: challanRecords.length,
+                    pendingTotalINR: pendingTotal,
+                    lokAdalatEligiblePending: lokAdalatCount
+                },
+                records: challanRecords
+            };
+
+            document.getElementById('receipt-ref-id').textContent = refId;
+            document.getElementById('receipt-timestamp').textContent = timestamp;
+            document.getElementById('receipt-brand-sub').textContent = `${brandLabel} • Challan Verification & Case Summary`;
+
+            document.getElementById('receipt-body').innerHTML = `
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+                        <span class="text-slate-500 block">Vehicle Number</span>
+                        <strong class="text-base font-extrabold text-navy-800 tracking-wider">${escapeHtml(meta.vehicleNumber)}</strong>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+                        <span class="text-slate-500 block">Pending Fine Total</span>
+                        <strong class="text-base font-extrabold text-rose-700">₹${pendingTotal.toLocaleString('en-IN')}</strong>
+                    </div>
+                    <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+                        <span class="text-slate-500 block">Lok Adalat Eligible</span>
+                        <strong class="text-base font-extrabold text-indigo-700">${lokAdalatCount} Challan(s)</strong>
+                    </div>
+                </div>
+
+                <div class="rounded-xl border border-slate-200 p-4 text-xs grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div><span class="text-slate-500 block">Owner Name</span><strong class="text-slate-900">${escapeHtml(meta.ownerName)}</strong></div>
+                    <div><span class="text-slate-500 block">Mobile &amp; Alerts</span><strong class="text-slate-900">+91 ${escapeHtml(meta.ownerMobile)} (${meta.alertOptIn ? 'SMS/WhatsApp ON' : 'OFF'})</strong></div>
+                    <div><span class="text-slate-500 block">Jurisdiction</span><strong class="text-slate-900">${escapeHtml(meta.jurisdiction)}</strong></div>
+                    <div><span class="text-slate-500 block">Chassis / Engine (Last 5)</span><strong class="text-slate-900">${escapeHtml(meta.chassisLast5)} / ${escapeHtml(meta.engineLast5)}</strong></div>
+                </div>
+
+                <div class="rounded-xl border border-slate-200 overflow-hidden">
+                    <div class="bg-slate-50 px-4 py-2.5 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-700">
+                        Challan Records Snapshot (${challanRecords.length})
+                    </div>
+                    <div class="divide-y divide-slate-100 text-xs">
+                        ${challanRecords.map(r => `
+                            <div class="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div>
+                                    <p class="font-bold text-slate-900">${escapeHtml(r.id)} — ${escapeHtml(r.violation)} (${escapeHtml(r.section)})</p>
+                                    <p class="text-slate-500">${escapeHtml(r.location)} • ${escapeHtml(r.date)} • ${r.lokAdalatEligible ? 'Lok Adalat Eligible' : 'Standard'}</p>
+                                </div>
+                                <div class="sm:text-right shrink-0">
+                                    <p class="font-extrabold text-slate-900">₹${Number(r.amount).toLocaleString('en-IN')}</p>
+                                    <p class="text-[11px] font-semibold ${r.status === 'Disposed/Paid' ? 'text-emerald-700' : 'text-amber-700'}">${escapeHtml(r.status)}</p>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <p class="text-[11px] text-slate-500 italic">
+                    Disclaimer: Simulated demonstration record. Final payment, court disposal, and Lok Adalat tokens must be verified via official government portals.
+                </p>
+            `;
+
+            document.getElementById('results-section').classList.add('hidden');
+            document.getElementById('receipt-section').classList.remove('hidden');
+            document.getElementById('receipt-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            showToast(`Receipt generated: ${refId}`, 'success');
+        }
+
+        function backToLedger() {
+            document.getElementById('receipt-section').classList.add('hidden');
+            document.getElementById('results-section').classList.remove('hidden');
+        }
+
+        function exportReceiptTxt() {
+            if (!lastReceiptPayload) return;
+            const p = lastReceiptPayload;
+            const lines = [
+                '======================================================',
+                `   ${p.branding.toUpperCase()} — CHALLAN VERIFICATION RECEIPT`,
+                '======================================================',
+                `Reference ID : ${p.refId}`,
+                `Timestamp    : ${p.timestamp}`,
+                `Vehicle No.  : ${p.vehicle.vehicleNumber}`,
+                `Owner        : ${p.vehicle.ownerName} (+91 ${p.vehicle.ownerMobile})`,
+                `Jurisdiction : ${p.vehicle.jurisdiction}`,
+                `Pending Total: INR ${p.summary.pendingTotalINR}`,
+                '',
+                ...p.records.map(r => `[${r.status}] ${r.id} | ${r.violation} (${r.section}) | INR ${r.amount} | Lok Adalat: ${r.lokAdalatEligible ? 'Yes' : 'No'}`),
+                '',
+                `Disclaimer: ${p.disclaimer}`
+            ];
+            downloadBlob(lines.join('\n'), `${p.refId}-Challan-Receipt.txt`, 'text/plain;charset=utf-8');
+        }
+
+        function exportReceiptJson() {
+            if (!lastReceiptPayload) return;
+            downloadBlob(JSON.stringify(lastReceiptPayload, null, 2), `${lastReceiptPayload.refId}-Challan-Receipt.json`, 'application/json');
+        }
+
+        function downloadBlob(content, filename, mime) {
+            const blob = new Blob([content], { type: mime });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast(`Exported ${filename}`, 'success');
+        }
+
+        function saveDraft(notify = false) {
+            try {
+                const state = {
+                    brandMode,
+                    fields: {
+                        vehicleNumber: document.getElementById('vehicleNumber').value,
+                        chassisLast5: document.getElementById('chassisLast5').value,
+                        engineLast5: document.getElementById('engineLast5').value,
+                        ownerName: document.getElementById('ownerName').value,
+                        ownerMobile: document.getElementById('ownerMobile').value,
+                        jurisdiction: document.getElementById('jurisdiction').value,
+                        challanFilter: document.getElementById('challanFilter').value,
+                        alertOptIn: document.getElementById('alertOptIn').checked
+                    },
+                    challanRecords,
+                    lookupHistory
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                const t = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+                document.getElementById('draft-status').textContent = `Saved ${t}`;
+                if (notify) showToast('Draft & ledger saved locally.', 'success');
+            } catch (e) {}
+        }
+
+        function restoreState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const s = JSON.parse(raw);
+                if (s.brandMode && s.brandMode !== brandMode) toggleBrandMode();
+                if (s.fields) {
+                    Object.entries(s.fields).forEach(([k, v]) => {
+                        const el = document.getElementById(k);
+                        if (!el) return;
+                        if (el.type === 'checkbox') el.checked = !!v;
+                        else el.value = v;
+                    });
+                }
+                if (Array.isArray(s.challanRecords) && s.challanRecords.length) challanRecords = s.challanRecords;
+                if (Array.isArray(s.lookupHistory)) lookupHistory = s.lookupHistory;
+            } catch (e) {}
+        }
+
+        function clearAllHistory() {
+            localStorage.removeItem(STORAGE_KEY);
+            lookupHistory = [];
+            renderHistory();
+            document.getElementById('challan-form').reset();
+            document.getElementById('results-section').classList.add('hidden');
+            document.getElementById('receipt-section').classList.add('hidden');
+            document.getElementById('draft-status').textContent = 'Local draft ready';
+            showToast('Cleared saved history & reset form.', 'info');
+        }
+
+        function renderHistory() {
+            const box = document.getElementById('history-list');
+            document.getElementById('history-count').textContent = lookupHistory.length;
+            if (!lookupHistory.length) {
+                box.innerHTML = `<p class="text-slate-400 italic">No recent lookups saved.</p>`;
+                return;
+            }
+            box.innerHTML = lookupHistory.map(h => `
+                <button type="button" onclick="quickLoadLookup('${escapeHtml(h.vehicleNumber)}', '${escapeHtml(h.jurisdiction)}')" class="w-full text-left p-2.5 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="font-mono font-bold text-slate-800">${escapeHtml(h.vehicleNumber)}</p>
+                        <p class="text-[10px] text-slate-500 truncate">${escapeHtml(h.jurisdiction)}</p>
+                    </div>
+                    <span class="text-[10px] text-slate-400 shrink-0">${escapeHtml(h.time)}</span>
+                </button>
+            `).join('');
+        }
+
+        function quickLoadLookup(veh, jurisdiction) {
+            document.getElementById('vehicleNumber').value = veh;
+            document.getElementById('jurisdiction').value = jurisdiction;
+            document.getElementById('captchaInput').value = currentCaptcha;
+            document.getElementById('challan-form').dispatchEvent(new Event('submit', { cancelable: true }));
+        }
+
+        function openPortalModal() {
+            const m = document.getElementById('portal-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+        function closePortalModal() {
+            const m = document.getElementById('portal-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function showToast(msg, type = 'info') {
+            const c = document.getElementById('toast-container');
+            const bg = type === 'success' ? 'bg-emerald-700' : type === 'error' ? 'bg-rose-600' : 'bg-navy-800';
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium text-white transition-all duration-300 ${bg}`;
+            el.textContent = msg;
+            c.appendChild(el);
+            setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3000);
+        }
+
+        function escapeHtml(s) {
+            if (typeof s !== 'string') return '';
+            return s.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        }
+    </script>
+</body>
+</html>

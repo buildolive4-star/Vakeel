@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -29,10 +31,15 @@ import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LocalPolice
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.SupportAgent
 import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -45,6 +52,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -56,15 +64,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.data.FirDirectLink
+import com.example.data.DynamicResourceEntity
 import com.example.data.FirStatePortal
-import com.example.data.NationalLegalServiceLink
 import com.example.data.PublicDirectoriesData
 import com.example.ui.theme.FrauncesFontFamily
 import com.example.ui.theme.LuxuryBackground
@@ -78,6 +87,7 @@ import com.example.ui.theme.LuxuryNavySecondary
 import com.example.ui.theme.LuxuryRoyalBlue
 import com.example.ui.theme.LuxurySuccess
 import com.example.ui.theme.VakilCrimson
+import com.example.ui.theme.VakilGold
 import com.example.ui.theme.VakilOnGold
 
 private fun openExternalUrl(context: Context, url: String) {
@@ -94,15 +104,105 @@ private enum class FirFilterMode(val label: String) {
     UTS("UTs (8)")
 }
 
+private data class DirectoryTileData(
+    val id: String,
+    val title: String,
+    val badge: String,
+    val icon: ImageVector,
+    val iconTint: Color,
+    val highlighted: Boolean = false,
+    val testTag: String,
+    val onClick: () -> Unit
+)
+
+@Composable
+private fun DirectoryCompactTile(
+    item: DirectoryTileData,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = if (item.highlighted) Color(0xFFFFFBEB) else Color.White,
+        border = BorderStroke(
+            width = if (item.highlighted) 1.3.dp else 1.dp,
+            color = if (item.highlighted) LuxuryGold else LuxuryBorderSubtle
+        ),
+        shadowElevation = 2.dp,
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = item.onClick)
+            .testTag(item.testTag)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(
+                        if (item.highlighted) LuxuryGold.copy(alpha = 0.22f)
+                        else item.iconTint.copy(alpha = 0.10f)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = item.icon,
+                    contentDescription = item.title,
+                    tint = if (item.highlighted) Color(0xFFB45309) else item.iconTint,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+            Text(
+                text = item.title,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 13.sp),
+                fontWeight = FontWeight.Bold,
+                color = LuxuryNavyObsidian,
+                textAlign = TextAlign.Center,
+                minLines = 2,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = if (item.highlighted) VakilGold else item.iconTint.copy(alpha = 0.10f)
+            ) {
+                Text(
+                    text = item.badge,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp),
+                    fontWeight = FontWeight.Bold,
+                    color = if (item.highlighted) VakilOnGold else item.iconTint,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                )
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OfficialFirDirectorySheet(
+    customFirPortals: List<DynamicResourceEntity> = emptyList(),
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var searchQuery by remember { mutableStateOf("") }
     var filterMode by remember { mutableStateOf(FirFilterMode.ALL) }
+    var selectedPortalOptions by remember { mutableStateOf<FirStatePortal?>(null) }
+
+    val filteredCustom = remember(customFirPortals, searchQuery) {
+        val q = searchQuery.trim().lowercase()
+        customFirPortals.filter { dyn ->
+            q.isEmpty() || dyn.title.lowercase().contains(q) || dyn.subtitle.lowercase().contains(q)
+        }
+    }
 
     val filteredStates = remember(searchQuery, filterMode) {
         val q = searchQuery.trim().lowercase()
@@ -135,6 +235,61 @@ fun OfficialFirDirectorySheet(
         }
     }
 
+    val customTiles = remember(filteredCustom) {
+        filteredCustom.map { dyn ->
+            DirectoryTileData(
+                id = dyn.id,
+                title = dyn.title,
+                badge = dyn.badge.ifBlank { "Admin" },
+                icon = Icons.Rounded.LocalPolice,
+                iconTint = LuxuryRoyalBlue,
+                highlighted = dyn.highlighted,
+                testTag = "fir_custom_${dyn.id}",
+                onClick = {
+                    val url = dyn.targetUrl.trim().ifBlank { PublicDirectoriesData.MASTER_DIGITAL_POLICE_URL }
+                    openExternalUrl(context, url)
+                }
+            )
+        }
+    }
+
+    val directTiles = remember(filteredDirect) {
+        filteredDirect.mapIndexed { idx, link ->
+            DirectoryTileData(
+                id = "direct_$idx",
+                title = "${link.stateUt}: ${link.label}",
+                badge = "Direct FIR",
+                icon = Icons.Rounded.VerifiedUser,
+                iconTint = LuxuryRoyalBlue,
+                highlighted = true,
+                testTag = "fir_direct_$idx",
+                onClick = { openExternalUrl(context, link.url) }
+            )
+        }
+    }
+
+    val stateTiles = remember(filteredStates) {
+        filteredStates.map { portal ->
+            val hasSecond = portal.directFirUrl != null || portal.secondaryUrl != null
+            DirectoryTileData(
+                id = "state_${portal.stateUt}",
+                title = portal.stateUt,
+                badge = if (hasSecond) "${portal.type} • 2 Links" else portal.type,
+                icon = Icons.Rounded.LocalPolice,
+                iconTint = if (portal.type == "State") LuxuryNavyPrimary else Color(0xFF9A3412),
+                highlighted = portal.directFirUrl != null,
+                testTag = "fir_state_${portal.stateUt.lowercase().replace(Regex("[^a-z0-9]"), "_")}",
+                onClick = {
+                    if (hasSecond || !portal.note.isNullOrBlank()) {
+                        selectedPortalOptions = portal
+                    } else {
+                        openExternalUrl(context, portal.portalUrl)
+                    }
+                }
+            )
+        }
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -149,7 +304,6 @@ fun OfficialFirDirectorySheet(
                 .navigationBarsPadding()
                 .imePadding()
         ) {
-            // Luxury Navy & Gold Header
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -183,18 +337,18 @@ fun OfficialFirDirectorySheet(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Official FIR Search & Download Directory",
+                            text = "FIR Search & Download",
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontFamily = FrauncesFontFamily,
-                                fontSize = 16.sp
+                                fontSize = 16.5.sp
                             ),
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
-                            maxLines = 2,
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "All 36 States & UTs • MHA / NCRB Digital Police",
+                            text = "All 36 States & UTs • MHA Digital Police",
                             style = MaterialTheme.typography.labelSmall,
                             color = LuxuryGoldChampagne,
                             maxLines = 1,
@@ -214,7 +368,6 @@ fun OfficialFirDirectorySheet(
                 }
             }
 
-            // Search Input
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
@@ -243,7 +396,6 @@ fun OfficialFirDirectorySheet(
                     .testTag("fir_directory_search_input")
             )
 
-            // Filter Chips
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -283,10 +435,9 @@ fun OfficialFirDirectorySheet(
 
             LazyColumn(
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(9.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                // Legal Notice + Master Portal Card
                 item {
                     Surface(
                         shape = RoundedCornerShape(14.dp),
@@ -340,8 +491,9 @@ fun OfficialFirDirectorySheet(
                                     contentDescription = null,
                                     modifier = Modifier.size(16.dp)
                                 )
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "  Open MHA Digital Police Directory",
+                                    text = "Open MHA Digital Police Directory",
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
@@ -352,43 +504,81 @@ fun OfficialFirDirectorySheet(
                     }
                 }
 
-                // Direct FIR Links Section
-                if (filteredDirect.isNotEmpty() && (filterMode == FirFilterMode.DIRECT || searchQuery.isNotBlank())) {
+                if (customTiles.isNotEmpty()) {
                     item {
                         Text(
-                            text = "Direct FIR Search & Entry Routes (${filteredDirect.size})",
+                            text = "Added by Admin (${customTiles.size})",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = LuxuryNavyPrimary
+                        )
+                    }
+                    items(customTiles.chunked(3), key = { row -> "c_${row.first().id}" }) { rowItems ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            rowItems.forEach { tile ->
+                                DirectoryCompactTile(item = tile, modifier = Modifier.weight(1f))
+                            }
+                            repeat(3 - rowItems.size) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+
+                if (directTiles.isNotEmpty() && (filterMode == FirFilterMode.DIRECT || searchQuery.isNotBlank())) {
+                    item {
+                        Text(
+                            text = "Direct FIR Entry Portals (${directTiles.size})",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.ExtraBold,
                             color = LuxuryNavyPrimary,
                             modifier = Modifier.padding(top = 4.dp)
                         )
                     }
-                    items(filteredDirect, key = { "direct_${it.label}_${it.url}" }) { link ->
-                        FirDirectLinkCard(link = link, onOpen = { openExternalUrl(context, link.url) })
+                    items(directTiles.chunked(3), key = { row -> "d_${row.first().id}" }) { rowItems ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            rowItems.forEach { tile ->
+                                DirectoryCompactTile(item = tile, modifier = Modifier.weight(1f))
+                            }
+                            repeat(3 - rowItems.size) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
                     }
                 }
 
-                // All 36 States / UTs Section
-                if (filteredStates.isNotEmpty()) {
+                if (stateTiles.isNotEmpty()) {
                     item {
                         Text(
-                            text = "Official State / UT Citizen Portals (${filteredStates.size})",
+                            text = "State & UT Police Portals (${stateTiles.size})",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.ExtraBold,
                             color = LuxuryNavyPrimary,
                             modifier = Modifier.padding(top = 4.dp)
                         )
                     }
-                    items(filteredStates, key = { "state_${it.stateUt}" }) { portal ->
-                        FirStatePortalCard(
-                            portal = portal,
-                            onOpenUrl = { url -> openExternalUrl(context, url) }
-                        )
+                    items(stateTiles.chunked(3), key = { row -> "s_${row.first().id}" }) { rowItems ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            rowItems.forEach { tile ->
+                                DirectoryCompactTile(item = tile, modifier = Modifier.weight(1f))
+                            }
+                            repeat(3 - rowItems.size) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
                     }
                 }
 
-                // Empty State
-                if (filteredStates.isEmpty() && filteredDirect.isEmpty()) {
+                if (stateTiles.isEmpty() && directTiles.isEmpty() && customTiles.isEmpty()) {
                     item {
                         Surface(
                             shape = RoundedCornerShape(14.dp),
@@ -401,29 +591,13 @@ fun OfficialFirDirectorySheet(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Search,
-                                    contentDescription = null,
-                                    tint = LuxuryRoyalBlue,
-                                    modifier = Modifier.size(30.dp)
-                                )
-                                Text(
-                                    text = "No matching state or FIR portal found",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = LuxuryNavyObsidian
-                                )
-                                Text(
-                                    text = "Try searching Delhi, Uttar Pradesh, Bihar, or switch to All (36).",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = LuxuryNavySecondary
-                                )
+                                Icon(Icons.Rounded.Search, contentDescription = null, tint = LuxuryRoyalBlue, modifier = Modifier.size(30.dp))
+                                Text("No matching state or FIR portal found", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
                 }
 
-                // Compliance Footer
                 item {
                     Text(
                         text = "Opens official external government portals. Login/OTP/CAPTCHA may be required by respective police departments.",
@@ -435,228 +609,91 @@ fun OfficialFirDirectorySheet(
             }
         }
     }
-}
 
-@Composable
-private fun FirDirectLinkCard(
-    link: FirDirectLink,
-    onOpen: () -> Unit
-) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = Color(0xFFF2F7FF),
-        border = BorderStroke(1.dp, LuxuryRoyalBlue.copy(alpha = 0.42f)),
-        shadowElevation = 2.dp,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = LuxuryRoyalBlue.copy(alpha = 0.14f)
-                ) {
-                    Text(
-                        text = link.stateUt,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = LuxuryRoyalBlue,
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
-                    )
-                }
-                Text(
-                    text = link.confirmation,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                    fontWeight = FontWeight.SemiBold,
-                    color = LuxurySuccess
-                )
-            }
-            Text(
-                text = link.label,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.ExtraBold,
-                color = LuxuryNavyObsidian
-            )
-            Text(
-                text = link.note,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
-                color = LuxuryNavySecondary
-            )
-            Button(
-                onClick = onOpen,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = LuxuryGold,
-                    contentColor = VakilOnGold
-                ),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-            ) {
-                Text(
-                    text = "Open Official Portal",
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 12.5.sp
-                )
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .padding(start = 6.dp)
-                        .size(15.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun FirStatePortalCard(
-    portal: FirStatePortal,
-    onOpenUrl: (String) -> Unit
-) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, LuxuryBorderSubtle),
-        shadowElevation = 1.dp,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = portal.stateUt,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = LuxuryNavyObsidian
-                    )
+    selectedPortalOptions?.let { portal ->
+        AlertDialog(
+            onDismissRequest = { selectedPortalOptions = null },
+            containerColor = Color.White,
+            title = {
+                Text("${portal.stateUt} (${portal.type})", fontWeight = FontWeight.ExtraBold, color = LuxuryNavyPrimary)
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = portal.portalUrl.removePrefix("https://").trimEnd('/'),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                        style = MaterialTheme.typography.labelMedium,
                         color = LuxuryRoyalBlue,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        fontWeight = FontWeight.Bold
                     )
-                }
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = if (portal.type == "State") LuxuryNavyPrimary.copy(alpha = 0.08f) else Color(0xFFFFF7ED),
-                    border = BorderStroke(
-                        0.8.dp,
-                        if (portal.type == "State") LuxuryNavyPrimary.copy(alpha = 0.25f) else LuxuryGold.copy(alpha = 0.65f)
-                    )
-                ) {
-                    Text(
-                        text = portal.type,
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                        fontWeight = FontWeight.Bold,
-                        color = if (portal.type == "State") LuxuryNavyPrimary else Color(0xFF9A3412),
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
-                    )
-                }
-            }
-            if (!portal.note.isNullOrBlank()) {
-                Text(
-                    text = portal.note,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                    color = LuxuryNavySecondary
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Button(
-                    onClick = { onOpenUrl(portal.portalUrl) },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = LuxuryNavyPrimary,
-                        contentColor = LuxuryGoldChampagne
-                    ),
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                ) {
-                    Text(
-                        text = "Open Official Portal",
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                        contentDescription = null,
-                        modifier = Modifier
-                            .padding(start = 5.dp)
-                            .size(14.dp)
-                    )
-                }
-                if (portal.directFirUrl != null) {
-                    OutlinedButton(
-                        onClick = { onOpenUrl(portal.directFirUrl) },
-                        border = BorderStroke(1.dp, LuxuryRoyalBlue),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier
-                            .weight(0.85f)
-                            .height(48.dp)
-                    ) {
-                        Text(
-                            text = portal.directFirLabel ?: "FIR Route",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = LuxuryRoyalBlue,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    if (!portal.note.isNullOrBlank()) {
+                        Text(portal.note, style = MaterialTheme.typography.bodySmall, color = LuxuryNavySecondary)
                     }
-                } else if (portal.secondaryUrl != null) {
-                    OutlinedButton(
-                        onClick = { onOpenUrl(portal.secondaryUrl) },
-                        border = BorderStroke(1.dp, LuxuryRoyalBlue),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier
-                            .weight(0.85f)
-                            .height(48.dp)
+                    Button(
+                        onClick = {
+                            selectedPortalOptions = null
+                            openExternalUrl(context, portal.portalUrl)
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = LuxuryNavyPrimary, contentColor = LuxuryGoldChampagne),
+                        modifier = Modifier.fillMaxWidth().height(48.dp)
                     ) {
-                        Text(
-                            text = portal.secondaryLabel ?: "Portal 2",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = LuxuryRoyalBlue,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Open Official Portal", fontWeight = FontWeight.Bold)
+                    }
+                    if (portal.directFirUrl != null) {
+                        OutlinedButton(
+                            onClick = {
+                                val u = portal.directFirUrl
+                                selectedPortalOptions = null
+                                openExternalUrl(context, u)
+                            },
+                            border = BorderStroke(1.dp, LuxuryRoyalBlue),
+                            modifier = Modifier.fillMaxWidth().height(48.dp)
+                        ) {
+                            Text(portal.directFirLabel ?: "Direct FIR Link", fontWeight = FontWeight.Bold, color = LuxuryRoyalBlue)
+                        }
+                    } else if (portal.secondaryUrl != null) {
+                        OutlinedButton(
+                            onClick = {
+                                val u = portal.secondaryUrl
+                                selectedPortalOptions = null
+                                openExternalUrl(context, u)
+                            },
+                            border = BorderStroke(1.dp, LuxuryRoyalBlue),
+                            modifier = Modifier.fillMaxWidth().height(48.dp)
+                        ) {
+                            Text(portal.secondaryLabel ?: "Secondary Portal", fontWeight = FontWeight.Bold, color = LuxuryRoyalBlue)
+                        }
                     }
                 }
+            },
+            confirmButton = {
+                TextButton(onClick = { selectedPortalOptions = null }) { Text("Close") }
             }
-        }
+        )
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NationalLegalServicesSheet(
+    customLegalServices: List<DynamicResourceEntity> = emptyList(),
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("All") }
+
+    val filteredCustom = remember(customLegalServices, searchQuery, selectedCategory) {
+        if (selectedCategory != "All") emptyList()
+        else {
+            val q = searchQuery.trim().lowercase()
+            customLegalServices.filter { dyn ->
+                q.isEmpty() || dyn.title.lowercase().contains(q) || dyn.subtitle.lowercase().contains(q)
+            }
+        }
+    }
 
     val filteredServices = remember(searchQuery, selectedCategory) {
         val q = searchQuery.trim().lowercase()
@@ -669,6 +706,45 @@ fun NationalLegalServicesSheet(
                 item.description.lowercase().contains(q)
             matchesCat && matchesQuery
         }
+    }
+
+    val gridTiles = remember(filteredCustom, filteredServices) {
+        val adminTiles = filteredCustom.map { dyn ->
+            DirectoryTileData(
+                id = "nls_custom_${dyn.id}",
+                title = dyn.title,
+                badge = dyn.badge.ifBlank { "Admin" },
+                icon = Icons.Rounded.Public,
+                iconTint = LuxuryRoyalBlue,
+                highlighted = dyn.highlighted,
+                testTag = "nls_custom_${dyn.id}",
+                onClick = {
+                    val u = dyn.targetUrl.trim().ifBlank { "https://nalsa.gov.in" }
+                    openExternalUrl(context, u)
+                }
+            )
+        }
+        val builtInTiles = filteredServices.mapIndexed { idx, item ->
+            val (icon, tint) = when (item.category) {
+                "Free Legal Aid" -> Icons.Rounded.SupportAgent to LuxurySuccess
+                "Court Services" -> Icons.Rounded.Gavel to LuxuryNavyPrimary
+                "Police & FIR" -> Icons.Rounded.LocalPolice to LuxuryRoyalBlue
+                "Cyber & Emergency" -> Icons.Rounded.Security to VakilCrimson
+                "Rights & Consumer" -> Icons.Rounded.VerifiedUser to Color(0xFF7C3AED)
+                else -> Icons.Rounded.AccountBalance to Color(0xFFB45309)
+            }
+            DirectoryTileData(
+                id = "nls_$idx",
+                title = item.title,
+                badge = if (item.isPhoneLink) "Helpline" else item.feeNote.take(14),
+                icon = icon,
+                iconTint = tint,
+                highlighted = idx < 3 && selectedCategory == "All",
+                testTag = "nls_tile_$idx",
+                onClick = { openExternalUrl(context, item.url) }
+            )
+        }
+        adminTiles + builtInTiles
     }
 
     ModalBottomSheet(
@@ -685,7 +761,6 @@ fun NationalLegalServicesSheet(
                 .navigationBarsPadding()
                 .imePadding()
         ) {
-            // Luxury Navy & Gold Header
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -711,7 +786,7 @@ fun NationalLegalServicesSheet(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Rounded.AccountBalance,
-                                contentDescription = "National Legal Services Directory",
+                                contentDescription = "National Legal Services",
                                 tint = LuxuryGold,
                                 modifier = Modifier.size(23.dp)
                             )
@@ -719,18 +794,18 @@ fun NationalLegalServicesSheet(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "National Legal Services Directory",
+                            text = "National Legal Services",
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontFamily = FrauncesFontFamily,
-                                fontSize = 16.sp
+                                fontSize = 16.5.sp
                             ),
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
-                            maxLines = 2,
+                            maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "${PublicDirectoriesData.nationalLegalServices.size} Official Govt, Court, Legal Aid & Citizen Portals",
+                            text = "${PublicDirectoriesData.nationalLegalServices.size + customLegalServices.size} Official Govt, Legal Aid & Citizen Portals",
                             style = MaterialTheme.typography.labelSmall,
                             color = LuxuryGoldChampagne,
                             maxLines = 1,
@@ -750,7 +825,6 @@ fun NationalLegalServicesSheet(
                 }
             }
 
-            // Quick Dial Helplines Strip
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -758,28 +832,17 @@ fun NationalLegalServicesSheet(
                     .padding(horizontal = 14.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
-                QuickHelplineDialChip("112 Emergency", VakilCrimson) {
-                    openExternalUrl(context, "tel:112")
-                }
-                QuickHelplineDialChip("1930 Cyber Fraud", LuxuryRoyalBlue) {
-                    openExternalUrl(context, "tel:1930")
-                }
-                QuickHelplineDialChip("15100 NALSA Aid", LuxurySuccess) {
-                    openExternalUrl(context, "tel:15100")
-                }
-                QuickHelplineDialChip("14454 Tele-Law", LuxuryNavyPrimary) {
-                    openExternalUrl(context, "tel:14454")
-                }
+                QuickHelplineDialChip("112 Emergency", VakilCrimson) { openExternalUrl(context, "tel:112") }
+                QuickHelplineDialChip("1930 Cyber Fraud", LuxuryRoyalBlue) { openExternalUrl(context, "tel:1930") }
+                QuickHelplineDialChip("15100 NALSA Aid", LuxurySuccess) { openExternalUrl(context, "tel:15100") }
+                QuickHelplineDialChip("14454 Tele-Law", LuxuryNavyPrimary) { openExternalUrl(context, "tel:14454") }
             }
 
-            // Search Input
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
                 placeholder = { Text("Search Tele-Law, eCourts, NALSA, RTI, Cyber...", fontSize = 13.sp) },
-                leadingIcon = {
-                    Icon(Icons.Rounded.Search, contentDescription = null, tint = LuxuryRoyalBlue)
-                },
+                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = LuxuryRoyalBlue) },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { searchQuery = "" }) {
@@ -801,7 +864,6 @@ fun NationalLegalServicesSheet(
                     .testTag("national_legal_services_search_input")
             )
 
-            // Category Filter Chips
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -838,17 +900,10 @@ fun NationalLegalServicesSheet(
 
             LazyColumn(
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(9.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                items(filteredServices, key = { "${it.category}_${it.title}_${it.url}" }) { item ->
-                    NationalLegalServiceCard(
-                        item = item,
-                        onOpen = { openExternalUrl(context, item.url) }
-                    )
-                }
-
-                if (filteredServices.isEmpty()) {
+                if (gridTiles.isEmpty()) {
                     item {
                         Surface(
                             shape = RoundedCornerShape(14.dp),
@@ -861,23 +916,22 @@ fun NationalLegalServicesSheet(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Search,
-                                    contentDescription = null,
-                                    tint = LuxuryRoyalBlue,
-                                    modifier = Modifier.size(30.dp)
-                                )
-                                Text(
-                                    text = "No matching government service found",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = LuxuryNavyObsidian
-                                )
-                                Text(
-                                    text = "Try Tele-Law, eCourts, NALSA, RTI, or switch category to All.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = LuxuryNavySecondary
-                                )
+                                Icon(Icons.Rounded.Search, contentDescription = null, tint = LuxuryRoyalBlue, modifier = Modifier.size(30.dp))
+                                Text("No matching government service found", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                } else {
+                    items(gridTiles.chunked(3), key = { row -> row.first().id }) { rowItems ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            rowItems.forEach { tile ->
+                                DirectoryCompactTile(item = tile, modifier = Modifier.weight(1f))
+                            }
+                            repeat(3 - rowItems.size) {
+                                Spacer(modifier = Modifier.weight(1f))
                             }
                         }
                     }
@@ -928,108 +982,6 @@ private fun QuickHelplineDialChip(
                 color = accent,
                 maxLines = 1
             )
-        }
-    }
-}
-
-@Composable
-private fun NationalLegalServiceCard(
-    item: NationalLegalServiceLink,
-    onOpen: () -> Unit
-) {
-    val accent = when (item.category) {
-        "Free Legal Aid" -> LuxurySuccess
-        "Court Services" -> LuxuryNavyPrimary
-        "Police & FIR" -> LuxuryRoyalBlue
-        "Cyber & Emergency" -> VakilCrimson
-        "Rights & Consumer" -> Color(0xFF7C3AED)
-        "Citizen Services" -> Color(0xFFB45309)
-        else -> LuxuryNavySecondary
-    }
-
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.24f)),
-        shadowElevation = 1.5.dp,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = accent.copy(alpha = 0.1f)
-                ) {
-                    Text(
-                        text = item.category,
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                        fontWeight = FontWeight.ExtraBold,
-                        color = accent,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                    )
-                }
-                Text(
-                    text = item.feeNote,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                    fontWeight = FontWeight.SemiBold,
-                    color = LuxuryNavySecondary,
-                    maxLines = 1
-                )
-            }
-            Text(
-                text = item.title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.ExtraBold,
-                color = LuxuryNavyObsidian
-            )
-            Text(
-                text = item.authority,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                fontWeight = FontWeight.Bold,
-                color = LuxuryRoyalBlue
-            )
-            Text(
-                text = item.description,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
-                color = LuxuryNavySecondary,
-                lineHeight = 16.sp
-            )
-            if (item.note.isNotBlank()) {
-                Text(
-                    text = "Note: ${item.note}",
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                    color = Color(0xFF9A3412)
-                )
-            }
-            Button(
-                onClick = onOpen,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (item.isPhoneLink) LuxurySuccess else LuxuryNavyPrimary,
-                    contentColor = if (item.isPhoneLink) Color.White else LuxuryGoldChampagne
-                ),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-            ) {
-                Icon(
-                    imageVector = if (item.isPhoneLink) Icons.Rounded.Call else Icons.AutoMirrored.Rounded.OpenInNew,
-                    contentDescription = null,
-                    modifier = Modifier.size(15.dp)
-                )
-                Text(
-                    text = if (item.isPhoneLink) "  Call Helpline Now" else "  Open Official Portal",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp
-                )
-            }
         }
     }
 }

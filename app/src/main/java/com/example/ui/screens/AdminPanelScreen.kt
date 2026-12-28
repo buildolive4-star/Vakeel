@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Visibility
@@ -45,6 +46,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -62,15 +64,20 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.data.AppContentConfig
 import com.example.data.AppPricingConfig
+import com.example.data.DynamicResourceEntity
 import com.example.data.ExpertConsultation
 import com.example.data.ExpertRole
 import com.example.data.ManagedServiceEntity
 import com.example.data.ProfessionalProfileEntity
 import com.example.data.ServiceApplication
 import com.example.data.ServiceCategory
+import com.example.data.UserAccount
 import com.example.data.VerificationStatus
-import com.example.ui.components.AvatarMonogram
+import com.example.ui.components.AdminContentUploadTab
+import com.example.ui.components.AdminExpertEditorDialog
+import com.example.ui.components.AdminTeamManagementTab
 import com.example.ui.components.Home3DIconKind
 import com.example.ui.components.LuxuryDarkSummaryBanner
 import com.example.ui.components.LuxuryFilterChip
@@ -79,6 +86,7 @@ import com.example.ui.components.LuxurySegmentedBar
 import com.example.ui.components.Service3DBadgeIcon
 import com.example.ui.components.StatusPill
 import com.example.ui.components.SubPageSkyHeroHeader
+import com.example.ui.components.UploadedPhotoAvatar
 import com.example.ui.components.formatInr
 import com.example.ui.components.luxuryBounceClick
 import com.example.ui.theme.LuxuryBackground
@@ -96,6 +104,8 @@ import com.example.ui.theme.VakilOnGold
 @Composable
 fun AdminPanelScreen(
     pricingConfig: AppPricingConfig,
+    contentConfig: AppContentConfig = AppContentConfig(),
+    dynamicResources: List<DynamicResourceEntity> = emptyList(),
     managedServices: List<ManagedServiceEntity>,
     professionals: List<ProfessionalProfileEntity>,
     applications: List<ServiceApplication>,
@@ -130,16 +140,66 @@ fun AdminPanelScreen(
         turnaround: String,
         requiredDocsCsv: String
     ) -> Unit,
+    onDeleteService: (String) -> Unit = {},
     onApproveProfessional: (String) -> Unit,
     onRejectProfessional: (String, String) -> Unit,
     onToggleTicketVerified: (String, Boolean) -> Unit = { _, _ -> },
+    onToggleRecommended: (String, Boolean) -> Unit = { _, _ -> },
+    onSaveExpertProfile: (
+        id: String?,
+        name: String,
+        role: ExpertRole,
+        credentials: String,
+        licenseNumber: String,
+        experienceYears: Int,
+        practiceArea: String,
+        languagesCsv: String,
+        city: String,
+        phone: String,
+        email: String,
+        chargesLabel: String,
+        photoPath: String,
+        nextAvailable: String,
+        isRecommended: Boolean,
+        isTicketVerified: Boolean,
+        onDone: () -> Unit
+    ) -> Unit = { _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ -> },
+    onDeleteExpertProfile: (String) -> Unit = {},
+    onSaveContentConfig: (AppContentConfig) -> Unit = {},
+    onSaveDynamicResource: (
+        id: String?,
+        resourceType: String,
+        title: String,
+        subtitle: String,
+        badge: String,
+        targetUrl: String,
+        imagePath: String,
+        highlighted: Boolean,
+        onDone: () -> Unit
+    ) -> Unit = { _, _, _, _, _, _, _, _, _ -> },
+    onDeleteDynamicResource: (String) -> Unit = {},
     onAdvanceApplication: (ServiceApplication) -> Unit,
-    onLogout: (() -> Unit)? = null
+    onLogout: (() -> Unit)? = null,
+    isMainAdmin: Boolean = false,
+    adminAccounts: List<UserAccount> = emptyList(),
+    onCreateCoAdmin: (
+        name: String,
+        password: String,
+        email: String,
+        phone: String,
+        onError: (String) -> Unit,
+        onSuccess: () -> Unit
+    ) -> Unit = { _, _, _, _, _, _ -> },
+    onDeleteCoAdmin: (String) -> Unit = {}
 ) {
     var activeSegment by remember { mutableIntStateOf(0) }
     var editingService by remember { mutableStateOf<ManagedServiceEntity?>(null) }
+    var deletingService by remember { mutableStateOf<ManagedServiceEntity?>(null) }
     var showAddServiceDialog by remember { mutableStateOf(false) }
-    var proFilter by remember { mutableStateOf("PENDING") }
+    var editingExpert by remember { mutableStateOf<ProfessionalProfileEntity?>(null) }
+    var showAddExpertDialog by remember { mutableStateOf(false) }
+    var deletingExpert by remember { mutableStateOf<ProfessionalProfileEntity?>(null) }
+    var proFilter by remember { mutableStateOf("ALL") }
 
     val pendingProsCount = professionals.count { it.verificationStatus == VerificationStatus.PENDING.key }
     val approvedProsCount = professionals.count { it.verificationStatus == VerificationStatus.APPROVED.key }
@@ -151,10 +211,21 @@ fun AdminPanelScreen(
             .testTag("admin_panel_screen")
     ) {
         // Unified Sky-Courthouse Admin Control Header with Crest + Advocate Sticker + Segmented Tabs
+        val tabs = remember(isMainAdmin, pendingProsCount, applications.size) {
+            buildList {
+                add(LuxurySegmentTab("Pricing", "admin_tab_0"))
+                add(LuxurySegmentTab("Upload", "admin_tab_1"))
+                add(LuxurySegmentTab("Verify ($pendingProsCount)", "admin_tab_2"))
+                add(LuxurySegmentTab("Orders (${applications.size})", "admin_tab_3"))
+                if (isMainAdmin) {
+                    add(LuxurySegmentTab("Admins", "admin_tab_4"))
+                }
+            }
+        }
         SubPageSkyHeroHeader(
             title = "Admin Desk",
             subtitle = "$pendingProsCount pending ADV/CA/CS • ${managedServices.size} services • ${applications.size} orders",
-            badgeLabel = "CONTROL",
+            badgeLabel = if (isMainAdmin) "MAIN ADMIN" else "CO-ADMIN",
             showAdvocateSticker = onLogout == null,
             trailingSlot = onLogout?.let { signOutAction ->
                 {
@@ -172,43 +243,68 @@ fun AdminPanelScreen(
             },
             bottomSlot = {
                 LuxurySegmentedBar(
-                    tabs = listOf(
-                        LuxurySegmentTab("Pricing", "admin_tab_0"),
-                        LuxurySegmentTab("Verify ($pendingProsCount)", "admin_tab_1"),
-                        LuxurySegmentTab("Orders (${applications.size})", "admin_tab_2")
-                    ),
-                    selectedIndex = activeSegment,
+                    tabs = tabs,
+                    selectedIndex = activeSegment.coerceIn(0, tabs.lastIndex),
                     onSelect = { activeSegment = it }
                 )
             }
         )
 
-        when (activeSegment) {
+        when (activeSegment.coerceIn(0, tabs.lastIndex)) {
             0 -> AdminPricingAndServicesTab(
                 pricingConfig = pricingConfig,
                 managedServices = managedServices,
                 isBusy = isBusy,
                 onSaveConfig = onUpdatePricingConfig,
                 onEditService = { editingService = it },
+                onRequestDeleteService = { deletingService = it },
                 onOpenAddService = { showAddServiceDialog = true }
             )
 
-            1 -> AdminVerifyProfessionalsTab(
+            1 -> AdminContentUploadTab(
+                contentConfig = contentConfig,
+                dynamicResources = dynamicResources,
+                isBusy = isBusy,
+                onSaveContentConfig = onSaveContentConfig,
+                onSaveDynamicResource = onSaveDynamicResource,
+                onDeleteDynamicResource = onDeleteDynamicResource
+            )
+
+            2 -> AdminVerifyProfessionalsTab(
                 professionals = professionals,
                 selectedFilter = proFilter,
                 approvedCount = approvedProsCount,
                 pendingCount = pendingProsCount,
                 onSelectFilter = { proFilter = it },
+                onOpenAddExpert = {
+                    editingExpert = null
+                    showAddExpertDialog = true
+                },
+                onEditExpert = { pro ->
+                    editingExpert = pro
+                    showAddExpertDialog = true
+                },
+                onDeleteExpert = { pro -> deletingExpert = pro },
                 onApprove = onApproveProfessional,
                 onReject = onRejectProfessional,
-                onToggleTicketVerified = onToggleTicketVerified
+                onToggleTicketVerified = onToggleTicketVerified,
+                onToggleRecommended = onToggleRecommended
             )
 
-            else -> AdminOrdersOverviewTab(
+            3 -> AdminOrdersOverviewTab(
                 applications = applications,
                 consultations = consultations,
                 onAdvanceApplication = onAdvanceApplication
             )
+
+            else -> if (isMainAdmin) {
+                AdminTeamManagementTab(
+                    adminAccounts = adminAccounts,
+                    isBusy = isBusy,
+                    onCreateCoAdmin = onCreateCoAdmin,
+                    onDeleteCoAdmin = onDeleteCoAdmin
+                )
+            }
         }
     }
 
@@ -223,12 +319,75 @@ fun AdminPanelScreen(
         )
     }
 
+    deletingService?.let { svc ->
+        AlertDialog(
+            onDismissRequest = { deletingService = null },
+            title = { Text("Remove Service?", fontWeight = FontWeight.Bold) },
+            text = { Text("Delete '${svc.title}' from the User Panel services list?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onDeleteService(svc.id)
+                        deletingService = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = VakilCrimson, contentColor = Color.White)
+                ) {
+                    Text("Delete", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deletingService = null }) { Text("Cancel") }
+            }
+        )
+    }
+
     if (showAddServiceDialog) {
         AddNewServiceDialog(
             onDismiss = { showAddServiceDialog = false },
             onAdd = { title, sub, cat, start, std, note, turnaround, docsCsv ->
                 onAddService(title, sub, cat, start, std, note, turnaround, docsCsv)
                 showAddServiceDialog = false
+            }
+        )
+    }
+
+    if (showAddExpertDialog) {
+        AdminExpertEditorDialog(
+            initial = editingExpert,
+            isBusy = isBusy,
+            onDismiss = {
+                showAddExpertDialog = false
+                editingExpert = null
+            },
+            onSave = { id, name, role, cred, lic, exp, area, langs, city, ph, email, charges, photo, nextAvail, rec, ticket ->
+                onSaveExpertProfile(
+                    id, name, role, cred, lic, exp, area, langs, city, ph, email, charges, photo, nextAvail, rec, ticket
+                ) {
+                    showAddExpertDialog = false
+                    editingExpert = null
+                }
+            }
+        )
+    }
+
+    deletingExpert?.let { pro ->
+        AlertDialog(
+            onDismissRequest = { deletingExpert = null },
+            title = { Text("Remove Expert Profile?", fontWeight = FontWeight.Bold) },
+            text = { Text("Remove '${pro.name}' from Consult & Home Recommended slider?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onDeleteExpertProfile(pro.id)
+                        deletingExpert = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = VakilCrimson, contentColor = Color.White)
+                ) {
+                    Text("Delete", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deletingExpert = null }) { Text("Cancel") }
             }
         )
     }
@@ -241,6 +400,7 @@ private fun AdminPricingAndServicesTab(
     isBusy: Boolean,
     onSaveConfig: (Long, Long, String, String, String, String, String, String) -> Unit,
     onEditService: (ManagedServiceEntity) -> Unit,
+    onRequestDeleteService: (ManagedServiceEntity) -> Unit,
     onOpenAddService: () -> Unit
 ) {
     var audioFeeText by remember(pricingConfig.updatedAtMillis) {
@@ -322,7 +482,7 @@ private fun AdminPricingAndServicesTab(
                         }
                     }
                     Text(
-                        text = "• Pricing Tab: Edit live service fees, required documents list, callback fees, Razorpay, E-Courts, Rent & e-Stamp APIs.\n• Verify Tab: Approve or reject pending ADV / CA / CS registrations.\n• Orders Tab: Track client service filings & advance case/order stages.",
+                        text = "• Pricing Tab: Edit/add/remove live services, prices, required documents, Razorpay, E-Courts & e-Stamp APIs.\n• Upload Tab: Upload Home banners, Academy photos/titles, Courses, FIR Portals & Legal Portals.\n• Verify Tab: Add, edit & verify ADV / CA / CS profiles with photos & Home slider picks.\n• Orders Tab: Track client service filings & advance order stages.",
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.White.copy(alpha = 0.86f)
                     )
@@ -621,21 +781,38 @@ private fun AdminPricingAndServicesTab(
                             color = LuxuryRoyalBlue
                         )
                     }
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = Color(0xFFF3F8FF),
-                        border = BorderStroke(1.dp, LuxuryNavyPrimary.copy(alpha = 0.25f)),
-                        modifier = Modifier
-                            .luxuryBounceClick { onEditService(svc) }
-                            .testTag("admin_edit_svc_${svc.id}")
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = Color(0xFFF3F8FF),
+                            border = BorderStroke(1.dp, LuxuryNavyPrimary.copy(alpha = 0.25f)),
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .luxuryBounceClick { onEditService(svc) }
+                                .testTag("admin_edit_svc_${svc.id}")
                         ) {
-                            Icon(Icons.Rounded.Edit, contentDescription = "Edit service", tint = LuxuryNavyPrimary, modifier = Modifier.size(14.dp))
-                            Text("Edit", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = LuxuryNavyPrimary)
+                            Row(
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(Icons.Rounded.Edit, contentDescription = "Edit service", tint = LuxuryNavyPrimary, modifier = Modifier.size(14.dp))
+                                Text("Edit", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = LuxuryNavyPrimary)
+                            }
+                        }
+                        IconButton(
+                            onClick = { onRequestDeleteService(svc) },
+                            modifier = Modifier.testTag("admin_delete_svc_${svc.id}")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Delete,
+                                contentDescription = "Delete service",
+                                tint = VakilCrimson,
+                                modifier = Modifier.size(18.dp)
+                            )
                         }
                     }
                 }
@@ -652,9 +829,13 @@ private fun AdminVerifyProfessionalsTab(
     approvedCount: Int,
     pendingCount: Int,
     onSelectFilter: (String) -> Unit,
+    onOpenAddExpert: () -> Unit,
+    onEditExpert: (ProfessionalProfileEntity) -> Unit,
+    onDeleteExpert: (ProfessionalProfileEntity) -> Unit,
     onApprove: (String) -> Unit,
     onReject: (String, String) -> Unit,
-    onToggleTicketVerified: (String, Boolean) -> Unit
+    onToggleTicketVerified: (String, Boolean) -> Unit,
+    onToggleRecommended: (String, Boolean) -> Unit
 ) {
     val filtered = remember(professionals, selectedFilter) {
         if (selectedFilter == "ALL") professionals
@@ -667,7 +848,60 @@ private fun AdminVerifyProfessionalsTab(
         modifier = Modifier.fillMaxSize()
     ) {
         item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Experts & Recommended Slider",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = LuxuryNavyPrimary
+                    )
+                    Text(
+                        text = "Add ADV/CA/CS profiles with photo, charges & slider picks",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = LuxuryNavySecondary.copy(alpha = 0.72f)
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = Color.Transparent,
+                    border = BorderStroke(1.dp, LuxuryGoldDeep.copy(alpha = 0.65f)),
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .luxuryBounceClick { onOpenAddExpert() }
+                        .testTag("admin_add_expert_button")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = listOf(LuxuryGoldLight, LuxuryGold, Color(0xFFF5B700))
+                                )
+                            )
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(Icons.Rounded.Add, contentDescription = null, tint = VakilOnGold, modifier = Modifier.size(16.dp))
+                        Text("Add Expert", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.ExtraBold, color = VakilOnGold)
+                    }
+                }
+            }
+        }
+
+        item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    LuxuryFilterChip(
+                        selected = selectedFilter == "ALL",
+                        onClick = { onSelectFilter("ALL") },
+                        label = "All (${professionals.size})"
+                    )
+                }
                 item {
                     LuxuryFilterChip(
                         selected = selectedFilter == "PENDING",
@@ -687,13 +921,6 @@ private fun AdminVerifyProfessionalsTab(
                         selected = selectedFilter == "REJECTED",
                         onClick = { onSelectFilter("REJECTED") },
                         label = "Rejected"
-                    )
-                }
-                item {
-                    LuxuryFilterChip(
-                        selected = selectedFilter == "ALL",
-                        onClick = { onSelectFilter("ALL") },
-                        label = "All"
                     )
                 }
             }
@@ -741,10 +968,12 @@ private fun AdminVerifyProfessionalsTab(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.weight(1f)
                             ) {
-                                AvatarMonogram(
-                                    name = pro.name,
-                                    containerColor = LuxuryNavyPrimary,
-                                    contentColor = LuxuryGold
+                                UploadedPhotoAvatar(
+                                    photoPath = pro.photoPath,
+                                    fallbackMonogram = pro.name.trim().take(2).uppercase().ifBlank { "VD" },
+                                    contentDescription = pro.name,
+                                    size = 46.dp,
+                                    cornerRadius = 12.dp
                                 )
                                 Column {
                                     Text(
@@ -760,10 +989,24 @@ private fun AdminVerifyProfessionalsTab(
                                     )
                                 }
                             }
-                            StatusPill(
-                                label = VerificationStatus.fromKey(pro.verificationStatus).label,
-                                statusKey = pro.verificationStatus
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                StatusPill(
+                                    label = VerificationStatus.fromKey(pro.verificationStatus).label,
+                                    statusKey = pro.verificationStatus
+                                )
+                                IconButton(
+                                    onClick = { onEditExpert(pro) },
+                                    modifier = Modifier.testTag("admin_edit_pro_${pro.id}")
+                                ) {
+                                    Icon(Icons.Rounded.Edit, contentDescription = "Edit expert", tint = LuxuryNavyPrimary, modifier = Modifier.size(18.dp))
+                                }
+                                IconButton(
+                                    onClick = { onDeleteExpert(pro) },
+                                    modifier = Modifier.testTag("admin_delete_pro_${pro.id}")
+                                ) {
+                                    Icon(Icons.Rounded.Delete, contentDescription = "Delete expert", tint = VakilCrimson, modifier = Modifier.size(18.dp))
+                                }
+                            }
                         }
 
                         Surface(
@@ -781,6 +1024,14 @@ private fun AdminVerifyProfessionalsTab(
                                 )
                                 Text("Credentials: ${pro.credentials}", style = MaterialTheme.typography.bodySmall)
                                 Text("Practice: ${pro.practiceArea}", style = MaterialTheme.typography.bodySmall)
+                                if (pro.chargesLabel.isNotBlank()) {
+                                    Text(
+                                        "Charges: ${pro.chargesLabel}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = LuxuryRoyalBlue
+                                    )
+                                }
                                 if (pro.phone.isNotBlank() || pro.email.isNotBlank()) {
                                     Text(
                                         "Contact: ${pro.phone} • ${pro.email}",
@@ -832,6 +1083,43 @@ private fun AdminVerifyProfessionalsTab(
                         if (pro.verificationStatus == VerificationStatus.APPROVED.key) {
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
+                                color = if (pro.isRecommended) Color(0xFFFFFBEB) else Color(0xFFF8FAFC),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (pro.isRecommended) LuxuryGold.copy(alpha = 0.65f) else Color(0xFFE2E8F0)
+                                ),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "Home Recommended Experts Slider",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = LuxuryNavyPrimary
+                                        )
+                                        Text(
+                                            text = "Show in Home horizontal expert cards",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = LuxuryNavySecondary.copy(alpha = 0.72f)
+                                        )
+                                    }
+                                    Switch(
+                                        checked = pro.isRecommended,
+                                        onCheckedChange = { checked -> onToggleRecommended(pro.id, checked) },
+                                        modifier = Modifier.testTag("admin_recommended_toggle_${pro.id}")
+                                    )
+                                }
+                            }
+
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
                                 color = if (pro.isTicketVerified) Color(0xFFECFDF5) else Color(0xFFF8FAFC),
                                 border = BorderStroke(
                                     1.dp,
@@ -854,7 +1142,7 @@ private fun AdminVerifyProfessionalsTab(
                                             color = if (pro.isTicketVerified) Color(0xFF065F46) else LuxuryNavyPrimary
                                         )
                                         Text(
-                                            text = "Feature on Home & Traffic Challan desk",
+                                            text = "Feature on Traffic Challan & Ticket desk",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = LuxuryNavySecondary.copy(alpha = 0.72f)
                                         )

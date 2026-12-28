@@ -1,0 +1,1660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VivahVerify — Court Marriage Online Application Form (UP & Delhi NCR)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            50: '#f1f5f9',
+                            100: '#e2e8f0',
+                            200: '#cbd5e1',
+                            600: '#334155',
+                            700: '#1e293b',
+                            800: '#0f172a',
+                            900: '#090e1a',
+                        },
+                        gold: {
+                            50: '#fffbeb',
+                            100: '#fef3c7',
+                            200: '#fde68a',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                            700: '#b45309',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        .step-panel {
+            animation: fadeSlide 0.25s ease-out;
+        }
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .dropzone-active {
+            border-color: #d97706 !important;
+            background-color: #fffbeb !important;
+        }
+        #signature-canvas {
+            touch-action: none;
+            cursor: crosshair;
+        }
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background-color: #cbd5e1;
+            border-radius: 9999px;
+        }
+        @media print {
+            body {
+                background: #ffffff !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .receipt-container {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+                margin: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Top Navigation Header -->
+    <header class="no-print bg-navy-800 text-white shadow-lg border-b border-gold-600/40 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-gold-500 to-gold-700 flex items-center justify-center shadow-inner shrink-0">
+                    <i data-lucide="scale" class="w-5 h-5 text-white"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="font-bold text-base sm:text-lg leading-tight tracking-tight flex items-center gap-2 truncate">
+                        VivahVerify <span class="text-[11px] font-semibold bg-gold-500/20 text-gold-200 border border-gold-500/30 px-2 py-0.5 rounded-full hidden sm:inline-block">UP &amp; Delhi NCR</span>
+                    </div>
+                    <p class="text-[11px] sm:text-xs text-slate-300 truncate">Court Marriage Online Application • Special Marriage Act, 1954 &amp; IGRSUP</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="saveDraft(true)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-white/10 hover:bg-white/20 transition border border-white/15">
+                    <i data-lucide="save" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">Save Draft</span>
+                </button>
+                <button type="button" onclick="restoreDraft(true)" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-white/10 hover:bg-white/20 transition border border-white/15" title="Restore saved draft">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span class="hidden md:inline">Restore</span>
+                </button>
+                <button type="button" onclick="clearFormPrompt()" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-rose-500/20 hover:bg-rose-500/30 text-rose-100 transition border border-rose-400/30" title="Clear Form">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    <span class="hidden lg:inline">Clear</span>
+                </button>
+                <button type="button" onclick="openPortalModal()" class="lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-gold-600 hover:bg-gold-700 text-white transition">
+                    <i data-lucide="external-link" class="w-4 h-4"></i>
+                    <span>Portals</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Clear Confirmation Modal (No native confirm()) -->
+    <div id="clear-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl p-6 border border-slate-200">
+            <div class="flex items-center gap-3 text-rose-600 mb-3">
+                <div class="w-10 h-10 rounded-full bg-rose-50 flex items-center justify-center shrink-0">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <h3 class="font-bold text-slate-900 text-base">Clear All Form Data?</h3>
+            </div>
+            <p class="text-sm text-slate-600 mb-5">This will remove all entered details, attached documents, signature, and your locally saved draft.</p>
+            <div class="flex items-center justify-end gap-2.5">
+                <button type="button" onclick="closeClearModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition">Cancel</button>
+                <button type="button" onclick="confirmClearForm()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition">Yes, Clear Form</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- Left / Main Form Column -->
+            <div class="lg:col-span-8 xl:col-span-9">
+
+                <!-- Visual 5-Step Progress Stepper -->
+                <div id="stepper-container" class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 mb-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500" id="step-counter-label">Step 1 of 5</span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full" id="draft-status">Auto-save active</span>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-5 gap-1.5 sm:gap-3">
+                        <button type="button" onclick="goToStep(1)" class="step-indicator flex flex-col items-center gap-1.5 focus:outline-none" data-step="1">
+                            <div class="step-circle w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-xs sm:text-sm font-bold border-2 transition">1</div>
+                            <span class="step-label text-[10px] sm:text-xs font-medium text-center leading-tight">Act &amp; Office</span>
+                        </button>
+                        <button type="button" onclick="goToStep(2)" class="step-indicator flex flex-col items-center gap-1.5 focus:outline-none" data-step="2">
+                            <div class="step-circle w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-xs sm:text-sm font-bold border-2 transition">2</div>
+                            <span class="step-label text-[10px] sm:text-xs font-medium text-center leading-tight">Bride &amp; Groom</span>
+                        </button>
+                        <button type="button" onclick="goToStep(3)" class="step-indicator flex flex-col items-center gap-1.5 focus:outline-none" data-step="3">
+                            <div class="step-circle w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-xs sm:text-sm font-bold border-2 transition">3</div>
+                            <span class="step-label text-[10px] sm:text-xs font-medium text-center leading-tight">Witnesses</span>
+                        </button>
+                        <button type="button" onclick="goToStep(4)" class="step-indicator flex flex-col items-center gap-1.5 focus:outline-none" data-step="4">
+                            <div class="step-circle w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-xs sm:text-sm font-bold border-2 transition">4</div>
+                            <span class="step-label text-[10px] sm:text-xs font-medium text-center leading-tight">Documents</span>
+                        </button>
+                        <button type="button" onclick="goToStep(5)" class="step-indicator flex flex-col items-center gap-1.5 focus:outline-none" data-step="5">
+                            <div class="step-circle w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-xs sm:text-sm font-bold border-2 transition">5</div>
+                            <span class="step-label text-[10px] sm:text-xs font-medium text-center leading-tight">Review &amp; Sign</span>
+                        </button>
+                    </div>
+                    <div class="mt-4 h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="h-full bg-gradient-to-r from-navy-700 to-gold-600 transition-all duration-300 rounded-full" style="width: 20%;"></div>
+                    </div>
+                </div>
+
+                <!-- Main Application Form -->
+                <form id="marriage-form" novalidate class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-5 sm:p-7">
+
+                        <!-- STEP 1: Marriage Type & Jurisdiction -->
+                        <section id="step-1" class="step-panel">
+                            <div class="mb-6">
+                                <span class="text-xs font-semibold text-gold-700 uppercase tracking-wider">Section 01</span>
+                                <h1 class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">Marriage Type &amp; Jurisdiction</h1>
+                                <p class="text-sm text-slate-500 mt-1">Select the applicable marriage law, state, district, and Marriage Officer / Sub-Registrar office.</p>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+                                <div class="sm:col-span-2">
+                                    <label for="marriageAct" class="block text-sm font-semibold text-slate-700 mb-1.5">Applicable Marriage Act <span class="text-rose-500">*</span></label>
+                                    <select id="marriageAct" name="marriageAct" onchange="handleActChange()" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-gold-500 focus:border-gold-500 transition">
+                                        <option value="Special Marriage Act, 1954">Special Marriage Act, 1954 (Civil / Inter-faith / Court Marriage)</option>
+                                        <option value="Hindu Marriage Act, 1955">Hindu Marriage Act, 1955 (UP / Delhi Marriage Registration)</option>
+                                        <option value="Muslim Marriage Registration">Muslim Marriage Registration (Nikahnama Registration)</option>
+                                        <option value="Other">Other Applicable Act</option>
+                                    </select>
+                                    <p id="act-notice-banner" class="mt-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5 flex items-start gap-2">
+                                        <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+                                        <span><strong>Special Marriage Act, 1954:</strong> Requires a mandatory <strong>30-day public notice</strong> period, <strong>3 witnesses</strong>, and at least one party must reside in the selected district for 30+ days prior to notice.</span>
+                                    </p>
+                                    <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-marriageAct"></p>
+                                </div>
+
+                                <div class="sm:col-span-2">
+                                    <label class="block text-sm font-semibold text-slate-700 mb-2">Application Type <span class="text-rose-500">*</span></label>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition has-[:checked]:border-gold-600 has-[:checked]:bg-gold-50/60">
+                                            <input type="radio" name="applicationType" value="Notice of Intended Marriage" checked class="mt-0.5 w-4 h-4 text-gold-600 focus:ring-gold-500">
+                                            <div>
+                                                <span class="block text-sm font-semibold text-slate-800">Notice of Intended Marriage</span>
+                                                <span class="block text-xs text-slate-500">File 30-day prior notice before solemnization</span>
+                                            </div>
+                                        </label>
+                                        <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition has-[:checked]:border-gold-600 has-[:checked]:bg-gold-50/60">
+                                            <input type="radio" name="applicationType" value="Solemnization & Registration" class="mt-0.5 w-4 h-4 text-gold-600 focus:ring-gold-500">
+                                            <div>
+                                                <span class="block text-sm font-semibold text-slate-800">Solemnization &amp; Registration</span>
+                                                <span class="block text-xs text-slate-500">Register an already solemnized or post-notice marriage</span>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label for="state" class="block text-sm font-semibold text-slate-700 mb-1.5">State / UT <span class="text-rose-500">*</span></label>
+                                    <select id="state" name="state" onchange="updateDistricts()" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-gold-500 focus:border-gold-500 transition">
+                                        <option value="Uttar Pradesh" selected>Uttar Pradesh</option>
+                                        <option value="Delhi (NCT)">Delhi (NCT)</option>
+                                        <option value="Haryana (NCR)">Haryana (NCR)</option>
+                                    </select>
+                                    <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-state"></p>
+                                </div>
+
+                                <div>
+                                    <label for="district" class="block text-sm font-semibold text-slate-700 mb-1.5">District <span class="text-rose-500">*</span></label>
+                                    <select id="district" name="district" onchange="updateSroSuggestions()" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-gold-500 focus:border-gold-500 transition">
+                                        <!-- Populated dynamically -->
+                                    </select>
+                                    <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-district"></p>
+                                </div>
+
+                                <div>
+                                    <label for="sroOffice" class="block text-sm font-semibold text-slate-700 mb-1.5">Sub-Registrar / Marriage Officer Office <span class="text-rose-500">*</span></label>
+                                    <input type="text" id="sroOffice" name="sroOffice" list="sro-list" placeholder="e.g. ADM / Marriage Officer, Ghaziabad" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500 focus:border-gold-500 transition">
+                                    <datalist id="sro-list"></datalist>
+                                    <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-sroOffice"></p>
+                                </div>
+
+                                <div>
+                                    <label for="appointmentDate" class="block text-sm font-semibold text-slate-700 mb-1.5">Preferred Notice / Appointment Date <span class="text-rose-500">*</span></label>
+                                    <input type="date" id="appointmentDate" name="appointmentDate" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500 focus:border-gold-500 transition">
+                                    <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-appointmentDate"></p>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- STEP 2: Bride & Groom Details -->
+                        <section id="step-2" class="step-panel hidden">
+                            <div class="mb-5">
+                                <span class="text-xs font-semibold text-gold-700 uppercase tracking-wider">Section 02</span>
+                                <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">Bride &amp; Groom Details</h2>
+                                <p class="text-sm text-slate-500 mt-1">Minimum legal age under Indian law: <strong>21 years</strong> for Groom and <strong>18 years</strong> for Bride. Age is calculated automatically from DOB.</p>
+                            </div>
+
+                            <!-- Mobile Tab Switcher -->
+                            <div class="flex md:hidden rounded-xl bg-slate-100 p-1 mb-4">
+                                <button type="button" id="tab-groom-btn" onclick="switchPartyTab('groom')" class="flex-1 py-2 text-xs font-bold rounded-lg bg-white text-navy-800 shadow-sm transition">Groom Details</button>
+                                <button type="button" id="tab-bride-btn" onclick="switchPartyTab('bride')" class="flex-1 py-2 text-xs font-bold rounded-lg text-slate-500 transition">Bride Details</button>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                <!-- GROOM CARD -->
+                                <div id="groom-card" class="rounded-2xl border border-slate-200 bg-slate-50/40 p-4 sm:p-5 space-y-3.5">
+                                    <div class="flex items-center justify-between pb-2.5 border-b border-slate-200">
+                                        <div class="flex items-center gap-2">
+                                            <span class="w-7 h-7 rounded-lg bg-navy-700 text-white flex items-center justify-center text-xs font-bold">G</span>
+                                            <h3 class="font-bold text-slate-900 text-sm">Groom's Details</h3>
+                                        </div>
+                                        <span id="groom-age-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">Age: --</span>
+                                    </div>
+
+                                    <div>
+                                        <label for="groomName" class="block text-xs font-semibold text-slate-700 mb-1">Full Name <span class="text-rose-500">*</span></label>
+                                        <input type="text" id="groomName" placeholder="As on Aadhaar / 10th Marksheet" class="form-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500">
+                                        <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-groomName"></p>
+                                    </div>
+
+                                    <div>
+                                        <label for="groomParents" class="block text-xs font-semibold text-slate-700 mb-1">Father's / Mother's Name <span class="text-rose-500">*</span></label>
+                                        <input type="text" id="groomParents" placeholder="e.g. Shri Ramesh Verma" class="form-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500">
+                                        <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-groomParents"></p>
+                                    </div>
+
+                                    <div class="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <label for="groomDob" class="block text-xs font-semibold text-slate-700 mb-1">Date of Birth <span class="text-rose-500">*</span></label>
+                                            <input type="date" id="groomDob" onchange="updateAge('groom')" class="form-input w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500">
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-groomDob"></p>
+                                        </div>
+                                        <div>
+                                            <label for="groomMaritalStatus" class="block text-xs font-semibold text-slate-700 mb-1">Marital Status <span class="text-rose-500">*</span></label>
+                                            <select id="groomMaritalStatus" class="form-input w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500">
+                                                <option value="Unmarried">Unmarried</option>
+                                                <option value="Divorced">Divorced</option>
+                                                <option value="Widower">Widower</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div id="groom-age-warning" class="hidden text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
+
+                                    <div class="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <label for="groomOccupation" class="block text-xs font-semibold text-slate-700 mb-1">Occupation</label>
+                                            <input type="text" id="groomOccupation" placeholder="e.g. Software Engineer" class="form-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500">
+                                        </div>
+                                        <div>
+                                            <label for="groomReligion" class="block text-xs font-semibold text-slate-700 mb-1">Religion <span class="text-rose-500">*</span></label>
+                                            <input type="text" id="groomReligion" placeholder="e.g. Hindu / Muslim / Sikh" class="form-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500">
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-groomReligion"></p>
+                                        </div>
+                                    </div>
+
+                                    <div class="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <label for="groomNationality" class="block text-xs font-semibold text-slate-700 mb-1">Nationality</label>
+                                            <input type="text" id="groomNationality" value="Indian" class="form-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500">
+                                        </div>
+                                        <div>
+                                            <label for="groomResidenceDays" class="block text-xs font-semibold text-slate-700 mb-1">District Stay (Days)</label>
+                                            <input type="number" id="groomResidenceDays" min="0" placeholder="e.g. 120" class="form-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500">
+                                        </div>
+                                    </div>
+
+                                    <div class="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <label for="groomPhone" class="block text-xs font-semibold text-slate-700 mb-1">Mobile (+91) <span class="text-rose-500">*</span></label>
+                                            <input type="tel" id="groomPhone" maxlength="10" placeholder="10-digit mobile" class="form-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500">
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-groomPhone"></p>
+                                        </div>
+                                        <div>
+                                            <label for="groomEmail" class="block text-xs font-semibold text-slate-700 mb-1">Email <span class="text-rose-500">*</span></label>
+                                            <input type="email" id="groomEmail" placeholder="name@example.com" class="form-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500">
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-groomEmail"></p>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label for="groomPresentAddress" class="block text-xs font-semibold text-slate-700 mb-1">Present Address <span class="text-rose-500">*</span></label>
+                                        <textarea id="groomPresentAddress" rows="2" placeholder="House No., Street, Locality, City, PIN" class="form-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500"></textarea>
+                                        <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-groomPresentAddress"></p>
+                                    </div>
+
+                                    <div>
+                                        <div class="flex items-center justify-between mb-1">
+                                            <label for="groomPermanentAddress" class="text-xs font-semibold text-slate-700">Permanent Address</label>
+                                            <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer">
+                                                <input type="checkbox" id="groomSameAddress" onchange="copyAddress('groom')" class="rounded border-slate-300 text-gold-600 focus:ring-gold-500">
+                                                Same as present
+                                            </label>
+                                        </div>
+                                        <textarea id="groomPermanentAddress" rows="2" placeholder="Permanent address if different" class="form-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500"></textarea>
+                                    </div>
+                                </div>
+
+                                <!-- BRIDE CARD -->
+                                <div id="bride-card" class="hidden md:block rounded-2xl border border-slate-200 bg-slate-50/40 p-4 sm:p-5 space-y-3.5">
+                                    <div class="flex items-center justify-between pb-2.5 border-b border-slate-200">
+                                        <div class="flex items-center gap-2">
+                                            <span class="w-7 h-7 rounded-lg bg-gold-600 text-white flex items-center justify-center text-xs font-bold">B</span>
+                                            <h3 class="font-bold text-slate-900 text-sm">Bride's Details</h3>
+                                        </div>
+                                        <span id="bride-age-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">Age: --</span>
+                                    </div>
+
+                                    <div>
+                                        <label for="brideName" class="block text-xs font-semibold text-slate-700 mb-1">Full Name <span class="text-rose-500">*</span></label>
+                                        <input type="text" id="brideName" placeholder="As on Aadhaar / 10th Marksheet" class="form-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500">
+                                        <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-brideName"></p>
+                                    </div>
+
+                                    <div>
+                                        <label for="brideParents" class="block text-xs font-semibold text-slate-700 mb-1">Father's / Mother's Name <span class="text-rose-500">*</span></label>
+                                        <input type="text" id="brideParents" placeholder="e.g. Shri Suresh Sharma" class="form-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500">
+                                        <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-brideParents"></p>
+                                    </div>
+
+                                    <div class="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <label for="brideDob" class="block text-xs font-semibold text-slate-700 mb-1">Date of Birth <span class="text-rose-500">*</span></label>
+                                            <input type="date" id="brideDob" onchange="updateAge('bride')" class="form-input w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500">
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-brideDob"></p>
+                                        </div>
+                                        <div>
+                                            <label for="brideMaritalStatus" class="block text-xs font-semibold text-slate-700 mb-1">Marital Status <span class="text-rose-500">*</span></label>
+                                            <select id="brideMaritalStatus" class="form-input w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500">
+                                                <option value="Unmarried">Unmarried</option>
+                                                <option value="Divorced">Divorced</option>
+                                                <option value="Widow">Widow</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div id="bride-age-warning" class="hidden text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
+
+                                    <div class="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <label for="brideOccupation" class="block text-xs font-semibold text-slate-700 mb-1">Occupation</label>
+                                            <input type="text" id="brideOccupation" placeholder="e.g. Architect" class="form-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500">
+                                        </div>
+                                        <div>
+                                            <label for="brideReligion" class="block text-xs font-semibold text-slate-700 mb-1">Religion <span class="text-rose-500">*</span></label>
+                                            <input type="text" id="brideReligion" placeholder="e.g. Hindu / Muslim / Sikh" class="form-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500">
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-brideReligion"></p>
+                                        </div>
+                                    </div>
+
+                                    <div class="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <label for="brideNationality" class="block text-xs font-semibold text-slate-700 mb-1">Nationality</label>
+                                            <input type="text" id="brideNationality" value="Indian" class="form-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500">
+                                        </div>
+                                        <div>
+                                            <label for="brideResidenceDays" class="block text-xs font-semibold text-slate-700 mb-1">District Stay (Days)</label>
+                                            <input type="number" id="brideResidenceDays" min="0" placeholder="e.g. 90" class="form-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500">
+                                        </div>
+                                    </div>
+
+                                    <div class="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <label for="bridePhone" class="block text-xs font-semibold text-slate-700 mb-1">Mobile (+91) <span class="text-rose-500">*</span></label>
+                                            <input type="tel" id="bridePhone" maxlength="10" placeholder="10-digit mobile" class="form-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500">
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-bridePhone"></p>
+                                        </div>
+                                        <div>
+                                            <label for="brideEmail" class="block text-xs font-semibold text-slate-700 mb-1">Email <span class="text-rose-500">*</span></label>
+                                            <input type="email" id="brideEmail" placeholder="name@example.com" class="form-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500">
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-brideEmail"></p>
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label for="bridePresentAddress" class="block text-xs font-semibold text-slate-700 mb-1">Present Address <span class="text-rose-500">*</span></label>
+                                        <textarea id="bridePresentAddress" rows="2" placeholder="House No., Street, Locality, City, PIN" class="form-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500"></textarea>
+                                        <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-bridePresentAddress"></p>
+                                    </div>
+
+                                    <div>
+                                        <div class="flex items-center justify-between mb-1">
+                                            <label for="bridePermanentAddress" class="text-xs font-semibold text-slate-700">Permanent Address</label>
+                                            <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer">
+                                                <input type="checkbox" id="brideSameAddress" onchange="copyAddress('bride')" class="rounded border-slate-300 text-gold-600 focus:ring-gold-500">
+                                                Same as present
+                                            </label>
+                                        </div>
+                                        <textarea id="bridePermanentAddress" rows="2" placeholder="Permanent address if different" class="form-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- STEP 3: Witnesses Details (3 Witnesses) -->
+                        <section id="step-3" class="step-panel hidden">
+                            <div class="mb-6">
+                                <span class="text-xs font-semibold text-gold-700 uppercase tracking-wider">Section 03</span>
+                                <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">Witnesses Details</h2>
+                                <p class="text-sm text-slate-500 mt-1">Under the Special Marriage Act, 1954, <strong>3 adult witnesses</strong> are required to sign in the presence of the Marriage Officer with valid original ID proof.</p>
+                            </div>
+
+                            <div id="witnesses-container" class="space-y-4">
+                                <!-- Rendered via JS -->
+                            </div>
+                        </section>
+
+                        <!-- STEP 4: Document Checklist & Upload UI -->
+                        <section id="step-4" class="step-panel hidden">
+                            <div class="mb-6">
+                                <span class="text-xs font-semibold text-gold-700 uppercase tracking-wider">Section 04</span>
+                                <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">Document Checklist &amp; Upload</h2>
+                                <p class="text-sm text-slate-500 mt-1">Toggle documents you have ready and drag-and-drop scanned copies (JPG, PNG, or PDF). Files remain locally in your browser for privacy.</p>
+                            </div>
+
+                            <div id="documents-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <!-- Rendered via JS -->
+                            </div>
+                        </section>
+
+                        <!-- STEP 5: Declaration, Review & Submit -->
+                        <section id="step-5" class="step-panel hidden">
+                            <div class="mb-6">
+                                <span class="text-xs font-semibold text-gold-700 uppercase tracking-wider">Section 05</span>
+                                <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mt-0.5">Declaration, Review &amp; Submit</h2>
+                                <p class="text-sm text-slate-500 mt-1">Review all sections carefully, use the Edit shortcuts if needed, confirm the legal declaration, and provide your signature.</p>
+                            </div>
+
+                            <div id="review-content" class="space-y-4">
+                                <!-- Dynamically filled summary cards -->
+                            </div>
+
+                            <!-- Declaration & Digital Signature -->
+                            <div class="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-5 space-y-5">
+                                <label class="flex items-start gap-3 cursor-pointer">
+                                    <input type="checkbox" id="declaration" class="mt-1 w-4 h-4 rounded border-slate-300 text-gold-600 focus:ring-gold-500">
+                                    <span class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                                        We hereby solemnly declare that both parties have given free consent to this marriage, neither has a living spouse at present, neither is within the degrees of prohibited relationship, and both meet the statutory age requirement. All statements and documents submitted are true to the best of our knowledge.
+                                    </span>
+                                </label>
+                                <p class="error-msg text-xs text-rose-600 hidden" id="err-declaration"></p>
+
+                                <div class="border-t border-slate-200 pt-4">
+                                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                        <span class="text-sm font-bold text-slate-800">Applicant Signature <span class="text-rose-500">*</span></span>
+                                        <div class="inline-flex rounded-lg bg-slate-200 p-0.5 text-xs font-semibold">
+                                            <button type="button" id="sig-tab-draw" onclick="switchSigMode('draw')" class="px-3 py-1 rounded-md bg-white text-slate-800 shadow-sm transition">Draw Signature</button>
+                                            <button type="button" id="sig-tab-type" onclick="switchSigMode('type')" class="px-3 py-1 rounded-md text-slate-600 transition">Type Signature</button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Draw Mode -->
+                                    <div id="sig-draw-box">
+                                        <div class="relative rounded-xl border-2 border-dashed border-slate-300 bg-white overflow-hidden">
+                                            <canvas id="signature-canvas" class="w-full h-36 block"></canvas>
+                                            <button type="button" onclick="clearSignatureCanvas()" class="absolute top-2 right-2 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">Clear</button>
+                                        </div>
+                                        <p class="text-[11px] text-slate-500 mt-1.5">Sign inside the box above using your mouse or finger.</p>
+                                    </div>
+
+                                    <!-- Type Mode -->
+                                    <div id="sig-type-box" class="hidden">
+                                        <input type="text" id="typedSignature" placeholder="Type your full legal name as signature" class="form-input w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-lg italic font-serif focus:outline-none focus:ring-2 focus:ring-gold-500">
+                                        <p class="text-[11px] text-slate-500 mt-1.5">Typing your full name serves as your digital acknowledgement for this draft application.</p>
+                                    </div>
+                                    <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-signature"></p>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Form Navigation Footer -->
+                        <div class="mt-8 pt-5 border-t border-slate-200 flex items-center justify-between gap-3">
+                            <button type="button" id="btn-prev" onclick="prevStep()" class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition disabled:opacity-40 disabled:cursor-not-allowed">
+                                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                                Previous
+                            </button>
+                            <div class="flex items-center gap-3">
+                                <button type="button" id="btn-next" onclick="nextStep()" class="inline-flex items-center gap-2 px-5 sm:px-6 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-700 text-white font-semibold text-sm shadow-sm transition">
+                                    Next Step
+                                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                                </button>
+                                <button type="submit" id="btn-submit" class="hidden inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gold-600 hover:bg-gold-700 text-white font-semibold text-sm shadow-sm transition">
+                                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                                    Submit Application
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                </form>
+
+                <!-- Receipt Screen (Shown After Submit) -->
+                <div id="receipt-screen" class="hidden receipt-container bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="bg-navy-800 text-white p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-4 border-gold-500">
+                        <div class="flex items-start gap-4">
+                            <div class="w-12 h-12 rounded-full bg-gold-500/20 border border-gold-400/40 flex items-center justify-center shrink-0">
+                                <i data-lucide="check" class="w-7 h-7 text-gold-400"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-xl sm:text-2xl font-bold">Application Submitted Successfully</h2>
+                                <p class="text-slate-300 text-sm mt-1">Court Marriage &amp; Registration Summary Acknowledgement</p>
+                            </div>
+                        </div>
+                        <div class="bg-white/10 border border-white/20 rounded-xl px-4 py-3 text-left sm:text-right shrink-0">
+                            <p class="text-[11px] uppercase tracking-wider text-gold-200 font-semibold">Reference ID</p>
+                            <p id="receipt-ref-id" class="text-lg font-extrabold tracking-wide text-white">CM-2026-00000</p>
+                            <p id="receipt-timestamp" class="text-[11px] text-slate-300 mt-0.5"></p>
+                        </div>
+                    </div>
+
+                    <div id="receipt-body" class="p-6 sm:p-8 space-y-5">
+                        <!-- Dynamically filled -->
+                    </div>
+
+                    <div class="no-print bg-slate-50 border-t border-slate-200 px-6 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-3">
+                        <button type="button" onclick="resetToNew()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-100 transition">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            New Application
+                        </button>
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <button type="button" onclick="downloadReceipt()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-gold-300 bg-gold-50 text-gold-700 text-sm font-semibold hover:bg-gold-100 transition">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                Download Summary
+                            </button>
+                            <button type="button" onclick="window.print()" class="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-navy-800 text-white text-sm font-semibold hover:bg-navy-700 transition">
+                                <i data-lucide="printer" class="w-4 h-4"></i>
+                                Print Receipt
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right Desktop Sidebar: Official Portals Quick-Reference -->
+            <aside class="no-print hidden lg:block lg:col-span-4 xl:col-span-3 space-y-5 sticky top-24">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                    <div class="flex items-center gap-2 mb-3">
+                        <i data-lucide="landmark" class="w-5 h-5 text-gold-600"></i>
+                        <h3 class="font-bold text-slate-900 text-sm">Official Government Portals</h3>
+                    </div>
+                    <p class="text-xs text-slate-500 mb-4">Quick links to submit official fee challans, download forms, and book SRO slots.</p>
+
+                    <div class="space-y-2.5">
+                        <a href="https://igrsup.gov.in" target="_blank" rel="noopener noreferrer" class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:border-gold-500 hover:bg-gold-50/40 transition group">
+                            <div class="w-8 h-8 rounded-lg bg-navy-50 text-navy-700 flex items-center justify-center shrink-0 group-hover:bg-gold-100 group-hover:text-gold-700">
+                                <i data-lucide="file-check" class="w-4 h-4"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-slate-800 flex items-center gap-1">IGRSUP <i data-lucide="external-link" class="w-3 h-3 text-slate-400"></i></p>
+                                <p class="text-[11px] text-slate-500 leading-snug">UP Marriage Registration &amp; stamp portal</p>
+                            </div>
+                        </a>
+
+                        <a href="https://edistrict.up.gov.in" target="_blank" rel="noopener noreferrer" class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:border-gold-500 hover:bg-gold-50/40 transition group">
+                            <div class="w-8 h-8 rounded-lg bg-navy-50 text-navy-700 flex items-center justify-center shrink-0 group-hover:bg-gold-100 group-hover:text-gold-700">
+                                <i data-lucide="globe" class="w-4 h-4"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-slate-800 flex items-center gap-1">UP e-District <i data-lucide="external-link" class="w-3 h-3 text-slate-400"></i></p>
+                                <p class="text-[11px] text-slate-500 leading-snug">Citizen certificates &amp; affidavit verification</p>
+                            </div>
+                        </a>
+
+                        <a href="https://edistrict.delhigovt.nic.in" target="_blank" rel="noopener noreferrer" class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:border-gold-500 hover:bg-gold-50/40 transition group">
+                            <div class="w-8 h-8 rounded-lg bg-navy-50 text-navy-700 flex items-center justify-center shrink-0 group-hover:bg-gold-100 group-hover:text-gold-700">
+                                <i data-lucide="building-2" class="w-4 h-4"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-slate-800 flex items-center gap-1">Delhi e-District <i data-lucide="external-link" class="w-3 h-3 text-slate-400"></i></p>
+                                <p class="text-[11px] text-slate-500 leading-snug">Delhi District Marriage Registration &amp; appointments</p>
+                            </div>
+                        </a>
+
+                        <a href="https://www.india.gov.in" target="_blank" rel="noopener noreferrer" class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:border-gold-500 hover:bg-gold-50/40 transition group">
+                            <div class="w-8 h-8 rounded-lg bg-navy-50 text-navy-700 flex items-center justify-center shrink-0 group-hover:bg-gold-100 group-hover:text-gold-700">
+                                <i data-lucide="shield" class="w-4 h-4"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-slate-800 flex items-center gap-1">National Portal of India <i data-lucide="external-link" class="w-3 h-3 text-slate-400"></i></p>
+                                <p class="text-[11px] text-slate-500 leading-snug">Official acts, rules &amp; citizen services</p>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Statutory Reminder Card -->
+                <div class="bg-navy-800 text-slate-200 rounded-2xl p-4 border border-slate-700">
+                    <div class="flex items-center gap-2 text-gold-400 font-semibold text-xs mb-2">
+                        <i data-lucide="clock" class="w-4 h-4"></i>
+                        30-Day Rule Reminder
+                    </div>
+                    <p class="text-[11px] leading-relaxed text-slate-300">
+                        Under the <strong>Special Marriage Act, 1954</strong>, once notice is published by the Marriage Officer, solemnization can occur after <strong>30 days</strong> if no valid objection is received.
+                    </p>
+                </div>
+            </aside>
+
+        </div>
+    </main>
+
+    <!-- Mobile Modal: Official Portals -->
+    <div id="portal-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="landmark" class="w-5 h-5 text-gold-600"></i>
+                    <h3 class="font-bold text-slate-900">Official Government Portals</h3>
+                </div>
+                <button type="button" onclick="closePortalModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-3 max-h-[70vh] overflow-y-auto custom-scroll">
+                <a href="https://igrsup.gov.in" target="_blank" rel="noopener noreferrer" class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 hover:bg-gold-50/50 transition">
+                    <i data-lucide="file-check" class="w-5 h-5 text-gold-600 shrink-0 mt-0.5"></i>
+                    <div>
+                        <p class="text-sm font-bold text-slate-800">IGRSUP (igrsup.gov.in)</p>
+                        <p class="text-xs text-slate-500">UP Marriage Registration &amp; stamp duty</p>
+                    </div>
+                </a>
+                <a href="https://edistrict.up.gov.in" target="_blank" rel="noopener noreferrer" class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 hover:bg-gold-50/50 transition">
+                    <i data-lucide="globe" class="w-5 h-5 text-gold-600 shrink-0 mt-0.5"></i>
+                    <div>
+                        <p class="text-sm font-bold text-slate-800">UP e-District</p>
+                        <p class="text-xs text-slate-500">Citizen certificates &amp; affidavit verification</p>
+                    </div>
+                </a>
+                <a href="https://edistrict.delhigovt.nic.in" target="_blank" rel="noopener noreferrer" class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 hover:bg-gold-50/50 transition">
+                    <i data-lucide="building-2" class="w-5 h-5 text-gold-600 shrink-0 mt-0.5"></i>
+                    <div>
+                        <p class="text-sm font-bold text-slate-800">Delhi e-District</p>
+                        <p class="text-xs text-slate-500">Delhi District Marriage Registration</p>
+                    </div>
+                </a>
+                <a href="https://www.india.gov.in" target="_blank" rel="noopener noreferrer" class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 hover:bg-gold-50/50 transition">
+                    <i data-lucide="shield" class="w-5 h-5 text-gold-600 shrink-0 mt-0.5"></i>
+                    <div>
+                        <p class="text-sm font-bold text-slate-800">National Portal of India</p>
+                        <p class="text-xs text-slate-500">Official acts, rules &amp; citizen services</p>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <footer class="no-print py-6 text-center text-xs text-slate-500 border-t border-slate-200 bg-white mt-auto">
+        <p>&copy; 2026 VivahVerify — Court Marriage Online Application Portal (Demo / Pre-filing Assistant).</p>
+    </footer>
+
+    <script>
+        // --- Constants & State ---
+        const DRAFT_KEY = 'vivahverify_cm_draft_v1';
+        let currentStep = 1;
+        const totalSteps = 5;
+        let sigMode = 'draw';
+        let hasDrawnSignature = false;
+        let lastSubmission = null;
+
+        const districtsByState = {
+            'Uttar Pradesh': [
+                'Ghaziabad', 'Gautam Buddha Nagar (Noida)', 'Lucknow', 'Hapur', 'Meerut',
+                'Bulandshahr', 'Agra', 'Kanpur Nagar', 'Varanasi', 'Prayagraj', 'Other District'
+            ],
+            'Delhi (NCT)': [
+                'New Delhi', 'Central Delhi', 'East Delhi', 'North Delhi',
+                'North East Delhi', 'North West Delhi', 'Shahdara', 'South Delhi', 'South East Delhi', 'South West Delhi', 'West Delhi'
+            ],
+            'Haryana (NCR)': [
+                'Gurugram', 'Faridabad', 'Sonipat', 'Jhajjar', 'Other District'
+            ]
+        };
+
+        const sroSuggestionsByDistrict = {
+            'Ghaziabad': ['ADM (City) / Marriage Officer, Ghaziabad', 'Sub-Registrar I, Ghaziabad', 'Sub-Registrar IV, Ghaziabad'],
+            'Gautam Buddha Nagar (Noida)': ['ADM / Marriage Officer, Surajpur, Greater Noida', 'Sub-Registrar, Sector 33 Noida'],
+            'New Delhi': ['Marriage Officer / DM Office, Jamnagar House', 'Sub-Registrar, Parliament Street'],
+            'Lucknow': ['ADM / Marriage Officer, Collectorate Lucknow', 'Sub-Registrar Sadar, Lucknow']
+        };
+
+        const documentChecklist = [
+            { id: 'ageProof', title: 'Age Proof (Both Parties)', desc: '10th Marksheet, Birth Certificate, or Passport', required: true },
+            { id: 'addressProof', title: 'Address Proof (Both Parties)', desc: 'Aadhaar Card, Voter ID, Driving License, or Rent Agreement', required: true },
+            { id: 'photos', title: 'Passport-size Photographs', desc: 'Recent color photos (4 each of Bride & Groom)', required: true },
+            { id: 'affidavit', title: 'Affidavit of Marital Status', desc: 'Declaring unmarried status & non-prohibited relationship', required: true },
+            { id: 'divorceDeath', title: 'Divorce Decree / Death Cert.', desc: 'Applicable only if divorced or widowed previously', required: false },
+            { id: 'witnessIds', title: 'Witness ID & Address Proofs', desc: 'Aadhaar / PAN / Voter ID copies for all 3 witnesses', required: true }
+        ];
+
+        // { [docId]: { checked: bool, file: { name, size, type, previewUrl } | null } }
+        let docsState = {};
+        documentChecklist.forEach(d => {
+            docsState[d.id] = { checked: false, file: null };
+        });
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateDistricts();
+            renderWitnesses();
+            renderDocuments();
+            initSignatureCanvas();
+            updateStepperUI();
+
+            // Set default appointment date to 7 days from today
+            const aptInput = document.getElementById('appointmentDate');
+            if (!aptInput.value) {
+                const d = new Date();
+                d.setDate(d.getDate() + 7);
+                aptInput.value = d.toISOString().split('T')[0];
+            }
+
+            // Auto-restore if draft exists
+            if (localStorage.getItem(DRAFT_KEY)) {
+                restoreDraft(false);
+            }
+
+            // Auto-save listener
+            const form = document.getElementById('marriage-form');
+            form.addEventListener('input', () => saveDraft(false));
+            form.addEventListener('change', () => saveDraft(false));
+            form.addEventListener('submit', handleSubmit);
+        });
+
+        // --- Step 1 Helpers ---
+        function handleActChange() {
+            const act = document.getElementById('marriageAct').value;
+            const banner = document.getElementById('act-notice-banner');
+            if (act === 'Special Marriage Act, 1954') {
+                banner.innerHTML = `<i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i><span><strong>Special Marriage Act, 1954:</strong> Requires a mandatory <strong>30-day public notice</strong> period, <strong>3 witnesses</strong>, and at least one party must reside in the selected district for 30+ days prior to notice.</span>`;
+                banner.classList.remove('hidden');
+                lucide.createIcons();
+            } else if (act === 'Hindu Marriage Act, 1955') {
+                banner.innerHTML = `<i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i><span><strong>Hindu Marriage Act, 1955:</strong> Applicable for registration of solemnized marriages. Typically requires wedding invitation card, photographs, and 2 witnesses.</span>`;
+                banner.classList.remove('hidden');
+                lucide.createIcons();
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        function updateDistricts(selectedValue = '') {
+            const state = document.getElementById('state').value;
+            const distSelect = document.getElementById('district');
+            const list = districtsByState[state] || ['Other District'];
+            distSelect.innerHTML = list.map(d => `<option value="${d}">${d}</option>`).join('');
+            if (selectedValue && list.includes(selectedValue)) {
+                distSelect.value = selectedValue;
+            }
+            updateSroSuggestions();
+        }
+
+        function updateSroSuggestions() {
+            const dist = document.getElementById('district').value;
+            const datalist = document.getElementById('sro-list');
+            const suggestions = sroSuggestionsByDistrict[dist] || [`Marriage Officer / ADM Office, ${dist}`, `Sub-Registrar Sadar, ${dist}`];
+            datalist.innerHTML = suggestions.map(s => `<option value="${s}">`).join('');
+        }
+
+        // --- Step 2 Helpers ---
+        function switchPartyTab(party) {
+            const groomCard = document.getElementById('groom-card');
+            const brideCard = document.getElementById('bride-card');
+            const groomBtn = document.getElementById('tab-groom-btn');
+            const brideBtn = document.getElementById('tab-bride-btn');
+
+            if (party === 'groom') {
+                groomCard.classList.remove('hidden');
+                brideCard.classList.add('hidden');
+                groomBtn.className = 'flex-1 py-2 text-xs font-bold rounded-lg bg-white text-navy-800 shadow-sm transition';
+                brideBtn.className = 'flex-1 py-2 text-xs font-bold rounded-lg text-slate-500 transition';
+            } else {
+                brideCard.classList.remove('hidden');
+                groomCard.classList.add('hidden');
+                brideBtn.className = 'flex-1 py-2 text-xs font-bold rounded-lg bg-white text-navy-800 shadow-sm transition';
+                groomBtn.className = 'flex-1 py-2 text-xs font-bold rounded-lg text-slate-500 transition';
+            }
+        }
+
+        function calculateAge(dobString) {
+            if (!dobString) return null;
+            const dob = new Date(dobString);
+            const today = new Date();
+            let age = today.getFullYear() - dob.getFullYear();
+            const m = today.getMonth() - dob.getMonth();
+            if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) {
+                age--;
+            }
+            return age;
+        }
+
+        function updateAge(party) {
+            const dobVal = document.getElementById(`${party}Dob`).value;
+            const badge = document.getElementById(`${party}-age-badge`);
+            const warning = document.getElementById(`${party}-age-warning`);
+            const minAge = party === 'groom' ? 21 : 18;
+            const age = calculateAge(dobVal);
+
+            if (age === null || isNaN(age)) {
+                badge.textContent = 'Age: --';
+                badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-600';
+                warning.classList.add('hidden');
+                return;
+            }
+
+            badge.textContent = `Age: ${age} yrs`;
+            if (age < minAge) {
+                badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700';
+                warning.textContent = `Eligibility Warning: Minimum legal age for ${party === 'groom' ? 'Groom' : 'Bride'} is ${minAge} years (currently ${age}).`;
+                warning.classList.remove('hidden');
+            } else {
+                badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+                warning.classList.add('hidden');
+            }
+        }
+
+        function copyAddress(party) {
+            const same = document.getElementById(`${party}SameAddress`).checked;
+            if (same) {
+                document.getElementById(`${party}PermanentAddress`).value = document.getElementById(`${party}PresentAddress`).value;
+            }
+        }
+
+        // --- Step 3: Witnesses ---
+        function renderWitnesses() {
+            const container = document.getElementById('witnesses-container');
+            container.innerHTML = [1, 2, 3].map(n => `
+                <div class="rounded-2xl border border-slate-200 bg-slate-50/50 p-4 sm:p-5">
+                    <div class="flex items-center justify-between mb-3.5 pb-2 border-b border-slate-200">
+                        <div class="flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-lg bg-navy-800 text-gold-400 flex items-center justify-center text-xs font-bold">W${n}</span>
+                            <h3 class="font-bold text-slate-900 text-sm">Witness ${n} Details</h3>
+                        </div>
+                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${n <= 2 ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-700'}">${n <= 2 ? 'Required' : 'Required (SMA)'}</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                        <div>
+                            <label for="w${n}Name" class="block text-xs font-semibold text-slate-700 mb-1">Full Name <span class="text-rose-500">*</span></label>
+                            <input type="text" id="w${n}Name" placeholder="Witness full name" class="form-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500">
+                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-w${n}Name"></p>
+                        </div>
+                        <div>
+                            <label for="w${n}Father" class="block text-xs font-semibold text-slate-700 mb-1">Father's Name <span class="text-rose-500">*</span></label>
+                            <input type="text" id="w${n}Father" placeholder="Father's name" class="form-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500">
+                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-w${n}Father"></p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label for="w${n}Age" class="block text-xs font-semibold text-slate-700 mb-1">Age <span class="text-rose-500">*</span></label>
+                                <input type="number" id="w${n}Age" min="18" max="110" placeholder="18+" class="form-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500">
+                                <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-w${n}Age"></p>
+                            </div>
+                            <div>
+                                <label for="w${n}Phone" class="block text-xs font-semibold text-slate-700 mb-1">Phone <span class="text-rose-500">*</span></label>
+                                <input type="tel" id="w${n}Phone" maxlength="10" placeholder="10-digit" class="form-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500">
+                                <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-w${n}Phone"></p>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="w${n}Relation" class="block text-xs font-semibold text-slate-700 mb-1">Relation / Occupation</label>
+                            <input type="text" id="w${n}Relation" placeholder="e.g. Friend / Uncle / Service" class="form-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500">
+                        </div>
+                        <div>
+                            <label for="w${n}IdType" class="block text-xs font-semibold text-slate-700 mb-1">ID Proof Type</label>
+                            <select id="w${n}IdType" class="form-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500">
+                                <option value="Aadhaar Card">Aadhaar Card</option>
+                                <option value="PAN Card">PAN Card</option>
+                                <option value="Voter ID">Voter ID</option>
+                                <option value="Passport">Passport</option>
+                                <option value="Driving License">Driving License</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="w${n}IdNo" class="block text-xs font-semibold text-slate-700 mb-1">ID Number <span class="text-rose-500">*</span></label>
+                            <input type="text" id="w${n}IdNo" placeholder="e.g. XXXX-XXXX-1234" class="form-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500">
+                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-w${n}IdNo"></p>
+                        </div>
+                        <div class="sm:col-span-2 lg:col-span-3">
+                            <label for="w${n}Address" class="block text-xs font-semibold text-slate-700 mb-1">Full Address</label>
+                            <input type="text" id="w${n}Address" placeholder="Residential address of Witness ${n}" class="form-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gold-500">
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- Step 4: Documents ---
+        function renderDocuments() {
+            const container = document.getElementById('documents-grid');
+            container.innerHTML = documentChecklist.map(doc => {
+                const st = docsState[doc.id] || { checked: false, file: null };
+                const f = st.file;
+                return `
+                    <div id="doc-card-${doc.id}"
+                         ondragover="handleDragOver(event, '${doc.id}')"
+                         ondragleave="handleDragLeave(event, '${doc.id}')"
+                         ondrop="handleDrop(event, '${doc.id}')"
+                         class="rounded-2xl border-2 border-dashed ${f || st.checked ? 'border-gold-400 bg-gold-50/30' : 'border-slate-200 bg-slate-50/60'} p-4 transition flex flex-col justify-between gap-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <label class="flex items-start gap-2.5 cursor-pointer">
+                                <input type="checkbox" ${st.checked ? 'checked' : ''} onchange="toggleDocCheck('${doc.id}', this.checked)" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-gold-600 focus:ring-gold-500">
+                                <div>
+                                    <p class="text-sm font-bold text-slate-800 flex flex-wrap items-center gap-1.5">
+                                        ${doc.title}
+                                        ${doc.required ? '<span class="text-[10px] font-semibold bg-navy-100 text-navy-700 px-1.5 py-0.5 rounded">Mandatory</span>' : '<span class="text-[10px] font-semibold bg-slate-200 text-slate-600 px-1.5 py-0.5 rounded">If Applicable</span>'}
+                                    </p>
+                                    <p class="text-xs text-slate-500 mt-0.5">${doc.desc}</p>
+                                </div>
+                            </label>
+                        </div>
+
+                        ${f ? `
+                            <div class="flex items-center justify-between gap-2 bg-white border border-gold-200 rounded-xl px-3 py-2">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    ${f.previewUrl && f.type.startsWith('image/')
+                                        ? `<img src="${f.previewUrl}" alt="preview" class="w-9 h-9 rounded-lg object-cover border border-slate-200 shrink-0">`
+                                        : `<div class="w-9 h-9 rounded-lg bg-navy-50 text-navy-700 flex items-center justify-center shrink-0"><i data-lucide="file-text" class="w-4 h-4"></i></div>`}
+                                    <div class="min-w-0">
+                                        <p class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(f.name)}</p>
+                                        <p class="text-[10px] text-slate-500">${f.size} • <span class="uppercase">${f.ext}</span></p>
+                                    </div>
+                                </div>
+                                <button type="button" onclick="removeDocFile('${doc.id}')" class="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg shrink-0" title="Remove">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        ` : `
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[11px] text-slate-500">Drop PDF / JPG / PNG</span>
+                                <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition">
+                                    <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                                    Attach File
+                                    <input type="file" accept=".pdf,.jpg,.jpeg,.png" class="hidden" onchange="handleDocSelect(event, '${doc.id}')">
+                                </label>
+                            </div>
+                        `}
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function toggleDocCheck(docId, checked) {
+            docsState[docId].checked = checked;
+            renderDocuments();
+            saveDraft(false);
+        }
+
+        function formatBytes(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / 1048576).toFixed(2) + ' MB';
+        }
+
+        function processDocFile(docId, file) {
+            if (!file) return;
+            const ext = file.name.split('.').pop() || 'FILE';
+            const previewUrl = file.type.startsWith('image/') ? URL.createObjectURL(file) : null;
+            docsState[docId] = {
+                checked: true,
+                file: {
+                    name: file.name,
+                    size: formatBytes(file.size),
+                    type: file.type,
+                    ext: ext,
+                    previewUrl
+                }
+            };
+            renderDocuments();
+            saveDraft(false);
+            showToast(`Uploaded "${file.name}"`, 'success');
+        }
+
+        function handleDocSelect(e, docId) { processDocFile(docId, e.target.files[0]); }
+        function handleDragOver(e, docId) { e.preventDefault(); document.getElementById(`doc-card-${docId}`).classList.add('dropzone-active'); }
+        function handleDragLeave(e, docId) { e.preventDefault(); document.getElementById(`doc-card-${docId}`).classList.remove('dropzone-active'); }
+        function handleDrop(e, docId) {
+            e.preventDefault();
+            document.getElementById(`doc-card-${docId}`).classList.remove('dropzone-active');
+            processDocFile(docId, e.dataTransfer.files[0]);
+        }
+        function removeDocFile(docId) {
+            docsState[docId].file = null;
+            renderDocuments();
+            saveDraft(false);
+            showToast('File removed', 'info');
+        }
+
+        // --- Step 5: Signature Canvas ---
+        let canvas, ctx, isDrawing = false;
+
+        function initSignatureCanvas() {
+            canvas = document.getElementById('signature-canvas');
+            ctx = canvas.getContext('2d');
+
+            const resizeCanvas = () => {
+                const ratio = window.devicePixelRatio || 1;
+                const rect = canvas.getBoundingClientRect();
+                if (rect.width === 0) return;
+                canvas.width = rect.width * ratio;
+                canvas.height = rect.height * ratio;
+                ctx.scale(ratio, ratio);
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 2.2;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+            };
+
+            window.addEventListener('resize', resizeCanvas);
+            setTimeout(resizeCanvas, 200);
+
+            const getPos = (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                return { x: clientX - rect.left, y: clientY - rect.top };
+            };
+
+            const start = (e) => {
+                isDrawing = true;
+                hasDrawnSignature = true;
+                const pos = getPos(e);
+                ctx.beginPath();
+                ctx.moveTo(pos.x, pos.y);
+                e.preventDefault();
+            };
+
+            const draw = (e) => {
+                if (!isDrawing) return;
+                const pos = getPos(e);
+                ctx.lineTo(pos.x, pos.y);
+                ctx.stroke();
+                e.preventDefault();
+            };
+
+            const stop = () => { isDrawing = false; };
+
+            canvas.addEventListener('mousedown', start);
+            canvas.addEventListener('mousemove', draw);
+            window.addEventListener('mouseup', stop);
+
+            canvas.addEventListener('touchstart', start, { passive: false });
+            canvas.addEventListener('touchmove', draw, { passive: false });
+            window.addEventListener('touchend', stop);
+        }
+
+        function clearSignatureCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            hasDrawnSignature = false;
+        }
+
+        function switchSigMode(mode) {
+            sigMode = mode;
+            const drawBox = document.getElementById('sig-draw-box');
+            const typeBox = document.getElementById('sig-type-box');
+            const drawTab = document.getElementById('sig-tab-draw');
+            const typeTab = document.getElementById('sig-tab-type');
+
+            if (mode === 'draw') {
+                drawBox.classList.remove('hidden');
+                typeBox.classList.add('hidden');
+                drawTab.className = 'px-3 py-1 rounded-md bg-white text-slate-800 shadow-sm transition';
+                typeTab.className = 'px-3 py-1 rounded-md text-slate-600 transition';
+            } else {
+                typeBox.classList.remove('hidden');
+                drawBox.classList.add('hidden');
+                typeTab.className = 'px-3 py-1 rounded-md bg-white text-slate-800 shadow-sm transition';
+                drawTab.className = 'px-3 py-1 rounded-md text-slate-600 transition';
+            }
+        }
+
+        // --- Validation ---
+        function clearErrors() {
+            document.querySelectorAll('.error-msg').forEach(el => {
+                el.textContent = '';
+                el.classList.add('hidden');
+            });
+            document.querySelectorAll('.form-input').forEach(el => {
+                el.classList.remove('border-rose-500', 'ring-1', 'ring-rose-500');
+            });
+        }
+
+        function setError(id, msg) {
+            const err = document.getElementById(`err-${id}`);
+            const el = document.getElementById(id);
+            if (err) { err.textContent = msg; err.classList.remove('hidden'); }
+            if (el) { el.classList.add('border-rose-500', 'ring-1', 'ring-rose-500'); }
+        }
+
+        function validateStep(step) {
+            clearErrors();
+            let valid = true;
+
+            if (step === 1) {
+                if (!document.getElementById('sroOffice').value.trim()) { setError('sroOffice', 'Enter the Marriage Officer / Sub-Registrar office.'); valid = false; }
+                if (!document.getElementById('appointmentDate').value) { setError('appointmentDate', 'Select a preferred date.'); valid = false; }
+            }
+
+            if (step === 2) {
+                ['groom', 'bride'].forEach(p => {
+                    const name = document.getElementById(`${p}Name`).value.trim();
+                    const parents = document.getElementById(`${p}Parents`).value.trim();
+                    const dob = document.getElementById(`${p}Dob`).value;
+                    const religion = document.getElementById(`${p}Religion`).value.trim();
+                    const phone = document.getElementById(`${p}Phone`).value.trim();
+                    const email = document.getElementById(`${p}Email`).value.trim();
+                    const addr = document.getElementById(`${p}PresentAddress`).value.trim();
+                    const minAge = p === 'groom' ? 21 : 18;
+                    const age = calculateAge(dob);
+
+                    if (!name) { setError(`${p}Name`, 'Full name is required.'); valid = false; }
+                    if (!parents) { setError(`${p}Parents`, 'Parent name is required.'); valid = false; }
+                    if (!dob) { setError(`${p}Dob`, 'Date of birth is required.'); valid = false; }
+                    else if (age < minAge) { setError(`${p}Dob`, `Minimum legal age is ${minAge} yrs.`); valid = false; }
+                    if (!religion) { setError(`${p}Religion`, 'Religion is required.'); valid = false; }
+                    if (!/^[6-9]\d{9}$/.test(phone)) { setError(`${p}Phone`, 'Valid 10-digit mobile required.'); valid = false; }
+                    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setError(`${p}Email`, 'Valid email required.'); valid = false; }
+                    if (!addr) { setError(`${p}PresentAddress`, 'Present address is required.'); valid = false; }
+                });
+            }
+
+            if (step === 3) {
+                const act = document.getElementById('marriageAct').value;
+                const reqCount = act === 'Special Marriage Act, 1954' ? 3 : 2;
+                for (let n = 1; n <= reqCount; n++) {
+                    if (!document.getElementById(`w${n}Name`).value.trim()) { setError(`w${n}Name`, 'Required.'); valid = false; }
+                    if (!document.getElementById(`w${n}Father`).value.trim()) { setError(`w${n}Father`, 'Required.'); valid = false; }
+                    const age = Number(document.getElementById(`w${n}Age`).value);
+                    if (!age || age < 18) { setError(`w${n}Age`, 'Must be 18+.'); valid = false; }
+                    if (!/^[6-9]\d{9}$/.test(document.getElementById(`w${n}Phone`).value.trim())) { setError(`w${n}Phone`, 'Invalid phone.'); valid = false; }
+                    if (!document.getElementById(`w${n}IdNo`).value.trim()) { setError(`w${n}IdNo`, 'ID number required.'); valid = false; }
+                }
+            }
+
+            if (step === 5) {
+                if (!document.getElementById('declaration').checked) {
+                    setError('declaration', 'You must accept the legal declaration to submit.');
+                    valid = false;
+                }
+                const typed = document.getElementById('typedSignature').value.trim();
+                if (sigMode === 'draw' && !hasDrawnSignature) {
+                    setError('signature', 'Please draw your signature in the box or switch to Type Signature.');
+                    valid = false;
+                } else if (sigMode === 'type' && typed.length < 3) {
+                    setError('signature', 'Please type your full name as your signature.');
+                    valid = false;
+                }
+            }
+
+            if (!valid) showToast('Please correct the highlighted fields before continuing.', 'error');
+            return valid;
+        }
+
+        // --- Navigation ---
+        function nextStep() {
+            if (!validateStep(currentStep)) return;
+            if (currentStep < totalSteps) {
+                currentStep++;
+                updateStepperUI();
+                if (currentStep === 5) {
+                    renderReview();
+                    // Ensure canvas resizes properly when shown
+                    setTimeout(() => window.dispatchEvent(new Event('resize')), 50);
+                }
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function prevStep() {
+            if (currentStep > 1) {
+                currentStep--;
+                updateStepperUI();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function goToStep(step) {
+            if (step <= currentStep || (step === currentStep + 1 && validateStep(currentStep))) {
+                currentStep = step;
+                updateStepperUI();
+                if (currentStep === 5) {
+                    renderReview();
+                    setTimeout(() => window.dispatchEvent(new Event('resize')), 50);
+                }
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function updateStepperUI() {
+            for (let i = 1; i <= totalSteps; i++) {
+                document.getElementById(`step-${i}`).classList.toggle('hidden', i !== currentStep);
+            }
+
+            document.querySelectorAll('.step-indicator').forEach(btn => {
+                const s = Number(btn.dataset.step);
+                const circle = btn.querySelector('.step-circle');
+                const label = btn.querySelector('.step-label');
+
+                circle.className = 'step-circle w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-xs sm:text-sm font-bold border-2 transition';
+                label.className = 'step-label text-[10px] sm:text-xs font-medium text-center leading-tight';
+
+                if (s < currentStep) {
+                    circle.classList.add('bg-gold-600', 'border-gold-600', 'text-white');
+                    circle.textContent = '✓';
+                    label.classList.add('text-gold-700');
+                } else if (s === currentStep) {
+                    circle.classList.add('bg-navy-800', 'border-navy-800', 'text-white', 'ring-4', 'ring-gold-100');
+                    circle.textContent = s;
+                    label.classList.add('text-navy-800', 'font-bold');
+                } else {
+                    circle.classList.add('bg-white', 'border-slate-300', 'text-slate-400');
+                    circle.textContent = s;
+                    label.classList.add('text-slate-400');
+                }
+            });
+
+            document.getElementById('step-counter-label').textContent = `Step ${currentStep} of ${totalSteps}`;
+            document.getElementById('progress-bar').style.width = `${(currentStep / totalSteps) * 100}%`;
+            document.getElementById('btn-prev').disabled = currentStep === 1;
+            document.getElementById('btn-next').classList.toggle('hidden', currentStep === totalSteps);
+            document.getElementById('btn-submit').classList.toggle('hidden', currentStep !== totalSteps);
+        }
+
+        // --- Data Collection & Summary ---
+        function collectData() {
+            const witnesses = [1, 2, 3].map(n => ({
+                name: document.getElementById(`w${n}Name`).value.trim(),
+                father: document.getElementById(`w${n}Father`).value.trim(),
+                age: document.getElementById(`w${n}Age`).value.trim(),
+                phone: document.getElementById(`w${n}Phone`).value.trim(),
+                relation: document.getElementById(`w${n}Relation`).value.trim(),
+                idType: document.getElementById(`w${n}IdType`).value,
+                idNo: document.getElementById(`w${n}IdNo`).value.trim(),
+                address: document.getElementById(`w${n}Address`).value.trim()
+            }));
+
+            return {
+                marriageAct: document.getElementById('marriageAct').value,
+                applicationType: document.querySelector('input[name="applicationType"]:checked')?.value || '',
+                state: document.getElementById('state').value,
+                district: document.getElementById('district').value,
+                sroOffice: document.getElementById('sroOffice').value.trim(),
+                appointmentDate: document.getElementById('appointmentDate').value,
+                groom: {
+                    name: document.getElementById('groomName').value.trim(),
+                    parents: document.getElementById('groomParents').value.trim(),
+                    dob: document.getElementById('groomDob').value,
+                    age: calculateAge(document.getElementById('groomDob').value),
+                    maritalStatus: document.getElementById('groomMaritalStatus').value,
+                    occupation: document.getElementById('groomOccupation').value.trim(),
+                    religion: document.getElementById('groomReligion').value.trim(),
+                    nationality: document.getElementById('groomNationality').value.trim(),
+                    residenceDays: document.getElementById('groomResidenceDays').value.trim(),
+                    phone: document.getElementById('groomPhone').value.trim(),
+                    email: document.getElementById('groomEmail').value.trim(),
+                    presentAddress: document.getElementById('groomPresentAddress').value.trim(),
+                    permanentAddress: document.getElementById('groomPermanentAddress').value.trim()
+                },
+                bride: {
+                    name: document.getElementById('brideName').value.trim(),
+                    parents: document.getElementById('brideParents').value.trim(),
+                    dob: document.getElementById('brideDob').value,
+                    age: calculateAge(document.getElementById('brideDob').value),
+                    maritalStatus: document.getElementById('brideMaritalStatus').value,
+                    occupation: document.getElementById('brideOccupation').value.trim(),
+                    religion: document.getElementById('brideReligion').value.trim(),
+                    nationality: document.getElementById('brideNationality').value.trim(),
+                    residenceDays: document.getElementById('brideResidenceDays').value.trim(),
+                    phone: document.getElementById('bridePhone').value.trim(),
+                    email: document.getElementById('brideEmail').value.trim(),
+                    presentAddress: document.getElementById('bridePresentAddress').value.trim(),
+                    permanentAddress: document.getElementById('bridePermanentAddress').value.trim()
+                },
+                witnesses,
+                docsState,
+                typedSignature: document.getElementById('typedSignature').value.trim()
+            };
+        }
+
+        function buildSummaryHTML(d, withEdit = false) {
+            const editBtn = (step) => withEdit
+                ? `<button type="button" onclick="goToStep(${step})" class="text-xs font-semibold text-gold-700 hover:underline">Edit</button>`
+                : '';
+
+            const witnessRows = d.witnesses.filter(w => w.name).map((w, idx) => `
+                <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs">
+                    <p class="font-bold text-slate-800">Witness ${idx + 1}: ${escapeHtml(w.name)} (${escapeHtml(w.age)} yrs)</p>
+                    <p class="text-slate-600 mt-0.5">S/o ${escapeHtml(w.father)} • +91 ${escapeHtml(w.phone)} • ${escapeHtml(w.idType)}: ${escapeHtml(w.idNo)}</p>
+                </div>
+            `).join('') || '<p class="text-xs text-slate-500 italic">No witnesses added.</p>';
+
+            const docRows = documentChecklist.map(doc => {
+                const st = d.docsState[doc.id] || {};
+                const statusText = st.file
+                    ? `<span class="text-emerald-700 font-semibold">${escapeHtml(st.file.name)} (${st.file.size})</span>`
+                    : (st.checked ? `<span class="text-amber-700 font-semibold">Marked Ready</span>` : `<span class="text-slate-400">Pending</span>`);
+                return `<li class="flex items-center justify-between gap-2 text-xs py-1.5 border-b border-slate-100 last:border-0"><span class="font-medium text-slate-700">${doc.title}</span>${statusText}</li>`;
+            }).join('');
+
+            return `
+                <div class="rounded-xl border border-slate-200 overflow-hidden">
+                    <div class="bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">1. Marriage Type &amp; Jurisdiction</h4>
+                        ${editBtn(1)}
+                    </div>
+                    <div class="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div><span class="text-slate-500 block">Applicable Act</span><strong class="text-slate-900">${escapeHtml(d.marriageAct)}</strong></div>
+                        <div><span class="text-slate-500 block">Application Type</span><strong class="text-gold-700">${escapeHtml(d.applicationType)}</strong></div>
+                        <div><span class="text-slate-500 block">Jurisdiction</span><strong class="text-slate-900">${escapeHtml(d.district)}, ${escapeHtml(d.state)}</strong></div>
+                        <div><span class="text-slate-500 block">Office &amp; Preferred Date</span><strong class="text-slate-900">${escapeHtml(d.sroOffice)} • ${escapeHtml(d.appointmentDate)}</strong></div>
+                    </div>
+                </div>
+
+                <div class="rounded-xl border border-slate-200 overflow-hidden">
+                    <div class="bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">2. Bride &amp; Groom Details</h4>
+                        ${editBtn(2)}
+                    </div>
+                    <div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+                            <p class="font-bold text-navy-800 uppercase tracking-wide text-[11px] mb-1">Groom</p>
+                            <p><strong>${escapeHtml(d.groom.name)}</strong> (${d.groom.age ?? '--'} yrs, ${escapeHtml(d.groom.maritalStatus)})</p>
+                            <p class="text-slate-600">Parent: ${escapeHtml(d.groom.parents)}</p>
+                            <p class="text-slate-600">Religion: ${escapeHtml(d.groom.religion)} • Stay: ${escapeHtml(d.groom.residenceDays || 'N/A')} days</p>
+                            <p class="text-slate-600">+91 ${escapeHtml(d.groom.phone)} • ${escapeHtml(d.groom.email)}</p>
+                            <p class="text-slate-600">${escapeHtml(d.groom.presentAddress)}</p>
+                        </div>
+                        <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1">
+                            <p class="font-bold text-gold-700 uppercase tracking-wide text-[11px] mb-1">Bride</p>
+                            <p><strong>${escapeHtml(d.bride.name)}</strong> (${d.bride.age ?? '--'} yrs, ${escapeHtml(d.bride.maritalStatus)})</p>
+                            <p class="text-slate-600">Parent: ${escapeHtml(d.bride.parents)}</p>
+                            <p class="text-slate-600">Religion: ${escapeHtml(d.bride.religion)} • Stay: ${escapeHtml(d.bride.residenceDays || 'N/A')} days</p>
+                            <p class="text-slate-600">+91 ${escapeHtml(d.bride.phone)} • ${escapeHtml(d.bride.email)}</p>
+                            <p class="text-slate-600">${escapeHtml(d.bride.presentAddress)}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rounded-xl border border-slate-200 overflow-hidden">
+                    <div class="bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">3. Witnesses (${d.witnesses.filter(w => w.name).length})</h4>
+                        ${editBtn(3)}
+                    </div>
+                    <div class="p-4 space-y-2">${witnessRows}</div>
+                </div>
+
+                <div class="rounded-xl border border-slate-200 overflow-hidden">
+                    <div class="bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-700">4. Document Checklist</h4>
+                        ${editBtn(4)}
+                    </div>
+                    <ul class="p-4">${docRows}</ul>
+                </div>
+            `;
+        }
+
+        function renderReview() {
+            document.getElementById('review-content').innerHTML = buildSummaryHTML(collectData(), true);
+        }
+
+        // --- Submit & Receipt ---
+        function handleSubmit(e) {
+            e.preventDefault();
+            if (!validateStep(5)) return;
+
+            const d = collectData();
+            const refId = `CM-2026-${Math.floor(10000 + Math.random() * 90000)}`;
+            const timestamp = new Date().toLocaleString('en-IN', {
+                dateStyle: 'medium',
+                timeStyle: 'short',
+                timeZone: 'Asia/Kolkata'
+            }) + ' IST';
+
+            lastSubmission = { refId, timestamp, data: d };
+
+            document.getElementById('receipt-ref-id').textContent = refId;
+            document.getElementById('receipt-timestamp').textContent = timestamp;
+
+            const smaNotice = d.marriageAct === 'Special Marriage Act, 1954'
+                ? `<div class="rounded-xl bg-amber-50 border border-amber-200 p-4 text-xs text-amber-900 flex items-start gap-2.5">
+                    <i data-lucide="calendar-clock" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+                    <div><strong>Statutory 30-Day Notice Reminder:</strong> Under the Special Marriage Act, 1954, your Notice of Intended Marriage will be displayed at the Marriage Officer's office for 30 days. Carry original IDs, address proofs, affidavits, and all 3 witnesses on the solemnization date.</div>
+                   </div>`
+                : '';
+
+            document.getElementById('receipt-body').innerHTML = smaNotice + buildSummaryHTML(d, false);
+            document.getElementById('stepper-container').classList.add('hidden');
+            document.getElementById('marriage-form').classList.add('hidden');
+            document.getElementById('receipt-screen').classList.remove('hidden');
+            lucide.createIcons();
+
+            localStorage.removeItem(DRAFT_KEY);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast(`Application submitted! Ref: ${refId}`, 'success');
+        }
+
+        function downloadReceipt() {
+            if (!lastSubmission) return;
+            const { refId, timestamp, data: d } = lastSubmission;
+            const lines = [
+                '=================================================',
+                '   VIVAHVERIFY — COURT MARRIAGE RECEIPT SUMMARY  ',
+                '=================================================',
+                `Reference ID : ${refId}`,
+                `Submitted On : ${timestamp}`,
+                `Act          : ${d.marriageAct}`,
+                `Type         : ${d.applicationType}`,
+                `Jurisdiction : ${d.district}, ${d.state}`,
+                `Office       : ${d.sroOffice}`,
+                `Appt. Date   : ${d.appointmentDate}`,
+                '',
+                '[GROOM]',
+                `Name         : ${d.groom.name} (${d.groom.age} yrs, ${d.groom.maritalStatus})`,
+                `Parent       : ${d.groom.parents}`,
+                `Contact      : +91 ${d.groom.phone} | ${d.groom.email}`,
+                `Address      : ${d.groom.presentAddress}`,
+                '',
+                '[BRIDE]',
+                `Name         : ${d.bride.name} (${d.bride.age} yrs, ${d.bride.maritalStatus})`,
+                `Parent       : ${d.bride.parents}`,
+                `Contact      : +91 ${d.bride.phone} | ${d.bride.email}`,
+                `Address      : ${d.bride.presentAddress}`,
+                '',
+                '[WITNESSES]',
+                ...d.witnesses.filter(w => w.name).map((w, i) => `W${i + 1}: ${w.name} (Age ${w.age}) | ${w.idType}: ${w.idNo} | +91 ${w.phone}`),
+                '',
+                '================================================='
+            ];
+            const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${refId}-CourtMarriage.txt`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast('Summary downloaded.', 'success');
+        }
+
+        // --- Draft Save / Restore / Clear ---
+        function saveDraft(notify = false) {
+            try {
+                const payload = {
+                    fields: {},
+                    docsChecked: {},
+                    applicationType: document.querySelector('input[name="applicationType"]:checked')?.value
+                };
+                document.querySelectorAll('#marriage-form input, #marriage-form select, #marriage-form textarea').forEach(el => {
+                    if (el.id && el.type !== 'file' && el.type !== 'radio' && el.type !== 'checkbox') {
+                        payload.fields[el.id] = el.value;
+                    }
+                    if (el.id && el.type === 'checkbox') {
+                        payload.fields[el.id] = el.checked;
+                    }
+                });
+                documentChecklist.forEach(d => {
+                    payload.docsChecked[d.id] = docsState[d.id].checked;
+                });
+                localStorage.setItem(DRAFT_KEY, JSON.stringify(payload));
+                const now = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+                document.getElementById('draft-status').textContent = `Draft saved ${now}`;
+                if (notify) showToast('Draft saved locally.', 'success');
+            } catch (err) {
+                console.warn('Save draft failed:', err);
+            }
+        }
+
+        function restoreDraft(notify = false) {
+            try {
+                const raw = localStorage.getItem(DRAFT_KEY);
+                if (!raw) {
+                    if (notify) showToast('No saved draft found.', 'info');
+                    return;
+                }
+                const payload = JSON.parse(raw);
+                if (payload.fields) {
+                    if (payload.fields.state) {
+                        document.getElementById('state').value = payload.fields.state;
+                        updateDistricts(payload.fields.district);
+                    }
+                    Object.entries(payload.fields).forEach(([id, val]) => {
+                        const el = document.getElementById(id);
+                        if (!el || id === 'state' || id === 'district') return;
+                        if (el.type === 'checkbox') el.checked = !!val;
+                        else el.value = val;
+                    });
+                }
+                if (payload.applicationType) {
+                    const r = document.querySelector(`input[name="applicationType"][value="${payload.applicationType}"]`);
+                    if (r) r.checked = true;
+                }
+                if (payload.docsChecked) {
+                    Object.entries(payload.docsChecked).forEach(([id, checked]) => {
+                        if (docsState[id]) docsState[id].checked = checked;
+                    });
+                    renderDocuments();
+                }
+                handleActChange();
+                updateAge('groom');
+                updateAge('bride');
+                showToast('Draft restored from local storage.', 'info');
+            } catch (err) {
+                console.warn('Restore draft failed:', err);
+            }
+        }
+
+        function clearFormPrompt() {
+            const m = document.getElementById('clear-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeClearModal() {
+            const m = document.getElementById('clear-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function confirmClearForm() {
+            closeClearModal();
+            localStorage.removeItem(DRAFT_KEY);
+            document.getElementById('marriage-form').reset();
+            documentChecklist.forEach(d => { docsState[d.id] = { checked: false, file: null }; });
+            renderDocuments();
+            clearSignatureCanvas();
+            updateAge('groom');
+            updateAge('bride');
+            updateDistricts();
+            currentStep = 1;
+            updateStepperUI();
+            document.getElementById('draft-status').textContent = 'Form cleared';
+            showToast('All form data cleared.', 'info');
+        }
+
+        function resetToNew() {
+            confirmClearForm();
+            document.getElementById('receipt-screen').classList.add('hidden');
+            document.getElementById('stepper-container').classList.remove('hidden');
+            document.getElementById('marriage-form').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // --- Modal & Toast Utilities ---
+        function openPortalModal() {
+            const m = document.getElementById('portal-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+        function closePortalModal() {
+            const m = document.getElementById('portal-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'bg-emerald-700 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-navy-800 text-white'
+            };
+            const t = document.createElement('div');
+            t.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+            t.textContent = msg;
+            container.appendChild(t);
+            setTimeout(() => {
+                t.style.opacity = '0';
+                t.style.transform = 'translateY(8px)';
+                setTimeout(() => t.remove(), 300);
+            }, 3200);
+        }
+
+        function escapeHtml(str) {
+            if (typeof str !== 'string') return '';
+            return str.replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            }[m]));
+        }
+    </script>
+</body>
+</html>

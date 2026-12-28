@@ -100,6 +100,8 @@ import com.example.ui.components.NameAndTrademarkCheckerSheet
 import com.example.ui.components.NationalLegalServicesSheet
 import com.example.ui.components.OfficialFirDirectorySheet
 import com.example.ui.components.PendingRazorpayPayment
+import com.example.ui.components.PropertyRegistrationSheet
+import com.example.ui.components.PropertyVerificationSheet
 import com.example.ui.components.RazorpayCheckoutSheet
 import com.example.ui.components.RentAgreementSheet
 import com.example.ui.components.StartupAndGstCalculatorSheet
@@ -176,8 +178,11 @@ private fun VakeelDeskAppRoot() {
 
     val sessionState by viewModel.activeSessionState.collectAsStateWithLifecycle()
     val hasAdminAccount by viewModel.hasAdminAccount.collectAsStateWithLifecycle()
+    val adminAccounts by viewModel.adminAccounts.collectAsStateWithLifecycle()
     val savedGoogleAccounts by viewModel.savedGoogleAccounts.collectAsStateWithLifecycle()
     val pricingConfig by viewModel.pricingConfig.collectAsStateWithLifecycle()
+    val contentConfig by viewModel.contentConfig.collectAsStateWithLifecycle()
+    val dynamicResources by viewModel.dynamicResources.collectAsStateWithLifecycle()
     val activeServices by viewModel.activeServices.collectAsStateWithLifecycle()
     val allManagedServices by viewModel.allManagedServices.collectAsStateWithLifecycle()
     val approvedExperts by viewModel.approvedExperts.collectAsStateWithLifecycle()
@@ -200,7 +205,8 @@ private fun VakeelDeskAppRoot() {
     val isAdminOnlyBuild = panelMode == "ADMIN"
     val isUserOnlyBuild = panelMode == "USER"
 
-    val appContext = LocalContext.current.applicationContext
+    val uiContext = LocalContext.current
+    val appContext = uiContext.applicationContext
     val disclaimerPrefs = remember(appContext) {
         appContext.getSharedPreferences("vakeeldesk_user_prefs", Context.MODE_PRIVATE)
     }
@@ -247,14 +253,18 @@ private fun VakeelDeskAppRoot() {
         }
         is UiState.Success -> {
             val activeSession = sState.data
-            if (activeSession == null || (isAdminOnlyBuild && activeSession.role != AccountRole.ADMIN.key)) {
+            val activeRole = AccountRole.fromKey(activeSession?.role.orEmpty())
+            val isMainAdmin = activeRole == AccountRole.ADMIN
+            val hasAdminAccess = activeRole.hasAdminAccess()
+
+            if (activeSession == null || (isAdminOnlyBuild && !hasAdminAccess)) {
                 AuthScreen(
                     hasAdminAccount = hasAdminAccount,
                     savedGoogleAccounts = savedGoogleAccounts,
                     isBusy = isBusy,
                     onLogin = { email, pwd, onErr -> viewModel.login(email, pwd, onErr) },
-                    onGoogleSignIn = { name, email, role, phone, expRole, lic, city, onErr ->
-                        viewModel.signInWithGoogle(name, email, role, phone, expRole, lic, city, onErr)
+                    onGoogleSignIn = { name, email, role, phone, expRole, lic, city, verifiedByGoogle, onErr ->
+                        viewModel.signInWithGoogle(name, email, role, phone, expRole, lic, city, verifiedByGoogle, onErr)
                     },
                     onRegisterClient = { name, email, phone, pwd, onErr ->
                         viewModel.registerClient(name, email, phone, pwd, onErr)
@@ -273,7 +283,7 @@ private fun VakeelDeskAppRoot() {
                 return
             }
 
-            val isAdmin = activeSession.role == AccountRole.ADMIN.key
+            val isAdmin = hasAdminAccess
             val visibleTabs = remember(isAdmin, panelMode) {
                 when {
                     isAdminOnlyBuild -> listOf(MainTab.ADMIN)
@@ -304,11 +314,14 @@ private fun VakeelDeskAppRoot() {
             var selectedCategory by remember { mutableStateOf<ServiceCategory?>(null) }
             var showCaCsCatalogMode by remember { mutableStateOf(false) }
             var showDirectoryMode by remember { mutableStateOf(false) }
+            var consultRoleFilterKey by remember { mutableStateOf("ALL") }
             var activeServiceForSheet by remember { mutableStateOf<LegalServiceItem?>(null) }
             var prefillBrandName by remember { mutableStateOf("") }
             var showCourtMarriageSheet by remember { mutableStateOf(false) }
             var showRentAgreementSheet by remember { mutableStateOf(false) }
             var showVehicleChallanSheet by remember { mutableStateOf(false) }
+            var showPropertyRegistrationSheet by remember { mutableStateOf(false) }
+            var showPropertyVerificationSheet by remember { mutableStateOf(false) }
             var showNameChecker by remember { mutableStateOf(false) }
             var showCalculator by remember { mutableStateOf(false) }
             var showTrackSheet by remember { mutableStateOf(false) }
@@ -422,6 +435,11 @@ private fun VakeelDeskAppRoot() {
                                         session = activeSession,
                                         professionalProfile = currentProProfile,
                                         pricingConfig = pricingConfig,
+                                        contentConfig = contentConfig,
+                                        dynamicResources = dynamicResources,
+                                        approvedExperts = allProfessionals.filter {
+                                            it.verificationStatus == VerificationStatus.APPROVED.key
+                                        },
                                         services = activeServices,
                                         caCsCatalogCount = caCsCatalog.size,
                                         directoryAdvocatesCount = directoryAdvocates.size,
@@ -435,9 +453,26 @@ private fun VakeelDeskAppRoot() {
                                         onOpenCourtMarriage = { showCourtMarriageSheet = true },
                                         onOpenRentAgreement = { showRentAgreementSheet = true },
                                         onOpenVehicleChallan = { showVehicleChallanSheet = true },
+                                        onOpenPropertyRegistration = { showPropertyRegistrationSheet = true },
+                                        onOpenPropertyVerification = { showPropertyVerificationSheet = true },
+                                        onOpenEnotary = {
+                                            runCatching {
+                                                uiContext.startActivity(
+                                                    android.content.Intent(
+                                                        android.content.Intent.ACTION_VIEW,
+                                                        android.net.Uri.parse("https://enotary.tech/notarise")
+                                                    )
+                                                )
+                                            }
+                                        },
                                         onOpenCaCsCatalog = {
                                             showCaCsCatalogMode = true
                                             currentTab = MainTab.SERVICES
+                                        },
+                                        onGoToCaCsExperts = {
+                                            consultRoleFilterKey = "CA_CS"
+                                            showDirectoryMode = false
+                                            currentTab = MainTab.CONSULT
                                         },
                                         onOpenTrackRequest = {
                                             trackDefaultRef = applications.firstOrNull()?.referenceCode ?: "VD-1042"
@@ -468,10 +503,12 @@ private fun VakeelDeskAppRoot() {
                                             currentTab = MainTab.SERVICES
                                         },
                                         onGoToConsult = {
+                                            consultRoleFilterKey = "ALL"
                                             showDirectoryMode = false
                                             currentTab = MainTab.CONSULT
                                         },
                                         onGoToDirectory = {
+                                            consultRoleFilterKey = "ALL"
                                             showDirectoryMode = true
                                             currentTab = MainTab.CONSULT
                                         },
@@ -564,6 +601,8 @@ private fun VakeelDeskAppRoot() {
                                         experts = approvedExperts,
                                         directoryAdvocates = directoryAdvocates,
                                         showDirectoryMode = showDirectoryMode,
+                                        selectedRoleFilterKey = consultRoleFilterKey,
+                                        onSelectRoleFilter = { consultRoleFilterKey = it },
                                         pricingConfig = pricingConfig,
                                         consultations = consultations,
                                         defaultUserName = defaultUserName,
@@ -683,6 +722,8 @@ private fun VakeelDeskAppRoot() {
 
                                     MainTab.ADMIN -> AdminPanelScreen(
                                         pricingConfig = pricingConfig,
+                                        contentConfig = contentConfig,
+                                        dynamicResources = dynamicResources,
                                         managedServices = allManagedServices,
                                         professionals = allProfessionals,
                                         applications = applications,
@@ -723,6 +764,9 @@ private fun VakeelDeskAppRoot() {
                                                 requiredDocsCsv = docsCsv
                                             )
                                         },
+                                        onDeleteService = { serviceId ->
+                                            viewModel.adminDeleteService(serviceId)
+                                        },
                                         onApproveProfessional = { proId ->
                                             viewModel.adminSetProfessionalVerification(proId, VerificationStatus.APPROVED)
                                         },
@@ -732,8 +776,60 @@ private fun VakeelDeskAppRoot() {
                                         onToggleTicketVerified = { proId, verified ->
                                             viewModel.adminSetProfessionalTicketVerified(proId, verified)
                                         },
+                                        onToggleRecommended = { proId, recommended ->
+                                            viewModel.adminSetProfessionalRecommended(proId, recommended)
+                                        },
+                                        onSaveExpertProfile = { id, name, role, cred, lic, exp, area, langs, city, ph, email, charges, photo, nextAvail, rec, ticket, onDone ->
+                                            viewModel.adminSaveExpertProfile(
+                                                id = id,
+                                                name = name,
+                                                role = role,
+                                                credentials = cred,
+                                                licenseNumber = lic,
+                                                experienceYears = exp,
+                                                practiceArea = area,
+                                                languagesCsv = langs,
+                                                city = city,
+                                                phone = ph,
+                                                email = email,
+                                                chargesLabel = charges,
+                                                photoPath = photo,
+                                                nextAvailable = nextAvail,
+                                                isRecommended = rec,
+                                                isTicketVerified = ticket,
+                                                onDone = onDone
+                                            )
+                                        },
+                                        onDeleteExpertProfile = { proId ->
+                                            viewModel.adminDeleteExpertProfile(proId)
+                                        },
+                                        onSaveContentConfig = { cfg ->
+                                            viewModel.adminSaveContentConfig(cfg)
+                                        },
+                                        onSaveDynamicResource = { id, type, title, sub, badge, url, img, hl, onDone ->
+                                            viewModel.adminSaveDynamicResource(
+                                                id = id,
+                                                resourceType = type,
+                                                title = title,
+                                                subtitle = sub,
+                                                badge = badge,
+                                                targetUrl = url,
+                                                imagePath = img,
+                                                highlighted = hl,
+                                                onDone = onDone
+                                            )
+                                        },
+                                        onDeleteDynamicResource = { resId ->
+                                            viewModel.adminDeleteDynamicResource(resId)
+                                        },
                                         onAdvanceApplication = { app -> viewModel.advanceApplicationStage(app) },
-                                        onLogout = if (isAdminOnlyBuild) { { viewModel.logout() } } else null
+                                        onLogout = if (isAdminOnlyBuild) { { viewModel.logout() } } else null,
+                                        isMainAdmin = isMainAdmin,
+                                        adminAccounts = adminAccounts,
+                                        onCreateCoAdmin = { name, pwd, email, phone, onErr, onOk ->
+                                            viewModel.adminCreateCoAdmin(name, pwd, email, phone, onErr, onOk)
+                                        },
+                                        onDeleteCoAdmin = { id -> viewModel.adminDeleteCoAdmin(id) }
                                     )
                                 }
                             }
@@ -794,7 +890,11 @@ private fun VakeelDeskAppRoot() {
                         stampPrefillFirstParty = landlord.ifBlank { defaultUserName }
                         stampPrefillSecondParty = tenant
                         stampPrefillPhone = ph.ifBlank { defaultUserPhone }
-                        stampPrefillStateCode = if (st.contains("Uttar Pradesh", ignoreCase = true)) "UP" else "DL"
+                        stampPrefillStateCode = when {
+                            st.contains("Haryana", ignoreCase = true) -> "HR"
+                            st.contains("Uttar Pradesh", ignoreCase = true) -> "UP"
+                            else -> "DL"
+                        }
                         showEsahayakStampSheet = true
                     },
                     onSubmit = { landlord, tenant, addr, city, st, rent, dep, tenure, stamp, phone, fee, apiReq ->
@@ -867,6 +967,105 @@ private fun VakeelDeskAppRoot() {
                                         currentTab = MainTab.FILINGS
                                     }
                                 )
+                            }
+                        )
+                    }
+                )
+            }
+
+            if (showPropertyRegistrationSheet) {
+                PropertyRegistrationSheet(
+                    startingPriceInr = 499L,
+                    defaultName = defaultUserName,
+                    defaultPhone = defaultUserPhone,
+                    isBusy = isBusy,
+                    onDismiss = { showPropertyRegistrationSheet = false },
+                    onSubmit = { applicantName, phone, st, propertyTitle, notes, fee ->
+                        val syntheticService = com.example.data.LegalServiceItem(
+                            id = "property_registration",
+                            title = "Property Registration",
+                            shortTitle = "Property Reg.",
+                            subtitle = "Sale Deed, Gift Deed, Flat & Plot Sub-Registrar Filing",
+                            category = com.example.data.ServiceCategory.LEGAL_DOCS,
+                            startingPriceInr = fee,
+                            govtFeeNote = "Stamp duty & SRO govt fees payable separately at actuals",
+                            turnaroundLabel = "2-5 Days",
+                            rating = "4.9",
+                            popular = true,
+                            requiredDocs = listOf("Title Deed", "ID Proof", "e-Stamp"),
+                            plans = listOf(
+                                com.example.data.ServicePlan(
+                                    name = "Assistance Fee",
+                                    priceInr = fee,
+                                    highlights = listOf("Deed review", "SRO slot booking", "Advocate assistance")
+                                )
+                            )
+                        )
+                        pendingPayment = PendingRazorpayPayment(
+                            title = "Property Registration",
+                            subtitle = "$propertyTitle • $st",
+                            amountInr = fee,
+                            feeCaption = "Stamp duty & SRO govt fees payable separately at actuals",
+                            onPaid = { payRef ->
+                                pendingPayment = null
+                                viewModel.submitServiceApplication(
+                                    service = syntheticService,
+                                    plan = syntheticService.plans.first(),
+                                    businessName = propertyTitle,
+                                    applicantName = applicantName,
+                                    phone = phone,
+                                    state = st,
+                                    notes = "$notes | Razorpay Ref: $payRef",
+                                    onSuccess = {
+                                        showPropertyRegistrationSheet = false
+                                        currentTab = MainTab.FILINGS
+                                    }
+                                )
+                            }
+                        )
+                    }
+                )
+            }
+
+            if (showPropertyVerificationSheet) {
+                PropertyVerificationSheet(
+                    startingFeeInr = 999L,
+                    defaultName = defaultUserName,
+                    defaultPhone = defaultUserPhone,
+                    defaultEmail = activeSession?.email.orEmpty(),
+                    isBusy = isBusy,
+                    onDismiss = { showPropertyVerificationSheet = false },
+                    onSubmit = { applicantName, phone, st, propertyTitle, notes, fee, onReceiptReady ->
+                        val syntheticService = com.example.data.LegalServiceItem(
+                            id = "property_verification",
+                            title = "Property Verification & Due Diligence",
+                            shortTitle = "Property Verify",
+                            subtitle = "IGRSUP, UP Bhulekh, UP RERA & Title Check",
+                            category = com.example.data.ServiceCategory.LEGAL_DOCS,
+                            startingPriceInr = fee,
+                            govtFeeNote = "Official search & certified copy fees payable at actuals if required",
+                            turnaroundLabel = "3-5 Days",
+                            rating = "4.9",
+                            popular = true,
+                            requiredDocs = listOf("Sale Deed", "Khatauni", "Utility Bill"),
+                            plans = listOf(
+                                com.example.data.ServicePlan(
+                                    name = "Due Diligence Report",
+                                    priceInr = fee,
+                                    highlights = listOf("IGRSUP EC check", "Bhulekh mutation", "RERA & litigation check")
+                                )
+                            )
+                        )
+                        viewModel.submitServiceApplication(
+                            service = syntheticService,
+                            plan = syntheticService.plans.first(),
+                            businessName = propertyTitle,
+                            applicantName = applicantName,
+                            phone = phone,
+                            state = st,
+                            notes = notes,
+                            onSuccess = { srn ->
+                                onReceiptReady(srn)
                             }
                         )
                     }
@@ -1080,6 +1279,8 @@ private fun VakeelDeskAppRoot() {
             if (showLawCoursesSheet) {
                 LawCoursesSheet(
                     initialTab = lawCoursesInitialTab,
+                    customPosterPath = contentConfig.academyBannerPath,
+                    customCourses = dynamicResources.filter { it.resourceType == "COURSE" },
                     defaultName = defaultUserName,
                     defaultPhone = defaultUserPhone,
                     defaultEmail = activeSession.email.ifBlank { userProfile?.email.orEmpty() },
@@ -1149,12 +1350,14 @@ private fun VakeelDeskAppRoot() {
 
             if (showFirDirectorySheet) {
                 OfficialFirDirectorySheet(
+                    customFirPortals = dynamicResources.filter { it.resourceType == "FIR_PORTAL" },
                     onDismiss = { showFirDirectorySheet = false }
                 )
             }
 
             if (showNationalLegalServicesSheet) {
                 NationalLegalServicesSheet(
+                    customLegalServices = dynamicResources.filter { it.resourceType == "LEGAL_SERVICE" },
                     onDismiss = { showNationalLegalServicesSheet = false }
                 )
             }

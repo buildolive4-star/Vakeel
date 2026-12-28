@@ -5,12 +5,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.AccountRole
 import com.example.data.ActiveSession
+import com.example.data.AppContentConfig
 import com.example.data.AppPricingConfig
 import com.example.data.CaCsServiceItem
 import com.example.data.ClientReview
 import com.example.data.ComplianceTask
 import com.example.data.CourtLevel
 import com.example.data.DirectoryAdvocate
+import com.example.data.DynamicResourceEntity
 import com.example.data.EciSearchRequest
 import com.example.data.EciSearchResultItem
 import com.example.data.EsahayakArticleItem
@@ -116,6 +118,14 @@ class VakilsearchViewModel(
                 initialValue = false
             )
 
+    val adminAccounts: StateFlow<List<UserAccount>> =
+        repository.observeAdminAccounts()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                initialValue = emptyList()
+            )
+
     val savedGoogleAccounts: StateFlow<List<UserAccount>> =
         repository.observeGoogleAccounts()
             .stateIn(
@@ -130,6 +140,22 @@ class VakilsearchViewModel(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
                 initialValue = AppPricingConfig()
+            )
+
+    val contentConfig: StateFlow<AppContentConfig> =
+        repository.observeContentConfig()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                initialValue = AppContentConfig()
+            )
+
+    val dynamicResources: StateFlow<List<DynamicResourceEntity>> =
+        repository.observeDynamicResources()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                initialValue = emptyList()
             )
 
     val activeServices: StateFlow<List<LegalServiceItem>> =
@@ -342,9 +368,9 @@ class VakilsearchViewModel(
             _busy.value = false
             result.fold(
                 onSuccess = {
-                    _feedback.tryEmit("Admin portal activated! You can now manage prices & verify experts.")
+                    _feedback.tryEmit("Main Admin activated! You can now manage pricing, experts & Co-Admins.")
                 },
-                onFailure = { err -> onError(err.message ?: "Admin setup failed") }
+                onFailure = { err -> onError(err.message ?: "Main Admin setup failed") }
             )
         }
     }
@@ -357,6 +383,7 @@ class VakilsearchViewModel(
         expertRole: ExpertRole = ExpertRole.LAWYER,
         licenseNumber: String = "",
         city: String = "Delhi NCR",
+        verifiedByGoogle: Boolean = false,
         onError: (String) -> Unit = {}
     ) {
         viewModelScope.launch {
@@ -368,19 +395,54 @@ class VakilsearchViewModel(
                 phone = phone,
                 expertRole = expertRole,
                 licenseNumber = licenseNumber,
-                city = city
+                city = city,
+                verifiedByGoogle = verifiedByGoogle
             )
             _busy.value = false
             result.fold(
                 onSuccess = { session ->
-                    val roleNote = if (session.role == AccountRole.PROFESSIONAL.key) {
-                        "Signed in with Google as ${session.displayName} (Partner)"
-                    } else {
-                        "Signed in with Google as ${session.displayName}"
+                    val roleNote = when (AccountRole.fromKey(session.role)) {
+                        AccountRole.ADMIN -> "Signed in directly as Main Admin (${session.displayName})"
+                        AccountRole.PROFESSIONAL -> "Signed in with Google as ${session.displayName} (Partner)"
+                        else -> "Signed in with Google as ${session.displayName}"
                     }
                     _feedback.tryEmit(roleNote)
                 },
                 onFailure = { err -> onError(err.message ?: "Google sign-in failed") }
+            )
+        }
+    }
+
+    fun adminCreateCoAdmin(
+        fullName: String,
+        password: String,
+        email: String = "",
+        phone: String = "",
+        onError: (String) -> Unit = {},
+        onSuccess: () -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            _busy.value = true
+            val result = repository.createCoAdmin(fullName, password, email, phone)
+            _busy.value = false
+            result.fold(
+                onSuccess = {
+                    _feedback.tryEmit("Co-Admin '${fullName.trim()}' created successfully.")
+                    onSuccess()
+                },
+                onFailure = { err -> onError(err.message ?: "Could not create Co-Admin") }
+            )
+        }
+    }
+
+    fun adminDeleteCoAdmin(accountId: String) {
+        viewModelScope.launch {
+            _busy.value = true
+            val result = repository.deleteCoAdmin(accountId)
+            _busy.value = false
+            result.fold(
+                onSuccess = { _feedback.tryEmit("Co-Admin access removed.") },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Could not remove Co-Admin") }
             )
         }
     }
@@ -535,6 +597,164 @@ class VakilsearchViewModel(
                     _feedback.tryEmit(label)
                 },
                 onFailure = { err -> _feedback.tryEmit(err.message ?: "Action failed") }
+            )
+        }
+    }
+
+    fun adminSetProfessionalRecommended(
+        professionalId: String,
+        isRecommended: Boolean
+    ) {
+        viewModelScope.launch {
+            val result = repository.adminUpdateProfessionalRecommended(professionalId, isRecommended)
+            result.fold(
+                onSuccess = {
+                    val label = if (isRecommended) {
+                        "Added to Home Recommended Experts slider"
+                    } else {
+                        "Removed from Home Recommended Experts slider"
+                    }
+                    _feedback.tryEmit(label)
+                },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Action failed") }
+            )
+        }
+    }
+
+    fun adminSaveExpertProfile(
+        id: String? = null,
+        name: String,
+        role: ExpertRole,
+        credentials: String,
+        licenseNumber: String,
+        experienceYears: Int,
+        practiceArea: String,
+        languagesCsv: String,
+        city: String,
+        phone: String,
+        email: String,
+        chargesLabel: String,
+        photoPath: String,
+        nextAvailable: String,
+        isRecommended: Boolean,
+        isTicketVerified: Boolean,
+        onDone: () -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            _busy.value = true
+            val result = repository.adminSaveExpertProfile(
+                id = id,
+                name = name,
+                role = role,
+                credentials = credentials,
+                licenseNumber = licenseNumber,
+                experienceYears = experienceYears,
+                practiceArea = practiceArea,
+                languagesCsv = languagesCsv,
+                city = city,
+                phone = phone,
+                email = email,
+                chargesLabel = chargesLabel,
+                photoPath = photoPath,
+                nextAvailable = nextAvailable,
+                isRecommended = isRecommended,
+                isTicketVerified = isTicketVerified
+            )
+            _busy.value = false
+            result.fold(
+                onSuccess = {
+                    _feedback.tryEmit("Verified Expert profile published!")
+                    onDone()
+                },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Could not save expert") }
+            )
+        }
+    }
+
+    fun adminDeleteExpertProfile(professionalId: String, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            val result = repository.adminDeleteExpertProfile(professionalId)
+            result.fold(
+                onSuccess = {
+                    _feedback.tryEmit("Expert profile removed")
+                    onDone()
+                },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Delete failed") }
+            )
+        }
+    }
+
+    fun adminDeleteService(serviceId: String, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            val result = repository.adminDeleteService(serviceId)
+            result.fold(
+                onSuccess = {
+                    _feedback.tryEmit("Service removed")
+                    onDone()
+                },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Delete failed") }
+            )
+        }
+    }
+
+    fun adminSaveContentConfig(config: AppContentConfig, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            _busy.value = true
+            val result = repository.adminSaveContentConfig(config)
+            _busy.value = false
+            result.fold(
+                onSuccess = {
+                    _feedback.tryEmit("User app content & banners updated live!")
+                    onDone()
+                },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Save failed") }
+            )
+        }
+    }
+
+    fun adminSaveDynamicResource(
+        id: String? = null,
+        resourceType: String,
+        title: String,
+        subtitle: String,
+        badge: String,
+        targetUrl: String,
+        imagePath: String,
+        highlighted: Boolean,
+        onDone: () -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            _busy.value = true
+            val result = repository.adminSaveDynamicResource(
+                id = id,
+                resourceType = resourceType,
+                title = title,
+                subtitle = subtitle,
+                badge = badge,
+                targetUrl = targetUrl,
+                imagePath = imagePath,
+                highlighted = highlighted
+            )
+            _busy.value = false
+            result.fold(
+                onSuccess = {
+                    _feedback.tryEmit("Published to User Panel!")
+                    onDone()
+                },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Could not publish") }
+            )
+        }
+    }
+
+    fun adminDeleteDynamicResource(resourceId: String, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            val result = repository.adminDeleteDynamicResource(resourceId)
+            result.fold(
+                onSuccess = {
+                    _feedback.tryEmit("Item removed")
+                    onDone()
+                },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Delete failed") }
             )
         }
     }

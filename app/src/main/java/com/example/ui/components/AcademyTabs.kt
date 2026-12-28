@@ -68,6 +68,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.DynamicResourceEntity
 import com.example.data.VakeelDeskAcademyData
 import com.example.ui.theme.LuxuryBorderSubtle
 import com.example.ui.theme.LuxuryGold
@@ -209,7 +210,10 @@ private fun iconForTopic(text: String): ImageVector {
 }
 
 @Composable
-fun FreeCoursesAcademyTab(onOpenUrl: (String) -> Unit) {
+fun FreeCoursesAcademyTab(
+    customCourses: List<DynamicResourceEntity> = emptyList(),
+    onOpenUrl: (String) -> Unit
+) {
     var query by remember { mutableStateOf("") }
     var filterMode by remember { mutableStateOf("ALL") }
 
@@ -229,8 +233,35 @@ fun FreeCoursesAcademyTab(onOpenUrl: (String) -> Unit) {
         }
     }
 
-    val courseGridItems = remember(filtered) {
-        filtered.map { course ->
+    val filteredCustom = remember(customCourses, query, filterMode) {
+        if (filterMode == "CONDITIONAL") emptyList()
+        else {
+            val q = query.trim().lowercase()
+            customCourses.filter { c ->
+                q.isEmpty() ||
+                    c.title.lowercase().contains(q) ||
+                    c.subtitle.lowercase().contains(q) ||
+                    c.badge.lowercase().contains(q)
+            }
+        }
+    }
+
+    val courseGridItems = remember(filtered, filteredCustom) {
+        val uploaded = filteredCustom.map { dyn ->
+            CompactGridButtonItem(
+                id = dyn.id,
+                label = dyn.title,
+                subTag = dyn.badge.ifBlank { "Admin" },
+                icon = iconForTopic(dyn.title + " " + dyn.subtitle),
+                highlighted = dyn.highlighted,
+                testTag = "custom_course_${dyn.id}",
+                onClick = {
+                    val url = dyn.targetUrl.trim().ifBlank { "https://swayam.gov.in" }
+                    onOpenUrl(url)
+                }
+            )
+        }
+        val builtIn = filtered.map { course ->
             val shortTag = if (course.isConditional) "Verify Free" else "₹0 Cert"
             CompactGridButtonItem(
                 id = course.id,
@@ -242,6 +273,7 @@ fun FreeCoursesAcademyTab(onOpenUrl: (String) -> Unit) {
                 onClick = { onOpenUrl(course.directUrl) }
             )
         }
+        uploaded + builtIn
     }
 
     val researchItems = remember {
@@ -263,7 +295,7 @@ fun FreeCoursesAcademyTab(onOpenUrl: (String) -> Unit) {
             value = query,
             onValueChange = { query = it },
             leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
-            placeholder = { Text("Search 17 free courses...", fontSize = 13.sp) },
+            placeholder = { Text("Search ${17 + customCourses.size} free courses...", fontSize = 13.sp) },
             singleLine = true,
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier
@@ -277,8 +309,8 @@ fun FreeCoursesAcademyTab(onOpenUrl: (String) -> Unit) {
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
-            LuxuryFilterChip(selected = filterMode == "ALL", onClick = { filterMode = "ALL" }, label = "All (17)")
-            LuxuryFilterChip(selected = filterMode == "FREE", onClick = { filterMode = "FREE" }, label = "₹0 Cert (14)")
+            LuxuryFilterChip(selected = filterMode == "ALL", onClick = { filterMode = "ALL" }, label = "All (${17 + customCourses.size})")
+            LuxuryFilterChip(selected = filterMode == "FREE", onClick = { filterMode = "FREE" }, label = "₹0 Cert (${14 + customCourses.size})")
             LuxuryFilterChip(selected = filterMode == "CONDITIONAL", onClick = { filterMode = "CONDITIONAL" }, label = "Verify (3)")
         }
 

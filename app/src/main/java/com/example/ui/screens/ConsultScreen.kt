@@ -94,6 +94,7 @@ import com.example.ui.components.PulsingLiveDot
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.StatusPill
 import com.example.ui.components.SubPageSkyHeroHeader
+import com.example.ui.components.UploadedPhotoAvatar
 import com.example.ui.components.VerifiedBadge
 import com.example.ui.components.formatInr
 import com.example.ui.components.luxuryBounceClick
@@ -125,6 +126,8 @@ fun ConsultScreen(
     experts: List<ExpertSpecialist>,
     directoryAdvocates: List<DirectoryAdvocate>,
     showDirectoryMode: Boolean,
+    selectedRoleFilterKey: String = "ALL",
+    onSelectRoleFilter: (String) -> Unit = {},
     pricingConfig: AppPricingConfig,
     consultations: List<ExpertConsultation>,
     defaultUserName: String,
@@ -152,7 +155,7 @@ fun ConsultScreen(
     onCancelConsultation: (String) -> Unit,
     onRescheduleConsultation: (String, String, String) -> Unit
 ) {
-    var selectedRole by remember { mutableStateOf<ExpertRole?>(null) }
+    var activeRoleFilter by remember(selectedRoleFilterKey) { mutableStateOf(selectedRoleFilterKey) }
     var verifiedSearchQuery by remember { mutableStateOf("") }
     var selectedCityFilter by remember { mutableStateOf("All Cities") }
     var selectedSortMode by remember { mutableStateOf("Top Rated") }
@@ -175,10 +178,17 @@ fun ConsultScreen(
         listOf("All Cities") + experts.map { it.city }.distinct().sorted()
     }
 
-    val filteredExperts = remember(experts, selectedRole, verifiedSearchQuery, selectedCityFilter, selectedSortMode) {
+    val filteredExperts = remember(experts, activeRoleFilter, verifiedSearchQuery, selectedCityFilter, selectedSortMode) {
         val q = verifiedSearchQuery.trim().lowercase()
         val matched = experts.filter { exp ->
-            val roleOk = selectedRole == null || exp.role == selectedRole
+            val roleOk = when (activeRoleFilter) {
+                "ADV", "LAWYER" -> exp.role == ExpertRole.LAWYER
+                "CA_CS" -> exp.role == ExpertRole.CA || exp.role == ExpertRole.CS
+                "CA" -> exp.role == ExpertRole.CA
+                "CS" -> exp.role == ExpertRole.CS
+                "IP", "IP_ATTORNEY" -> exp.role == ExpertRole.IP_ATTORNEY
+                else -> true
+            }
             val cityOk = selectedCityFilter == "All Cities" || exp.city.equals(selectedCityFilter, ignoreCase = true)
             val queryOk = q.isEmpty() ||
                 exp.name.lowercase().contains(q) ||
@@ -547,24 +557,28 @@ fun ConsultScreen(
                             testTag = "verified_lawyer_search_input",
                             modifier = Modifier.padding(horizontal = 16.dp)
                         )
+                        val roleChips = listOf(
+                            "ALL" to "All Pros",
+                            "ADV" to "Advocates (ADV)",
+                            "CA_CS" to "CA / CS",
+                            "CA" to "CA",
+                            "CS" to "CS",
+                            "IP" to "IP Attorney"
+                        )
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = 16.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            item {
+                            items(roleChips) { (key, label) ->
                                 LuxuryFilterChip(
-                                    selected = selectedRole == null,
-                                    onClick = { selectedRole = null },
-                                    label = "All Practice Roles",
-                                    modifier = Modifier.testTag("expert_filter_all")
-                                )
-                            }
-                            items(ExpertRole.entries) { role ->
-                                LuxuryFilterChip(
-                                    selected = selectedRole == role,
-                                    onClick = { selectedRole = if (selectedRole == role) null else role },
-                                    label = role.label,
-                                    modifier = Modifier.testTag("expert_filter_${role.key.lowercase()}")
+                                    selected = activeRoleFilter == key,
+                                    onClick = {
+                                        val next = if (key != "ALL" && activeRoleFilter == key) "ALL" else key
+                                        activeRoleFilter = next
+                                        onSelectRoleFilter(next)
+                                    },
+                                    label = label,
+                                    modifier = Modifier.testTag("expert_filter_${key.lowercase()}")
                                 )
                             }
                         }
@@ -978,10 +992,12 @@ private fun ExpertSpecialistCard(
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                AvatarMonogram(
-                    name = expert.name,
-                    containerColor = LuxuryNavyPrimary,
-                    contentColor = LuxuryGold
+                UploadedPhotoAvatar(
+                    photoPath = expert.photoPath,
+                    fallbackMonogram = expert.name.trim().take(2).uppercase().ifBlank { "VD" },
+                    contentDescription = expert.name,
+                    size = 48.dp,
+                    cornerRadius = 14.dp
                 )
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(
@@ -1068,20 +1084,37 @@ private fun ExpertSpecialistCard(
                     .background(Color(0xFFECFDF5))
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Schedule,
-                    contentDescription = null,
-                    tint = LuxurySuccess,
-                    modifier = Modifier.size(14.dp)
-                )
-                Text(
-                    text = "Next slot: ${expert.nextAvailable} • ${expert.consultationsDone} consultations",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = LuxurySuccess
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Schedule,
+                        contentDescription = null,
+                        tint = LuxurySuccess,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Text(
+                        text = "Next slot: ${expert.nextAvailable} • ${expert.consultationsDone}",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = LuxurySuccess,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (expert.chargesLabel.isNotBlank()) {
+                    Text(
+                        text = expert.chargesLabel,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                        fontWeight = FontWeight.ExtraBold,
+                        color = LuxuryNavyPrimary,
+                        maxLines = 1
+                    )
+                }
             }
 
             Row(
@@ -1323,10 +1356,12 @@ private fun BookConsultationSheet(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    AvatarMonogram(
-                        name = expert.name,
-                        containerColor = LuxuryNavyPrimary,
-                        contentColor = LuxuryGold
+                    UploadedPhotoAvatar(
+                        photoPath = expert.photoPath,
+                        fallbackMonogram = expert.name.trim().take(2).uppercase().ifBlank { "VD" },
+                        contentDescription = expert.name,
+                        size = 46.dp,
+                        cornerRadius = 12.dp
                     )
                     Column {
                         Text(

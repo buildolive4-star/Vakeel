@@ -21,6 +21,9 @@ class VakilsearchRepository(
                 )
             )
         }
+        if (dao.getContentConfig() == null) {
+            dao.upsertContentConfig(AppContentConfig())
+        }
         if (dao.getManagedServicesCount() == 0) {
             dao.insertManagedServicesIgnore(VakilsearchCatalog.defaultManagedServiceEntities())
         } else {
@@ -109,8 +112,16 @@ class VakilsearchRepository(
     fun observeHasAdminAccount(): Flow<Boolean> =
         dao.observeAdminAccountCount().map { it > 0 }
 
+    fun observeAdminAccounts(): Flow<List<UserAccount>> = dao.observeAdminAccounts()
+
     fun observePricingConfig(): Flow<AppPricingConfig> =
         dao.observePricingConfig().map { it ?: AppPricingConfig() }
+
+    fun observeContentConfig(): Flow<AppContentConfig> =
+        dao.observeContentConfig().map { it ?: AppContentConfig() }
+
+    fun observeDynamicResources(): Flow<List<DynamicResourceEntity>> =
+        dao.observeDynamicResources()
 
     fun observeAllManagedServiceEntities(): Flow<List<ManagedServiceEntity>> =
         dao.observeManagedServices()
@@ -145,7 +156,10 @@ class VakilsearchRepository(
                     videoFeeInr = config.videoCallFeeInr,
                     nextAvailable = p.nextAvailable,
                     city = p.city,
-                    verificationStatus = VerificationStatus.fromKey(p.verificationStatus)
+                    verificationStatus = VerificationStatus.fromKey(p.verificationStatus),
+                    isRecommended = p.isRecommended,
+                    chargesLabel = p.chargesLabel,
+                    photoPath = p.photoPath
                 )
             }
         }
@@ -179,6 +193,9 @@ class VakilsearchRepository(
         require(cleanEmail.contains("@") && cleanEmail.contains(".")) { "Enter a valid email address." }
         require(cleanPhone.count { it.isDigit() } >= 8) { "Enter a valid mobile number." }
         require(password.length >= 6) { "Password must be at least 6 characters." }
+        require(!AdminPolicy.isMainAdminEmail(cleanEmail)) {
+            "This email is reserved for a Main Admin. Please use the Admin Portal."
+        }
         require(dao.getAccountByEmail(cleanEmail) == null) { "An account with this email already exists." }
 
         val salt = AuthSecurity.generateSalt()
@@ -245,6 +262,9 @@ class VakilsearchRepository(
         require(cleanLicense.length >= 4) { "Enter your Bar Council / ICAI / ICSI registration number." }
         require(cleanPractice.isNotEmpty()) { "Enter your primary practice area." }
         require(cleanCity.isNotEmpty()) { "Enter your city of practice." }
+        require(!AdminPolicy.isMainAdminEmail(cleanEmail)) {
+            "This email is reserved for a Main Admin. Please use the Admin Portal."
+        }
         require(dao.getAccountByEmail(cleanEmail) == null) { "An account with this email already exists." }
 
         val prefix = when (expertRole) {
@@ -310,31 +330,57 @@ class VakilsearchRepository(
         phone: String,
         password: String
     ): Result<ActiveSession> = try {
-        require(dao.getAdminAccountCount() == 0) { "Admin account is already set up. Please sign in." }
-        val cleanName = fullName.trim().take(100)
         val cleanEmail = email.trim().lowercase().take(150)
         val cleanPhone = phone.trim().take(20)
-        require(cleanName.isNotEmpty()) { "Admin name is required." }
-        require(cleanEmail.contains("@") && cleanEmail.contains(".")) { "Enter a valid admin email." }
+        require(cleanEmail.contains("@") && cleanEmail.contains(".")) { "Enter a valid Main Admin email." }
+        require(AdminPolicy.isMainAdminEmail(cleanEmail)) {
+            "Only authorized Main Admin emails (consult.vakeeldesk@gmail.com or buildolive4@gmail.com) can activate Main Admin access."
+        }
         require(password.length >= 6) { "Admin password must be at least 6 characters." }
-        require(dao.getAccountByEmail(cleanEmail) == null) { "This email is already registered." }
+        val defaultName = when (cleanEmail) {
+            "consult.vakeeldesk@gmail.com" -> "VakeelDesk Main Admin"
+            "buildolive4@gmail.com" -> "Buildolive Main Admin"
+            else -> "Main Admin"
+        }
+        val cleanName = fullName.trim().take(100).ifEmpty { defaultName }
 
+        val existing = dao.getAccountByEmail(cleanEmail)
         val salt = AuthSecurity.generateSalt()
         val hash = AuthSecurity.hashPassword(password, salt)
-        val account = UserAccount(
-            id = UUID.randomUUID().toString(),
-            fullName = cleanName,
-            email = cleanEmail,
-            phone = cleanPhone,
-            role = AccountRole.ADMIN.key,
-            passwordSalt = salt,
-            passwordHash = hash
-        )
-        dao.insertAccount(account)
+
+        val accountId = if (existing != null) {
+            require(existing.authProvider == "GOOGLE") {
+                "Password is already configured for $cleanEmail. Please use Sign In instead."
+            }
+            dao.updateAccountPasswordAndRole(
+                id = existing.id,
+                fullName = cleanName,
+                phone = cleanPhone.ifBlank { existing.phone },
+                role = AccountRole.ADMIN.key,
+                salt = salt,
+                hash = hash
+            )
+            existing.id
+        } else {
+            val newId = UUID.randomUUID().toString()
+            dao.insertAccount(
+                UserAccount(
+                    id = newId,
+                    fullName = cleanName,
+                    email = cleanEmail,
+                    phone = cleanPhone,
+                    role = AccountRole.ADMIN.key,
+                    passwordSalt = salt,
+                    passwordHash = hash,
+                    authProvider = "LOCAL"
+                )
+            )
+            newId
+        }
 
         val session = ActiveSession(
             id = 1,
-            accountId = account.id,
+            accountId = accountId,
             role = AccountRole.ADMIN.key,
             displayName = cleanName,
             email = cleanEmail,
@@ -348,11 +394,11 @@ class VakilsearchRepository(
         Result.failure(e)
     }
 
-    suspend fun login(email: String, password: String): Result<ActiveSession> = try {
-        val cleanEmail = email.trim().lowercase()
-        require(cleanEmail.isNotEmpty() && password.isNotEmpty()) { "Email and password are required." }
-        val account = dao.getAccountByEmail(cleanEmail)
-            ?: throw IllegalArgumentException("No account found with that email.")
+    suspend fun login(identifier: String, password: String): Result<ActiveSession> = try {
+        val cleanId = identifier.trim().lowercase()
+        require(cleanId.isNotEmpty() && password.isNotEmpty()) { "Email/Name and password are required." }
+        val account = dao.getAccountByIdentifier(cleanId)
+            ?: throw IllegalArgumentException("No account found with that email or Co-Admin name.")
         require(account.authProvider != "GOOGLE") {
             "This email is linked with Google Sign-In. Please tap Continue with Google."
         }
@@ -383,7 +429,8 @@ class VakilsearchRepository(
         phone: String = "",
         expertRole: ExpertRole = ExpertRole.LAWYER,
         licenseNumber: String = "",
-        city: String = "Delhi NCR"
+        city: String = "Delhi NCR",
+        verifiedByGoogle: Boolean = false
     ): Result<ActiveSession> = try {
         val cleanEmail = email.trim().lowercase().take(150)
         val cleanName = fullName.trim().take(100).ifEmpty {
@@ -391,13 +438,23 @@ class VakilsearchRepository(
         }
         val cleanPhone = phone.trim().take(20)
         require(cleanEmail.contains("@") && cleanEmail.contains(".")) { "Enter a valid Google email address." }
+        val isAuthorizedMainAdmin = verifiedByGoogle && AdminPolicy.isMainAdminEmail(cleanEmail)
 
         val existing = dao.getAccountByEmail(cleanEmail)
         if (existing != null) {
+            if (!verifiedByGoogle && (AccountRole.fromKey(existing.role).hasAdminAccess() || AdminPolicy.isMainAdminEmail(cleanEmail))) {
+                throw IllegalArgumentException(
+                    "Main Admin accounts require live Google Sign-In or Email + Password inside the Admin Portal."
+                )
+            }
+            val effectiveRole = if (isAuthorizedMainAdmin) AccountRole.ADMIN.key else existing.role
+            if (isAuthorizedMainAdmin && existing.role != AccountRole.ADMIN.key) {
+                dao.updateAccountRoleAndProvider(existing.id, AccountRole.ADMIN.key, "GOOGLE")
+            }
             val session = ActiveSession(
                 id = 1,
                 accountId = existing.id,
-                role = existing.role,
+                role = effectiveRole,
                 displayName = existing.fullName,
                 email = existing.email,
                 phone = existing.phone,
@@ -407,7 +464,17 @@ class VakilsearchRepository(
             return Result.success(session)
         }
 
-        val targetRole = if (preferredRole == AccountRole.PROFESSIONAL) AccountRole.PROFESSIONAL else AccountRole.CLIENT
+        if (!verifiedByGoogle && AdminPolicy.isMainAdminEmail(cleanEmail)) {
+            throw IllegalArgumentException(
+                "Main Admin accounts require live Google Sign-In or Email + Password inside the Admin Portal."
+            )
+        }
+
+        val targetRole = when {
+            isAuthorizedMainAdmin -> AccountRole.ADMIN
+            preferredRole == AccountRole.PROFESSIONAL -> AccountRole.PROFESSIONAL
+            else -> AccountRole.CLIENT
+        }
         val formattedName = if (targetRole == AccountRole.PROFESSIONAL) {
             val prefix = when (expertRole) {
                 ExpertRole.LAWYER, ExpertRole.IP_ATTORNEY -> if (cleanName.startsWith("Adv.", ignoreCase = true)) "" else "Adv. "
@@ -514,9 +581,79 @@ class VakilsearchRepository(
     // --- ADMIN ACTIONS (Role Checked) ---
     private suspend fun requireAdminSession() {
         val session = dao.getActiveSession()
-        require(session?.role == AccountRole.ADMIN.key) {
+        val role = AccountRole.fromKey(session?.role.orEmpty())
+        require(role.hasAdminAccess()) {
             "Admin sign-in is required for this action."
         }
+    }
+
+    private suspend fun requireMainAdminSession() {
+        val session = dao.getActiveSession()
+        require(session?.role == AccountRole.ADMIN.key) {
+            "Only Main Admins can manage Co-Admin accounts."
+        }
+    }
+
+    suspend fun createCoAdmin(
+        fullName: String,
+        password: String,
+        email: String = "",
+        phone: String = ""
+    ): Result<Unit> = try {
+        requireMainAdminSession()
+        val cleanName = fullName.trim().take(80)
+        val cleanPhone = phone.trim().take(20)
+        require(cleanName.length >= 2) { "Co-Admin name must be at least 2 characters." }
+        require(password.length >= 6) { "Password must be at least 6 characters." }
+        require(dao.getAdminByName(cleanName.lowercase()) == null) {
+            "An Admin or Co-Admin with this name already exists."
+        }
+        val rawEmail = email.trim().lowercase().take(150)
+        val finalEmail = if (rawEmail.isNotEmpty()) {
+            require(rawEmail.contains("@") && rawEmail.contains(".")) {
+                "Enter a valid optional email or leave it blank."
+            }
+            require(!AdminPolicy.isMainAdminEmail(rawEmail)) {
+                "This email is reserved for a Main Admin."
+            }
+            require(dao.getAccountByEmail(rawEmail) == null) {
+                "An account with this email already exists."
+            }
+            rawEmail
+        } else {
+            val slug = cleanName.lowercase().replace(Regex("[^a-z0-9]+"), ".").trim('.').ifEmpty { "member" }
+            "co.$slug.${Random.nextInt(1000, 9999)}@coadmin.vakeeldesk.local"
+        }
+
+        val salt = AuthSecurity.generateSalt()
+        val hash = AuthSecurity.hashPassword(password, salt)
+        dao.insertAccount(
+            UserAccount(
+                id = UUID.randomUUID().toString(),
+                fullName = cleanName,
+                email = finalEmail,
+                phone = cleanPhone,
+                role = AccountRole.CO_ADMIN.key,
+                passwordSalt = salt,
+                passwordHash = hash,
+                authProvider = "LOCAL"
+            )
+        )
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun deleteCoAdmin(accountId: String): Result<Unit> = try {
+        requireMainAdminSession()
+        dao.deleteCoAdminById(accountId)
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
     }
 
     suspend fun adminUpdateService(
@@ -679,6 +816,182 @@ class VakilsearchRepository(
             isTicketVerified = isTicketVerified,
             updatedAt = System.currentTimeMillis()
         )
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun adminUpdateProfessionalRecommended(
+        professionalId: String,
+        isRecommended: Boolean
+    ): Result<Unit> = try {
+        requireAdminSession()
+        dao.updateProfessionalRecommended(
+            id = professionalId,
+            isRecommended = isRecommended,
+            updatedAt = System.currentTimeMillis()
+        )
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun adminSaveExpertProfile(
+        id: String?,
+        name: String,
+        role: ExpertRole,
+        credentials: String,
+        licenseNumber: String,
+        experienceYears: Int,
+        practiceArea: String,
+        languagesCsv: String,
+        city: String,
+        phone: String,
+        email: String,
+        chargesLabel: String,
+        photoPath: String,
+        nextAvailable: String,
+        isRecommended: Boolean,
+        isTicketVerified: Boolean
+    ): Result<Unit> = try {
+        requireAdminSession()
+        val cleanName = name.trim().take(100)
+        val cleanLicense = licenseNumber.trim().uppercase().take(48)
+        require(cleanName.isNotEmpty()) { "Expert name is required." }
+        require(cleanLicense.isNotEmpty()) { "Bar / ICAI / ICSI number is required." }
+        val existing = id?.let { targetId ->
+            dao.getProfessionalsCount()
+            targetId
+        }
+        val finalId = existing?.takeIf { it.isNotBlank() } ?: "exp_adm_${UUID.randomUUID().toString().take(8)}"
+        val now = System.currentTimeMillis()
+        dao.upsertProfessional(
+            ProfessionalProfileEntity(
+                id = finalId,
+                accountId = null,
+                name = cleanName,
+                role = role.key,
+                credentials = credentials.trim().ifEmpty { role.label }.take(120),
+                licenseNumber = cleanLicense,
+                experienceYears = experienceYears.coerceIn(0, 70),
+                practiceArea = practiceArea.trim().ifEmpty { "Legal & Tax Consultation" }.take(160),
+                languagesCsv = languagesCsv.trim().ifEmpty { "English,Hindi" }.take(100),
+                rating = "4.9",
+                consultationsDone = "Verified",
+                city = city.trim().ifEmpty { "Delhi NCR" }.take(60),
+                phone = phone.trim().take(20),
+                email = email.trim().take(150),
+                verificationStatus = VerificationStatus.APPROVED.key,
+                rejectionReason = null,
+                isTicketVerified = isTicketVerified,
+                isRecommended = isRecommended,
+                chargesLabel = chargesLabel.trim().ifEmpty { "Audio ₹99 • Video ₹499" }.take(80),
+                photoPath = photoPath.trim().take(300),
+                nextAvailable = nextAvailable.trim().ifEmpty { "Available Today" }.take(60),
+                createdAtMillis = now,
+                updatedAtMillis = now
+            )
+        )
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun adminDeleteExpertProfile(professionalId: String): Result<Unit> = try {
+        requireAdminSession()
+        dao.deleteProfessionalById(professionalId)
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun adminDeleteService(serviceId: String): Result<Unit> = try {
+        requireAdminSession()
+        dao.deleteManagedServiceById(serviceId)
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun adminSaveContentConfig(config: AppContentConfig): Result<Unit> = try {
+        requireAdminSession()
+        dao.upsertContentConfig(
+            config.copy(
+                id = 1,
+                heroHeadline = config.heroHeadline.trim().ifEmpty { "Your Legal Shield," }.take(80),
+                heroHighlightWord = config.heroHighlightWord.trim().take(40),
+                heroSubtitle = config.heroSubtitle.trim().ifEmpty { "Verified Bar Advocates, CAs & Company Secretaries • 10-Min Connect" }.take(160),
+                priorityTag = config.priorityTag.trim().ifEmpty { "PRIORITY DESK" }.take(32),
+                priorityTitle = config.priorityTitle.trim().ifEmpty { "Instant Legal & Tax Callback" }.take(80),
+                prioritySubtitle = config.prioritySubtitle.trim().ifEmpty { "Free 5-Min Quick Chat • Verified Experts on Call" }.take(120),
+                servicesHubTitle = config.servicesHubTitle.trim().ifEmpty { "What do you need help with?" }.take(80),
+                servicesHubSubtitle = config.servicesHubSubtitle.trim().ifEmpty { "Instant court, property & compliance desk" }.take(120),
+                liveAnnouncement = config.liveAnnouncement.trim().take(200),
+                academyBannerPath = config.academyBannerPath.trim().take(300),
+                academyTitle = config.academyTitle.trim().ifEmpty { "VakeelDesk Academy" }.take(60),
+                academySubtitle = config.academySubtitle.trim().ifEmpty { "DBRAU BA.LL.B • ₹2,000/mo EMI • Free Hostel" }.take(120),
+                updatedAtMillis = System.currentTimeMillis()
+            )
+        )
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun adminSaveDynamicResource(
+        id: String?,
+        resourceType: String,
+        title: String,
+        subtitle: String,
+        badge: String,
+        targetUrl: String,
+        imagePath: String,
+        highlighted: Boolean
+    ): Result<Unit> = try {
+        requireAdminSession()
+        val cleanTitle = title.trim().take(120)
+        require(cleanTitle.isNotEmpty()) { "Title is required." }
+        val cleanUrl = targetUrl.trim()
+        if (cleanUrl.isNotEmpty()) {
+            require(RentAgreementApiClient.isSafeExternalHttpsUrl(cleanUrl) || cleanUrl.startsWith("http://")) {
+                "Enter a valid portal or resource URL (https://...)."
+            }
+        }
+        dao.upsertDynamicResource(
+            DynamicResourceEntity(
+                id = id?.takeIf { it.isNotBlank() } ?: "res_${UUID.randomUUID().toString().take(8)}",
+                resourceType = resourceType.trim().uppercase().take(24),
+                title = cleanTitle,
+                subtitle = subtitle.trim().take(220),
+                badge = badge.trim().ifEmpty { "OFFICIAL" }.take(32),
+                targetUrl = cleanUrl.take(300),
+                imagePath = imagePath.trim().take(300),
+                highlighted = highlighted,
+                createdAtMillis = System.currentTimeMillis()
+            )
+        )
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun adminDeleteDynamicResource(resourceId: String): Result<Unit> = try {
+        requireAdminSession()
+        dao.deleteDynamicResourceById(resourceId)
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -1110,7 +1423,8 @@ class VakilsearchRepository(
 
     suspend fun acceptApplicationLead(applicationId: String, advocateName: String): Result<Unit> = try {
         val session = dao.getActiveSession()
-        require(session?.role == AccountRole.PROFESSIONAL.key || session?.role == AccountRole.ADMIN.key) {
+        val role = AccountRole.fromKey(session?.role.orEmpty())
+        require(role == AccountRole.PROFESSIONAL || role.hasAdminAccess()) {
             "Advocate or Admin sign-in required to accept leads."
         }
         dao.acceptApplicationLead(

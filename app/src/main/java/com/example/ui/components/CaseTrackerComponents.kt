@@ -30,15 +30,25 @@ import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Api
+import androidx.compose.material.icons.rounded.Badge
+import androidx.compose.material.icons.rounded.Business
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Gavel
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.LocationCity
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NotificationsOff
+import androidx.compose.material.icons.rounded.PersonSearch
+import androidx.compose.material.icons.rounded.Pin
+import androidx.compose.material.icons.rounded.ShoppingBag
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -248,44 +258,83 @@ fun CaseTrackerTabContent(
                         }
                     }
 
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        CourtLevel.entries.forEach { level ->
-                            LuxuryFilterChip(
-                                selected = selectedCourtLevel == level,
-                                onClick = {
-                                    selectedCourtLevel = level
-                                    if (level == CourtLevel.SUPREME_COURT && selectedSearchMode != EciSearchMode.PARTY_NAME) {
-                                        selectedSearchMode = EciSearchMode.PARTY_NAME
+                    // 1. Court / Tribunal Selector Icon-Card Grid
+                    Text(
+                        text = "Select Court / Tribunal",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = LuxuryNavyPrimary
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        CourtLevel.entries.chunked(4).forEach { rowLevels ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                            ) {
+                                rowLevels.forEach { level ->
+                                    val (icon, tint) = when (level) {
+                                        CourtLevel.HIGH_COURT -> Icons.Rounded.AccountBalance to LuxuryNavyPrimary
+                                        CourtLevel.SUPREME_COURT -> Icons.Rounded.Gavel to Color(0xFF92400E)
+                                        CourtLevel.DISTRICT_COURT -> Icons.Rounded.LocationCity to LuxuryRoyalBlue
+                                        CourtLevel.CENTRAL_ADMIN_TRIBUNAL -> Icons.Rounded.Badge to Color(0xFF6D28D9)
+                                        CourtLevel.CONSUMER_COMMISSION -> Icons.Rounded.ShoppingBag to Color(0xFF047857)
+                                        CourtLevel.TRIBUNAL_NCLT -> Icons.Rounded.Business to Color(0xFFB45309)
+                                        CourtLevel.VIRTUAL_TRAFFIC -> Icons.Rounded.DirectionsCar to Color(0xFF0369A1)
                                     }
-                                },
-                                label = level.shortLabel
-                            )
+                                    CaseTrackerIconTile(
+                                        label = level.shortLabel,
+                                        icon = icon,
+                                        iconTint = tint,
+                                        selected = selectedCourtLevel == level,
+                                        onClick = {
+                                            selectedCourtLevel = level
+                                            if (level == CourtLevel.SUPREME_COURT && selectedSearchMode != EciSearchMode.PARTY_NAME) {
+                                                selectedSearchMode = EciSearchMode.PARTY_NAME
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                                repeat(4 - rowLevels.size) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
                         }
                     }
 
-                    // Search Mode Tabs matching E-Courts API v17 POST endpoints
+                    // 2. Search By Icon-Card Grid
+                    Text(
+                        text = "Search By",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = LuxuryNavyPrimary
+                    )
+                    val modes = if (selectedCourtLevel == CourtLevel.SUPREME_COURT) {
+                        listOf(EciSearchMode.PARTY_NAME, EciSearchMode.CASE_CNR)
+                    } else {
+                        EciSearchMode.entries
+                    }
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
-                        val modes = if (selectedCourtLevel == CourtLevel.SUPREME_COURT) {
-                            listOf(EciSearchMode.PARTY_NAME, EciSearchMode.CASE_CNR)
-                        } else {
-                            EciSearchMode.entries
-                        }
                         modes.forEach { mode ->
-                            LuxuryFilterChip(
+                            val (icon, tint) = when (mode) {
+                                EciSearchMode.CASE_CNR -> Icons.Rounded.Pin to LuxuryNavyPrimary
+                                EciSearchMode.PARTY_NAME -> Icons.Rounded.PersonSearch to Color(0xFF6D28D9)
+                                EciSearchMode.FILING_NUMBER -> Icons.Rounded.Description to Color(0xFF047857)
+                                EciSearchMode.ADVOCATE_NAME -> Icons.Rounded.Gavel to LuxuryRoyalBlue
+                            }
+                            CaseTrackerIconTile(
+                                label = mode.shortLabel,
+                                icon = icon,
+                                iconTint = tint,
                                 selected = selectedSearchMode == mode,
                                 onClick = {
                                     selectedSearchMode = mode
                                     apiError = null
                                 },
-                                label = mode.shortLabel
+                                modifier = Modifier.weight(1f)
                             )
                         }
                     }
@@ -1059,3 +1108,65 @@ private fun UpdateCaseHearingDialog(
         }
     )
 }
+
+@Composable
+private fun CaseTrackerIconTile(
+    label: String,
+    icon: ImageVector,
+    iconTint: Color,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = if (selected) LuxuryNavyPrimary else Color.White,
+        border = BorderStroke(
+            width = if (selected) 1.3.dp else 1.dp,
+            color = if (selected) LuxuryGold else Color(0xFFDCE6F5)
+        ),
+        shadowElevation = if (selected) 3.dp else 1.dp,
+        onClick = onClick,
+        modifier = modifier
+            .height(62.dp)
+            .testTag("case_tracker_tile_${label.lowercase().replace(Regex("[^a-z0-9]"), "_")}")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 4.dp, vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(
+                        if (selected) LuxuryGold.copy(alpha = 0.22f)
+                        else iconTint.copy(alpha = 0.11f)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = if (selected) LuxuryGoldLight else iconTint,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(3.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
+                color = if (selected) LuxuryGoldChampagne else LuxuryNavyPrimary,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+

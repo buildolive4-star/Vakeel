@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Property Verification Online Form | UP & Delhi NCR Due Diligence</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              600: '#1d4ed8',
+              700: '#1e40af',
+              800: '#1e3a8a',
+              900: '#172554',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    @media print {
+      body {
+        background: #ffffff !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-shadow-none {
+        box-shadow: none !important;
+        border: 1px solid #d1d5db !important;
+      }
+      #receiptSection {
+        display: block !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        max-width: 100% !important;
+      }
+    }
+    .drop-zone-active {
+      border-color: #1d4ed8 !important;
+      background-color: #eff6ff !important;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen">
+
+  <!-- Toast Notification Container (replaces alert()) -->
+  <div id="toast" class="no-print fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-xl transition-all duration-300">
+    <span id="toastMessage"></span>
+  </div>
+
+  <!-- Top Navigation / Brand Header -->
+  <header class="no-print bg-brand-900 text-white shadow-md">
+    <div class="mx-auto max-w-5xl px-4 py-5 sm:px-6 lg:px-8">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-center gap-3">
+          <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/20">
+            <!-- Shield Check Icon -->
+            <svg class="h-6 w-6 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg font-bold tracking-tight sm:text-xl">Property Verification Online Form</h1>
+            <p class="text-xs text-blue-200 sm:text-sm">Legal Due Diligence Portal &bull; Uttar Pradesh &amp; Delhi NCR</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 self-start sm:self-auto">
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-medium text-emerald-200 ring-1 ring-emerald-400/30">
+            <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+            IGRSUP / Bhulekh / UP RERA
+          </span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
+
+    <!-- FORM SECTION -->
+    <div id="formContainer">
+      <!-- Intro Banner & Quick Progress -->
+      <div class="mb-6 rounded-2xl border border-blue-100 bg-white p-5 shadow-sm">
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Submit a Title &amp; Record Verification Request</h2>
+            <p class="mt-1 text-sm text-slate-600">
+              Complete all required fields marked with <span class="font-semibold text-red-600">*</span>. Your request will generate an official summary receipt with a unique reference number.
+            </p>
+          </div>
+          <div class="w-full sm:w-52 shrink-0">
+            <div class="mb-1 flex justify-between text-xs font-medium text-slate-600">
+              <span>Form Completion</span>
+              <span id="progressText">0%</span>
+            </div>
+            <div class="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+              <div id="progressBar" class="h-full w-0 rounded-full bg-brand-600 transition-all duration-300"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Validation Summary Banner (hidden by default) -->
+      <div id="errorBanner" class="mb-6 hidden rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+        <div class="flex items-start gap-2.5">
+          <svg class="mt-0.5 h-5 w-5 shrink-0 text-red-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+          </svg>
+          <div>
+            <p class="font-semibold">Please correct the highlighted fields before submitting:</p>
+            <ul id="errorList" class="mt-1 list-disc pl-5 text-xs space-y-0.5"></ul>
+          </div>
+        </div>
+      </div>
+
+      <form id="verificationForm" novalidate class="space-y-6">
+
+        <!-- SECTION 1: Applicant / Buyer Details -->
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+          <div class="mb-5 flex items-center gap-3 border-b border-slate-100 pb-4">
+            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-sm font-bold text-brand-700 ring-1 ring-brand-100">1</span>
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Applicant / Buyer Details</h3>
+              <p class="text-xs text-slate-500">Contact information of the person requesting due diligence</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div>
+              <label for="applicantName" class="mb-1.5 block text-sm font-medium text-slate-700">Full Name <span class="text-red-500">*</span></label>
+              <input type="text" id="applicantName" name="applicantName" required placeholder="e.g., Rajesh Kumar Sharma"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20" />
+              <p class="error-msg mt-1 hidden text-xs text-red-600"></p>
+            </div>
+
+            <div>
+              <label for="applicantPhone" class="mb-1.5 block text-sm font-medium text-slate-700">Mobile Number <span class="text-red-500">*</span></label>
+              <div class="flex">
+                <span class="inline-flex items-center rounded-l-xl border border-r-0 border-slate-300 bg-slate-50 px-3 text-sm font-medium text-slate-600">+91</span>
+                <input type="tel" id="applicantPhone" name="applicantPhone" required maxlength="10" placeholder="9876543210"
+                  class="w-full rounded-r-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20" />
+              </div>
+              <p class="error-msg mt-1 hidden text-xs text-red-600"></p>
+            </div>
+
+            <div>
+              <label for="applicantEmail" class="mb-1.5 block text-sm font-medium text-slate-700">Email Address <span class="text-red-500">*</span></label>
+              <input type="email" id="applicantEmail" name="applicantEmail" required placeholder="rajesh.sharma@example.com"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20" />
+              <p class="error-msg mt-1 hidden text-xs text-red-600"></p>
+            </div>
+
+            <div>
+              <label for="purpose" class="mb-1.5 block text-sm font-medium text-slate-700">Purpose of Verification <span class="text-red-500">*</span></label>
+              <select id="purpose" name="purpose" required
+                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20">
+                <option value="">-- Select Purpose --</option>
+                <option value="Purchase">Purchase / Buying Property</option>
+                <option value="Loan">Home Loan / Mortgage</option>
+                <option value="Lease">Long-Term Lease / Rent</option>
+                <option value="Legal Due Diligence">General Legal Due Diligence</option>
+              </select>
+              <p class="error-msg mt-1 hidden text-xs text-red-600"></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 2: Property Identification Details -->
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+          <div class="mb-5 flex items-center gap-3 border-b border-slate-100 pb-4">
+            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-sm font-bold text-brand-700 ring-1 ring-brand-100">2</span>
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Property Identification Details</h3>
+              <p class="text-xs text-slate-500">Exact location, authority jurisdiction, and revenue/plot numbers</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div>
+              <label for="propertyType" class="mb-1.5 block text-sm font-medium text-slate-700">Property Type <span class="text-red-500">*</span></label>
+              <select id="propertyType" name="propertyType" required
+                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20">
+                <option value="">-- Select Property Type --</option>
+                <option value="Residential Flat">Residential Flat / Apartment</option>
+                <option value="Plot">Residential / Industrial Plot</option>
+                <option value="Builder Floor">Independent Builder Floor</option>
+                <option value="Commercial">Commercial Shop / Office</option>
+                <option value="Agricultural Land">Agricultural Land (Khasra/Khatauni)</option>
+              </select>
+              <p class="error-msg mt-1 hidden text-xs text-red-600"></p>
+            </div>
+
+            <div>
+              <label for="district" class="mb-1.5 block text-sm font-medium text-slate-700">District / City <span class="text-red-500">*</span></label>
+              <select id="district" name="district" required
+                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20">
+                <option value="">-- Select District / City --</option>
+                <option value="Ghaziabad">Ghaziabad</option>
+                <option value="Noida">Noida (Gautam Buddha Nagar)</option>
+                <option value="Greater Noida">Greater Noida</option>
+                <option value="Yamuna Expressway (YEIDA)">Yamuna Expressway (YEIDA)</option>
+                <option value="Lucknow">Lucknow</option>
+                <option value="Gurugram">Gurugram</option>
+                <option value="Faridabad">Faridabad</option>
+                <option value="New Delhi">New Delhi</option>
+                <option value="Meerut">Meerut</option>
+                <option value="Hapur">Hapur</option>
+                <option value="Other">Other</option>
+              </select>
+              <p class="error-msg mt-1 hidden text-xs text-red-600"></p>
+            </div>
+
+            <div class="sm:col-span-2">
+              <label for="propertyAddress" class="mb-1.5 block text-sm font-medium text-slate-700">Complete Property Address <span class="text-red-500">*</span></label>
+              <textarea id="propertyAddress" name="propertyAddress" required rows="2" placeholder="House/Flat No., Tower/Block, Sector/Locality, Landmark, PIN Code"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20"></textarea>
+              <p class="error-msg mt-1 hidden text-xs text-red-600"></p>
+            </div>
+
+            <div>
+              <label for="khasraPlotNo" class="mb-1.5 block text-sm font-medium text-slate-700">Khasra / Khatauni or Plot / Flat No. <span class="text-red-500">*</span></label>
+              <input type="text" id="khasraPlotNo" name="khasraPlotNo" required placeholder="e.g., Plot C-42 or Khasra No. 145/2"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20" />
+              <p class="error-msg mt-1 hidden text-xs text-red-600"></p>
+            </div>
+
+            <div>
+              <label for="authority" class="mb-1.5 block text-sm font-medium text-slate-700">Sub-Registrar Office / Authority <span class="text-red-500">*</span></label>
+              <select id="authority" name="authority" required
+                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20">
+                <option value="">-- Select Authority / SRO --</option>
+                <option value="GDA (Ghaziabad Development Authority)">GDA (Ghaziabad Development Authority)</option>
+                <option value="Noida Authority">Noida Authority</option>
+                <option value="Greater Noida Authority (GNIDA)">Greater Noida Authority (GNIDA)</option>
+                <option value="YEIDA">YEIDA (Yamuna Expressway Industrial Dev. Authority)</option>
+                <option value="UP Awas Vikas Parishad">UP Awas Vikas Parishad</option>
+                <option value="SRO Ghaziabad (Sadar / Loni / Modinagar)">SRO Ghaziabad (Sadar / Loni / Modinagar)</option>
+                <option value="SRO Noida / Dadri">SRO Noida / Dadri</option>
+                <option value="DDA / MCD">DDA / MCD (Delhi)</option>
+                <option value="Other Sub-Registrar Office">Other Sub-Registrar Office</option>
+              </select>
+              <p class="error-msg mt-1 hidden text-xs text-red-600"></p>
+            </div>
+
+            <div class="sm:col-span-2 grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div class="sm:col-span-2">
+                <label for="areaValue" class="mb-1.5 block text-sm font-medium text-slate-700">Total Property Area <span class="text-red-500">*</span></label>
+                <input type="number" id="areaValue" name="areaValue" required min="1" step="any" placeholder="e.g., 1450"
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20" />
+                <p class="error-msg mt-1 hidden text-xs text-red-600"></p>
+              </div>
+              <div>
+                <label for="areaUnit" class="mb-1.5 block text-sm font-medium text-slate-700">Unit <span class="text-red-500">*</span></label>
+                <select id="areaUnit" name="areaUnit" required
+                  class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20">
+                  <option value="Sq. Ft.">Sq. Ft.</option>
+                  <option value="Sq. Yards (Gaj)">Sq. Yards (Gaj)</option>
+                  <option value="Sq. Meters">Sq. Meters</option>
+                  <option value="Hectare">Hectare</option>
+                  <option value="Bigha">Bigha</option>
+                  <option value="Acre">Acre</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 3: Ownership & Title Details -->
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+          <div class="mb-5 flex items-center gap-3 border-b border-slate-100 pb-4">
+            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-sm font-bold text-brand-700 ring-1 ring-brand-100">3</span>
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Ownership &amp; Title Details</h3>
+              <p class="text-xs text-slate-500">Details of current registered owner and title deed</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div>
+              <label for="ownerName" class="mb-1.5 block text-sm font-medium text-slate-700">Current Owner Name(s) <span class="text-red-500">*</span></label>
+              <input type="text" id="ownerName" name="ownerName" required placeholder="As printed on the title deed"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20" />
+              <p class="error-msg mt-1 hidden text-xs text-red-600"></p>
+            </div>
+
+            <div>
+              <label for="fatherSpouseName" class="mb-1.5 block text-sm font-medium text-slate-700">Father's / Spouse's Name <span class="text-red-500">*</span></label>
+              <input type="text" id="fatherSpouseName" name="fatherSpouseName" required placeholder="e.g., S/o Late Shri Verma"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20" />
+              <p class="error-msg mt-1 hidden text-xs text-red-600"></p>
+            </div>
+
+            <div>
+              <label for="titleDocType" class="mb-1.5 block text-sm font-medium text-slate-700">Title Document Type <span class="text-red-500">*</span></label>
+              <select id="titleDocType" name="titleDocType" required
+                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20">
+                <option value="">-- Select Document Type --</option>
+                <option value="Sale Deed">Sale Deed (Bainama)</option>
+                <option value="Conveyance Deed">Conveyance Deed</option>
+                <option value="Lease Deed">Lease Deed</option>
+                <option value="Gift Deed">Gift Deed</option>
+                <option value="Allotment Letter">Allotment Letter</option>
+              </select>
+              <p class="error-msg mt-1 hidden text-xs text-red-600"></p>
+            </div>
+
+            <div>
+              <label for="chainYears" class="mb-1.5 block text-sm font-medium text-slate-700">Chain of Title Check Duration <span class="text-red-500">*</span></label>
+              <select id="chainYears" name="chainYears" required
+                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20">
+                <option value="12 Years (Barah Sala)">12 Years (Barah Sala - Standard)</option>
+                <option value="20 Years">20 Years (Extended Check)</option>
+                <option value="30 Years">30 Years (Full Title Search)</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="regNumber" class="mb-1.5 block text-sm font-medium text-slate-700">Registration / Bahi No. <span class="text-red-500">*</span></label>
+              <input type="text" id="regNumber" name="regNumber" required placeholder="e.g., Bahi 1, Jild 452, Page 10-18, Sr. 3421"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20" />
+              <p class="error-msg mt-1 hidden text-xs text-red-600"></p>
+            </div>
+
+            <div>
+              <label for="regDate" class="mb-1.5 block text-sm font-medium text-slate-700">Registration Date <span class="text-red-500">*</span></label>
+              <input type="date" id="regDate" name="regDate" required
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20" />
+              <p class="error-msg mt-1 hidden text-xs text-red-600"></p>
+            </div>
+
+            <div class="sm:col-span-2">
+              <label for="reraNumber" class="mb-1.5 block text-sm font-medium text-slate-700">UP RERA Registration Number <span class="text-xs font-normal text-slate-400">(Optional - if under-construction / new project)</span></label>
+              <input type="text" id="reraNumber" name="reraNumber" placeholder="e.g., UPRERAPRJ123456"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20" />
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 4: Verification Scope Checkboxes -->
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+          <div class="mb-5 flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex items-center gap-3">
+              <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-sm font-bold text-brand-700 ring-1 ring-brand-100">4</span>
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Verification Scope <span class="text-red-500">*</span></h3>
+                <p class="text-xs text-slate-500">Select one or more due diligence checks to be performed</p>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" id="selectAllScopes" class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100">Select All</button>
+              <button type="button" id="clearAllScopes" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50">Clear</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2" id="scopeContainer">
+            <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3.5 transition hover:border-brand-600/40 hover:bg-brand-50/40">
+              <input type="checkbox" name="verificationScope" value="IGRSUP Encumbrance / Barah Sala Check" checked
+                class="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-600" />
+              <div>
+                <p class="text-sm font-semibold text-slate-800">IGRSUP Encumbrance / Barah Sala Check</p>
+                <p class="text-xs text-slate-500">Verify non-encumbrance certificate &amp; registered charges.</p>
+              </div>
+            </label>
+
+            <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3.5 transition hover:border-brand-600/40 hover:bg-brand-50/40">
+              <input type="checkbox" name="verificationScope" value="UP Bhulekh Land Record Verification"
+                class="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-600" />
+              <div>
+                <p class="text-sm font-semibold text-slate-800">UP Bhulekh Land Record Verification</p>
+                <p class="text-xs text-slate-500">Cross-check Khatauni, Khasra, and ownership mutation (Dakhil-Kharij).</p>
+              </div>
+            </label>
+
+            <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3.5 transition hover:border-brand-600/40 hover:bg-brand-50/40">
+              <input type="checkbox" name="verificationScope" value="UP RERA Project Check"
+                class="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-600" />
+              <div>
+                <p class="text-sm font-semibold text-slate-800">UP RERA Project Check</p>
+                <p class="text-xs text-slate-500">Project registration status, complaints, &amp; completion timeline.</p>
+              </div>
+            </label>
+
+            <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3.5 transition hover:border-brand-600/40 hover:bg-brand-50/40">
+              <input type="checkbox" name="verificationScope" value="Authority No-Dues / Allotment Check"
+                class="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-600" />
+              <div>
+                <p class="text-sm font-semibold text-slate-800">Authority No-Dues / Allotment Check</p>
+                <p class="text-xs text-slate-500">GDA / Noida / GNIDA / YEIDA dues &amp; approved layout check.</p>
+              </div>
+            </label>
+
+            <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3.5 transition hover:border-brand-600/40 hover:bg-brand-50/40">
+              <input type="checkbox" name="verificationScope" value="Court Litigation Search"
+                class="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-600" />
+              <div>
+                <p class="text-sm font-semibold text-slate-800">Court Litigation Search</p>
+                <p class="text-xs text-slate-500">e-Courts search for civil disputes, stays, or notices.</p>
+              </div>
+            </label>
+
+            <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3.5 transition hover:border-brand-600/40 hover:bg-brand-50/40">
+              <input type="checkbox" name="verificationScope" value="Physical Site Inspection"
+                class="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-600" />
+              <div>
+                <p class="text-sm font-semibold text-slate-800">Physical Site Inspection</p>
+                <p class="text-xs text-slate-500">On-site boundary verification, possession &amp; photo report.</p>
+              </div>
+            </label>
+          </div>
+          <p id="scopeError" class="mt-2 hidden text-xs text-red-600">Please select at least one verification check.</p>
+        </section>
+
+        <!-- SECTION 5: Document Upload Zone -->
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+          <div class="mb-5 flex items-center gap-3 border-b border-slate-100 pb-4">
+            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-sm font-bold text-brand-700 ring-1 ring-brand-100">5</span>
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Document Upload Zone</h3>
+              <p class="text-xs text-slate-500">Upload PDF, JPG, or PNG files (Max 10 MB per file). Drag &amp; drop or click to browse.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2" id="uploadSlotsContainer">
+            <!-- Slots rendered cleanly via HTML for reliability -->
+            <div class="upload-slot rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/60 p-4 transition" data-slot="saleDeed">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <p class="text-sm font-semibold text-slate-800">Sale Deed / Title Deed</p>
+                  <p class="text-xs text-slate-500">Complete registered copy</p>
+                </div>
+                <label class="cursor-pointer rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 shadow-sm ring-1 ring-slate-200 transition hover:bg-brand-50">
+                  Browse
+                  <input type="file" class="hidden file-input" accept=".pdf,.jpg,.jpeg,.png" data-label="Sale Deed / Title Deed" />
+                </label>
+              </div>
+              <div class="file-list mt-2.5 text-xs text-slate-500">No file selected</div>
+            </div>
+
+            <div class="upload-slot rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/60 p-4 transition" data-slot="khatauni">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <p class="text-sm font-semibold text-slate-800">Khatauni / Mutation Copy</p>
+                  <p class="text-xs text-slate-500">Dakhil-Kharij or latest revenue extract</p>
+                </div>
+                <label class="cursor-pointer rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 shadow-sm ring-1 ring-slate-200 transition hover:bg-brand-50">
+                  Browse
+                  <input type="file" class="hidden file-input" accept=".pdf,.jpg,.jpeg,.png" data-label="Khatauni / Mutation Copy" />
+                </label>
+              </div>
+              <div class="file-list mt-2.5 text-xs text-slate-500">No file selected</div>
+            </div>
+
+            <div class="upload-slot rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/60 p-4 transition" data-slot="utilityBill">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <p class="text-sm font-semibold text-slate-800">Latest Electricity / Property Tax Bill</p>
+                  <p class="text-xs text-slate-500">Proof of active utility / tax dues</p>
+                </div>
+                <label class="cursor-pointer rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 shadow-sm ring-1 ring-slate-200 transition hover:bg-brand-50">
+                  Browse
+                  <input type="file" class="hidden file-input" accept=".pdf,.jpg,.jpeg,.png" data-label="Latest Electricity / Property Tax Bill" />
+                </label>
+              </div>
+              <div class="file-list mt-2.5 text-xs text-slate-500">No file selected</div>
+            </div>
+
+            <div class="upload-slot rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/60 p-4 transition" data-slot="sellerId">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <p class="text-sm font-semibold text-slate-800">Seller ID Proof</p>
+                  <p class="text-xs text-slate-500">PAN / Aadhaar (masked recommended)</p>
+                </div>
+                <label class="cursor-pointer rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 shadow-sm ring-1 ring-slate-200 transition hover:bg-brand-50">
+                  Browse
+                  <input type="file" class="hidden file-input" accept=".pdf,.jpg,.jpeg,.png" data-label="Seller ID Proof" />
+                </label>
+              </div>
+              <div class="file-list mt-2.5 text-xs text-slate-500">No file selected</div>
+            </div>
+
+            <div class="upload-slot sm:col-span-2 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/60 p-4 transition" data-slot="approvedMap">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <p class="text-sm font-semibold text-slate-800">Approved Map / OC / CC</p>
+                  <p class="text-xs text-slate-500">Sanctioned building plan, Occupancy Certificate, or Completion Certificate</p>
+                </div>
+                <label class="cursor-pointer rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 shadow-sm ring-1 ring-slate-200 transition hover:bg-brand-50">
+                  Browse
+                  <input type="file" class="hidden file-input" accept=".pdf,.jpg,.jpeg,.png" data-label="Approved Map / OC / CC" />
+                </label>
+              </div>
+              <div class="file-list mt-2.5 text-xs text-slate-500">No file selected</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION 6: Declaration & Actions -->
+        <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+          <div class="mb-5 flex items-center gap-3 border-b border-slate-100 pb-4">
+            <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-sm font-bold text-brand-700 ring-1 ring-brand-100">6</span>
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Declaration &amp; Submission</h3>
+              <p class="text-xs text-slate-500">Confirm accuracy of details before generating the verification receipt</p>
+            </div>
+          </div>
+
+          <label class="flex cursor-pointer items-start gap-3 rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200">
+            <input type="checkbox" id="declaration" name="declaration" required
+              class="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-600" />
+            <span class="text-sm leading-relaxed text-slate-700">
+              I hereby declare that the information and documents provided in this Property Verification Form are true, accurate, and complete to the best of my knowledge. I authorize the due diligence team to cross-check these records with IGRSUP, UP Bhulekh, UP RERA, and relevant development authorities. <span class="text-red-500">*</span>
+            </span>
+          </label>
+          <p id="declarationError" class="mt-1.5 hidden text-xs text-red-600">You must accept the declaration to submit this request.</p>
+
+          <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
+            <button type="button" id="printDraftBtn"
+              class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0110.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0l.229 2.523a1.125 1.125 0 01-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0021 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 00-1.913-.247M6.34 18H5.25A2.25 2.25 0 013 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 011.913-.247m10.5 0a48.536 48.536 0 00-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5zm-3 0h.008v.008H15V10.5z" />
+              </svg>
+              Print / Export Summary
+            </button>
+
+            <button type="submit"
+              class="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-700 px-6 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-brand-800 focus:outline-none focus:ring-2 focus:ring-brand-600 focus:ring-offset-2">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              Submit Verification Request
+            </button>
+          </div>
+        </section>
+      </form>
+    </div>
+
+    <!-- RECEIPT SECTION (Hidden until form is submitted) -->
+    <div id="receiptSection" class="hidden">
+      <div class="print-shadow-none overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg">
+        <!-- Receipt Header -->
+        <div class="bg-brand-900 px-6 py-6 text-white sm:px-8">
+          <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <div class="mb-1.5 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-0.5 text-xs font-semibold text-emerald-200 ring-1 ring-emerald-400/30">
+                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                </svg>
+                Verification Request Submitted
+              </div>
+              <h2 class="text-xl font-bold sm:text-2xl">Property Verification Summary Receipt</h2>
+              <p class="mt-0.5 text-xs text-blue-200">Uttar Pradesh &amp; Delhi NCR Legal Due Diligence Portal</p>
+            </div>
+            <div class="rounded-xl bg-white/10 px-4 py-3 text-left ring-1 ring-white/20 sm:text-right">
+              <p class="text-[11px] font-medium uppercase tracking-wider text-blue-200">Reference ID</p>
+              <div class="mt-0.5 flex items-center gap-2 sm:justify-end">
+                <span id="receiptRefId" class="font-mono text-lg font-bold tracking-wide text-amber-300">PV-2026-0000</span>
+                <button type="button" id="copyRefBtn" title="Copy Reference ID" class="no-print rounded p-1 text-blue-200 hover:bg-white/10 hover:text-white">
+                  <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 01-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 011.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 00-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 01-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 00-3.375-3.375h-1.5a1.125 1.125 0 01-1.125-1.125v-1.5a3.375 3.375 0 00-3.375-3.375H9.75" />
+                  </svg>
+                </button>
+              </div>
+              <p id="receiptTimestamp" class="mt-1 text-[11px] text-blue-200"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Receipt Body -->
+        <div id="receiptBody" class="space-y-6 p-6 sm:p-8">
+          <!-- Populated dynamically by JavaScript -->
+        </div>
+
+        <!-- Receipt Footer Actions -->
+        <div class="no-print flex flex-col gap-3 border-t border-slate-100 bg-slate-50 px-6 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+          <button type="button" id="startNewBtn"
+            class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-100">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            Start New Form
+          </button>
+          <button type="button" id="printReportBtn"
+            class="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-700 px-6 py-2.5 text-sm font-semibold text-white shadow-md transition hover:bg-brand-800">
+            <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            Download / Print Report
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="no-print mt-10 border-t border-slate-200 bg-white py-5 text-center text-xs text-slate-500">
+    <p>&copy; 2026 Property Due Diligence Portal (UP &amp; Delhi NCR). All data entered is processed locally in your browser.</p>
+  </footer>
+
+  <script>
+    (function () {
+      const form = document.getElementById('verificationForm');
+      const formContainer = document.getElementById('formContainer');
+      const receiptSection = document.getElementById('receiptSection');
+      const receiptBody = document.getElementById('receiptBody');
+      const receiptRefId = document.getElementById('receiptRefId');
+      const receiptTimestamp = document.getElementById('receiptTimestamp');
+      const errorBanner = document.getElementById('errorBanner');
+      const errorList = document.getElementById('errorList');
+      const progressBar = document.getElementById('progressBar');
+      const progressText = document.getElementById('progressText');
+
+      // Store uploaded files per slot
+      const uploadedFiles = {};
+
+      // Toast helper (replaces alert())
+      function showToast(message) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toastMessage').textContent = message;
+        toast.classList.remove('hidden');
+        setTimeout(() => toast.classList.add('hidden'), 3200);
+      }
+
+      // Format file size neatly
+      function formatBytes(bytes) {
+        if (bytes === 0) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+      }
+
+      // Escape HTML to prevent XSS in receipt rendering
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // Calculate form completion progress
+      function updateProgress() {
+        const requiredFields = form.querySelectorAll('[required]');
+        let filled = 0;
+        let total = 0;
+
+        requiredFields.forEach((field) => {
+          if (field.type === 'checkbox') {
+            total += 1;
+            if (field.checked) filled += 1;
+          } else {
+            total += 1;
+            if (field.value.trim() !== '') filled += 1;
+          }
+        });
+
+        const scopes = form.querySelectorAll('input[name="verificationScope"]:checked');
+        total += 1;
+        if (scopes.length > 0) filled += 1;
+
+        const pct = total > 0 ? Math.round((filled / total) * 100) : 0;
+        progressBar.style.width = pct + '%';
+        progressText.textContent = pct + '%';
+      }
+
+      form.addEventListener('input', updateProgress);
+      form.addEventListener('change', updateProgress);
+
+      // Select All / Clear All Verification Scope
+      document.getElementById('selectAllScopes').addEventListener('click', () => {
+        form.querySelectorAll('input[name="verificationScope"]').forEach((cb) => (cb.checked = true));
+        document.getElementById('scopeError').classList.add('hidden');
+        updateProgress();
+      });
+
+      document.getElementById('clearAllScopes').addEventListener('click', () => {
+        form.querySelectorAll('input[name="verificationScope"]').forEach((cb) => (cb.checked = false));
+        updateProgress();
+      });
+
+      // Handle Drag-and-Drop and File Picker
+      document.querySelectorAll('.upload-slot').forEach((slot) => {
+        const slotKey = slot.dataset.slot;
+        const input = slot.querySelector('.file-input');
+        const label = input.dataset.label;
+        const fileListEl = slot.querySelector('.file-list');
+
+        function renderSlotFile() {
+          const file = uploadedFiles[slotKey]?.file;
+          if (!file) {
+            fileListEl.innerHTML = 'No file selected';
+            fileListEl.className = 'file-list mt-2.5 text-xs text-slate-500';
+            slot.classList.remove('border-emerald-400', 'bg-emerald-50/40');
+            slot.classList.add('border-slate-300', 'bg-slate-50/60');
+            return;
+          }
+          slot.classList.remove('border-slate-300', 'bg-slate-50/60');
+          slot.classList.add('border-emerald-400', 'bg-emerald-50/40');
+          fileListEl.className = 'file-list mt-2.5';
+          fileListEl.innerHTML = `
+            <div class="flex items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-1.5 text-xs ring-1 ring-emerald-200">
+              <div class="flex min-w-0 items-center gap-2">
+                <svg class="h-4 w-4 shrink-0 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+                </svg>
+                <span class="truncate font-medium text-slate-800">${escapeHtml(file.name)}</span>
+                <span class="shrink-0 text-slate-400">(${formatBytes(file.size)})</span>
+              </div>
+              <button type="button" class="remove-file-btn shrink-0 font-semibold text-red-500 hover:text-red-700" title="Remove file">&times;</button>
+            </div>
+          `;
+          fileListEl.querySelector('.remove-file-btn').addEventListener('click', () => {
+            delete uploadedFiles[slotKey];
+            input.value = '';
+            renderSlotFile();
+          });
+        }
+
+        function handleFileSelect(file) {
+          if (!file) return;
+          if (file.size > 10 * 1024 * 1024) {
+            showToast('File size exceeds 10 MB limit.');
+            return;
+          }
+          uploadedFiles[slotKey] = { label, file };
+          renderSlotFile();
+        }
+
+        input.addEventListener('change', (e) => handleFileSelect(e.target.files[0]));
+
+        ['dragenter', 'dragover'].forEach((evt) => {
+          slot.addEventListener(evt, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            slot.classList.add('drop-zone-active');
+          });
+        });
+
+        ['dragleave', 'drop'].forEach((evt) => {
+          slot.addEventListener(evt, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            slot.classList.remove('drop-zone-active');
+          });
+        });
+
+        slot.addEventListener('drop', (e) => {
+          const dtFile = e.dataTransfer?.files?.[0];
+          if (dtFile) handleFileSelect(dtFile);
+        });
+      });
+
+      // Inline field error setter
+      function setFieldError(inputEl, message) {
+        inputEl.classList.add('border-red-500', 'ring-1', 'ring-red-200');
+        const msgEl = inputEl.closest('div').parentElement.querySelector('.error-msg') || inputEl.parentElement.querySelector('.error-msg');
+        if (msgEl) {
+          msgEl.textContent = message;
+          msgEl.classList.remove('hidden');
+        }
+      }
+
+      function clearAllErrors() {
+        errorBanner.classList.add('hidden');
+        errorList.innerHTML = '';
+        form.querySelectorAll('.border-red-500').forEach((el) => {
+          el.classList.remove('border-red-500', 'ring-1', 'ring-red-200');
+        });
+        form.querySelectorAll('.error-msg').forEach((el) => {
+          el.classList.add('hidden');
+          el.textContent = '';
+        });
+        document.getElementById('scopeError').classList.add('hidden');
+        document.getElementById('declarationError').classList.add('hidden');
+      }
+
+      // Validate the entire form
+      function validateForm() {
+        clearAllErrors();
+        const errors = [];
+        let firstInvalid = null;
+
+        const fieldRules = [
+          { id: 'applicantName', label: 'Full Name is required.' },
+          {
+            id: 'applicantPhone',
+            label: 'Enter a valid 10-digit Indian mobile number.',
+            check: (v) => /^[6-9]\d{9}$/.test(v),
+          },
+          {
+            id: 'applicantEmail',
+            label: 'Enter a valid email address.',
+            check: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),
+          },
+          { id: 'purpose', label: 'Select a purpose of verification.' },
+          { id: 'propertyType', label: 'Select a property type.' },
+          { id: 'district', label: 'Select a district / city.' },
+          { id: 'propertyAddress', label: 'Complete property address is required.' },
+          { id: 'khasraPlotNo', label: 'Khasra / Khatauni or Plot / Flat No. is required.' },
+          { id: 'authority', label: 'Select a Sub-Registrar Office / Authority.' },
+          {
+            id: 'areaValue',
+            label: 'Enter a valid property area.',
+            check: (v) => Number(v) > 0,
+          },
+          { id: 'ownerName', label: 'Current Owner Name(s) is required.' },
+          { id: 'fatherSpouseName', label: "Father's / Spouse's Name is required." },
+          { id: 'titleDocType', label: 'Select a title document type.' },
+          { id: 'regNumber', label: 'Registration / Bahi number is required.' },
+          { id: 'regDate', label: 'Registration date is required.' },
+        ];
+
+        fieldRules.forEach((rule) => {
+          const el = document.getElementById(rule.id);
+          const val = el.value.trim();
+          const isValid = rule.check ? rule.check(val) : val !== '';
+          if (!isValid) {
+            setFieldError(el, rule.label);
+            errors.push(rule.label);
+            if (!firstInvalid) firstInvalid = el;
+          }
+        });
+
+        const selectedScopes = Array.from(form.querySelectorAll('input[name="verificationScope"]:checked'));
+        if (selectedScopes.length === 0) {
+          document.getElementById('scopeError').classList.remove('hidden');
+          errors.push('Select at least one verification scope check.');
+          if (!firstInvalid) firstInvalid = document.getElementById('scopeContainer');
+        }
+
+        const decl = document.getElementById('declaration');
+        if (!decl.checked) {
+          document.getElementById('declarationError').classList.remove('hidden');
+          errors.push('Accept the declaration checkbox.');
+          if (!firstInvalid) firstInvalid = decl;
+        }
+
+        if (errors.length > 0) {
+          errorList.innerHTML = errors.map((e) => `<li>${escapeHtml(e)}</li>`).join('');
+          errorBanner.classList.remove('hidden');
+          firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return false;
+        }
+
+        return true;
+      }
+
+      // Generate unique Ref ID like PV-2026-8421
+      function generateRefId() {
+        const year = new Date().getFullYear();
+        const rand = Math.floor(1000 + Math.random() * 9000);
+        return `PV-${year}-${rand}`;
+      }
+
+      // Render Summary Receipt
+      function renderReceipt() {
+        const refId = generateRefId();
+        const now = new Date();
+        const timestamp = now.toLocaleString('en-IN', {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+          timeZone: 'Asia/Kolkata',
+        }) + ' IST';
+
+        receiptRefId.textContent = refId;
+        receiptTimestamp.textContent = `Submitted: ${timestamp}`;
+
+        const data = {
+          applicantName: document.getElementById('applicantName').value.trim(),
+          applicantPhone: '+91 ' + document.getElementById('applicantPhone').value.trim(),
+          applicantEmail: document.getElementById('applicantEmail').value.trim(),
+          purpose: document.getElementById('purpose').value,
+          propertyType: document.getElementById('propertyType').value,
+          district: document.getElementById('district').value,
+          propertyAddress: document.getElementById('propertyAddress').value.trim(),
+          khasraPlotNo: document.getElementById('khasraPlotNo').value.trim(),
+          authority: document.getElementById('authority').value,
+          area: document.getElementById('areaValue').value.trim() + ' ' + document.getElementById('areaUnit').value,
+          ownerName: document.getElementById('ownerName').value.trim(),
+          fatherSpouseName: document.getElementById('fatherSpouseName').value.trim(),
+          titleDocType: document.getElementById('titleDocType').value,
+          chainYears: document.getElementById('chainYears').value,
+          regNumber: document.getElementById('regNumber').value.trim(),
+          regDate: document.getElementById('regDate').value,
+          reraNumber: document.getElementById('reraNumber').value.trim() || 'Not Applicable / Not Provided',
+        };
+
+        const scopes = Array.from(form.querySelectorAll('input[name="verificationScope"]:checked')).map((c) => c.value);
+        const docs = Object.values(uploadedFiles);
+
+        receiptBody.innerHTML = `
+          <!-- 1. Applicant -->
+          <div>
+            <h3 class="mb-3 border-b border-slate-200 pb-1.5 text-sm font-bold uppercase tracking-wider text-brand-800">1. Applicant / Buyer Details</h3>
+            <dl class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+              <div class="rounded-lg bg-slate-50 p-3"><dt class="text-xs text-slate-500">Full Name</dt><dd class="font-semibold text-slate-900">${escapeHtml(data.applicantName)}</dd></div>
+              <div class="rounded-lg bg-slate-50 p-3"><dt class="text-xs text-slate-500">Mobile Number</dt><dd class="font-semibold text-slate-900">${escapeHtml(data.applicantPhone)}</dd></div>
+              <div class="rounded-lg bg-slate-50 p-3"><dt class="text-xs text-slate-500">Email Address</dt><dd class="font-semibold text-slate-900">${escapeHtml(data.applicantEmail)}</dd></div>
+              <div class="rounded-lg bg-slate-50 p-3"><dt class="text-xs text-slate-500">Purpose of Verification</dt><dd class="font-semibold text-slate-900">${escapeHtml(data.purpose)}</dd></div>
+            </dl>
+          </div>
+
+          <!-- 2. Property Identification -->
+          <div>
+            <h3 class="mb-3 border-b border-slate-200 pb-1.5 text-sm font-bold uppercase tracking-wider text-brand-800">2. Property Identification</h3>
+            <dl class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+              <div class="rounded-lg bg-slate-50 p-3"><dt class="text-xs text-slate-500">Property Type</dt><dd class="font-semibold text-slate-900">${escapeHtml(data.propertyType)}</dd></div>
+              <div class="rounded-lg bg-slate-50 p-3"><dt class="text-xs text-slate-500">District / City</dt><dd class="font-semibold text-slate-900">${escapeHtml(data.district)}</dd></div>
+              <div class="sm:col-span-2 rounded-lg bg-slate-50 p-3"><dt class="text-xs text-slate-500">Complete Address</dt><dd class="font-semibold text-slate-900">${escapeHtml(data.propertyAddress)}</dd></div>
+              <div class="rounded-lg bg-slate-50 p-3"><dt class="text-xs text-slate-500">Khasra / Khatauni / Plot / Flat No.</dt><dd class="font-semibold text-slate-900">${escapeHtml(data.khasraPlotNo)}</dd></div>
+              <div class="rounded-lg bg-slate-50 p-3"><dt class="text-xs text-slate-500">Sub-Registrar / Authority</dt><dd class="font-semibold text-slate-900">${escapeHtml(data.authority)}</dd></div>
+              <div class="sm:col-span-2 rounded-lg bg-slate-50 p-3"><dt class="text-xs text-slate-500">Total Area</dt><dd class="font-semibold text-slate-900">${escapeHtml(data.area)}</dd></div>
+            </dl>
+          </div>
+
+          <!-- 3. Ownership & Title -->
+          <div>
+            <h3 class="mb-3 border-b border-slate-200 pb-1.5 text-sm font-bold uppercase tracking-wider text-brand-800">3. Ownership &amp; Title Details</h3>
+            <dl class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+              <div class="rounded-lg bg-slate-50 p-3"><dt class="text-xs text-slate-500">Current Owner Name(s)</dt><dd class="font-semibold text-slate-900">${escapeHtml(data.ownerName)}</dd></div>
+              <div class="rounded-lg bg-slate-50 p-3"><dt class="text-xs text-slate-500">Father's / Spouse's Name</dt><dd class="font-semibold text-slate-900">${escapeHtml(data.fatherSpouseName)}</dd></div>
+              <div class="rounded-lg bg-slate-50 p-3"><dt class="text-xs text-slate-500">Title Document Type</dt><dd class="font-semibold text-slate-900">${escapeHtml(data.titleDocType)}</dd></div>
+              <div class="rounded-lg bg-slate-50 p-3"><dt class="text-xs text-slate-500">Chain of Title Search</dt><dd class="font-semibold text-slate-900">${escapeHtml(data.chainYears)}</dd></div>
+              <div class="rounded-lg bg-slate-50 p-3"><dt class="text-xs text-slate-500">Registration / Bahi No.</dt><dd class="font-semibold text-slate-900">${escapeHtml(data.regNumber)}</dd></div>
+              <div class="rounded-lg bg-slate-50 p-3"><dt class="text-xs text-slate-500">Registration Date</dt><dd class="font-semibold text-slate-900">${escapeHtml(data.regDate)}</dd></div>
+              <div class="sm:col-span-2 rounded-lg bg-slate-50 p-3"><dt class="text-xs text-slate-500">UP RERA Registration Number</dt><dd class="font-semibold text-slate-900">${escapeHtml(data.reraNumber)}</dd></div>
+            </dl>
+          </div>
+
+          <!-- 4. Verification Scope -->
+          <div>
+            <h3 class="mb-3 border-b border-slate-200 pb-1.5 text-sm font-bold uppercase tracking-wider text-brand-800">4. Selected Verification Scope</h3>
+            <ul class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              ${scopes.map((s) => `
+                <li class="flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-900 ring-1 ring-emerald-200">
+                  <svg class="h-4 w-4 shrink-0 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                  </svg>
+                  ${escapeHtml(s)}
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+
+          <!-- 5. Attached Documents -->
+          <div>
+            <h3 class="mb-3 border-b border-slate-200 pb-1.5 text-sm font-bold uppercase tracking-wider text-brand-800">5. Attached Documents</h3>
+            ${docs.length > 0 ? `
+              <ul class="space-y-2 text-sm">
+                ${docs.map((d) => `
+                  <li class="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 ring-1 ring-slate-200">
+                    <span class="font-medium text-slate-800">${escapeHtml(d.label)}</span>
+                    <span class="truncate pl-4 text-xs text-slate-600">${escapeHtml(d.file.name)} (${formatBytes(d.file.size)})</span>
+                  </li>
+                `).join('')}
+              </ul>
+            ` : '<p class="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-500">No documents attached with this submission. Copies can be shared later with the legal desk referencing ID above.</p>'}
+          </div>
+
+          <!-- Disclaimer -->
+          <div class="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
+            <strong>Next Steps:</strong> Please retain this Reference ID (<strong>${escapeHtml(refId)}</strong>) for tracking your due diligence report. Standard turnaround time for IGRSUP / UP Bhulekh / Authority verification is 3–5 working days.
+          </div>
+        `;
+
+        formContainer.classList.add('hidden');
+        receiptSection.classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      // Form submit
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (validateForm()) {
+          renderReceipt();
+          showToast('Verification request submitted successfully!');
+        }
+      });
+
+      // Print draft button
+      document.getElementById('printDraftBtn').addEventListener('click', () => {
+        window.print();
+      });
+
+      // Print report button on receipt
+      document.getElementById('printReportBtn').addEventListener('click', () => {
+        window.print();
+      });
+
+      // Copy Reference ID (using document.execCommand for iframe compatibility)
+      document.getElementById('copyRefBtn').addEventListener('click', () => {
+        const text = receiptRefId.textContent;
+        const tempInput = document.createElement('input');
+        tempInput.value = text;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        try {
+          document.execCommand('copy');
+          showToast(`Copied Reference ID: ${text}`);
+        } catch (err) {
+          showToast('Could not copy automatically.');
+        }
+        document.body.removeChild(tempInput);
+      });
+
+      // Start New Form
+      document.getElementById('startNewBtn').addEventListener('click', () => {
+        form.reset();
+        clearAllErrors();
+        Object.keys(uploadedFiles).forEach((k) => delete uploadedFiles[k]);
+        document.querySelectorAll('.upload-slot').forEach((slot) => {
+          const fileListEl = slot.querySelector('.file-list');
+          fileListEl.innerHTML = 'No file selected';
+          fileListEl.className = 'file-list mt-2.5 text-xs text-slate-500';
+          slot.classList.remove('border-emerald-400', 'bg-emerald-50/40');
+          slot.classList.add('border-slate-300', 'bg-slate-50/60');
+        });
+        updateProgress();
+        receiptSection.classList.add('hidden');
+        formContainer.classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      // Initialize progress bar
+      updateProgress();
+    })();
+  </script>
+</body>
+</html>

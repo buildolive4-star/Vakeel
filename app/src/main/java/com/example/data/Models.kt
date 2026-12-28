@@ -86,9 +86,43 @@ data class ProfessionalProfileEntity(
     val verificationStatus: String = "PENDING", // PENDING, APPROVED, REJECTED
     val rejectionReason: String? = null,
     val isTicketVerified: Boolean = false,
+    val isRecommended: Boolean = true,
+    val chargesLabel: String = "Audio ₹99 • Video ₹499",
+    val photoPath: String = "",
     val nextAvailable: String = "Available Today",
     val createdAtMillis: Long = System.currentTimeMillis(),
     val updatedAtMillis: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "app_content_config")
+data class AppContentConfig(
+    @PrimaryKey val id: Int = 1,
+    val heroHeadline: String = "Your Legal Shield,",
+    val heroHighlightWord: String = "Simplified.",
+    val heroSubtitle: String = "Verified Bar Advocates, CAs & Company Secretaries • 10-Min Connect",
+    val priorityTag: String = "PRIORITY DESK",
+    val priorityTitle: String = "Instant Legal & Tax Callback",
+    val prioritySubtitle: String = "Free 5-Min Quick Chat • Verified Experts on Call",
+    val servicesHubTitle: String = "What do you need help with?",
+    val servicesHubSubtitle: String = "Instant court, property & compliance desk",
+    val liveAnnouncement: String = "",
+    val academyBannerPath: String = "",
+    val academyTitle: String = "VakeelDesk Academy",
+    val academySubtitle: String = "DBRAU BA.LL.B • ₹2,000/mo EMI • Free Hostel",
+    val updatedAtMillis: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "dynamic_resources")
+data class DynamicResourceEntity(
+    @PrimaryKey val id: String,
+    val resourceType: String, // COURSE, FIR_PORTAL, LEGAL_SERVICE, HOME_BANNER
+    val title: String,
+    val subtitle: String,
+    val badge: String = "OFFICIAL",
+    val targetUrl: String = "",
+    val imagePath: String = "",
+    val highlighted: Boolean = false,
+    val createdAtMillis: Long = System.currentTimeMillis()
 )
 
 @Entity(tableName = "user_profile")
@@ -186,12 +220,25 @@ enum class AccountRole(val key: String, val label: String) {
     GUEST("GUEST", "Guest"),
     CLIENT("CLIENT", "Client"),
     PROFESSIONAL("PROFESSIONAL", "ADV / CA / CS"),
-    ADMIN("ADMIN", "Admin");
+    ADMIN("ADMIN", "Main Admin"),
+    CO_ADMIN("CO_ADMIN", "Co-Admin");
+
+    fun hasAdminAccess(): Boolean = this == ADMIN || this == CO_ADMIN
 
     companion object {
         fun fromKey(raw: String): AccountRole =
             entries.firstOrNull { it.key == raw } ?: GUEST
     }
+}
+
+object AdminPolicy {
+    val MAIN_ADMIN_EMAILS: Set<String> = setOf(
+        "consult.vakeeldesk@gmail.com",
+        "buildolive4@gmail.com"
+    )
+
+    fun isMainAdminEmail(email: String): Boolean =
+        email.trim().lowercase() in MAIN_ADMIN_EMAILS
 }
 
 enum class VerificationStatus(val key: String, val label: String) {
@@ -297,7 +344,10 @@ data class ExpertSpecialist(
     val videoFeeInr: Long,
     val nextAvailable: String,
     val city: String,
-    val verificationStatus: VerificationStatus = VerificationStatus.APPROVED
+    val verificationStatus: VerificationStatus = VerificationStatus.APPROVED,
+    val isRecommended: Boolean = true,
+    val chargesLabel: String = "Audio ₹99 • Video ₹499",
+    val photoPath: String = ""
 )
 
 data class CaCsServiceItem(

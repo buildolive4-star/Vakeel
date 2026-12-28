@@ -302,26 +302,6 @@ fun LegalDocGeneratorSheet(
                                 Text("Hindi Draft", fontWeight = FontWeight.ExtraBold, maxLines = 1, fontSize = 12.sp)
                             }
                         }
-                        OutlinedButton(
-                            onClick = {
-                                runCatching {
-                                    context.startActivity(
-                                        Intent(
-                                            Intent.ACTION_VIEW,
-                                            Uri.parse("https://drive.google.com/file/d/1sb41Oh0k1yHguVI1qN7M9SBI377D0IOC/view?usp=drivesdk")
-                                        )
-                                    )
-                                }
-                            },
-                            shape = RoundedCornerShape(10.dp),
-                            border = BorderStroke(1.dp, LuxuryRoyalBlue.copy(alpha = 0.6f)),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .testTag("open_drafts_master_guide")
-                        ) {
-                            Text("Open Complete Draft Bundle Guide (PDF)", color = LuxuryRoyalBlue, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                        }
                     }
                 }
 

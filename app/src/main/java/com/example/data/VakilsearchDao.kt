@@ -10,17 +10,48 @@ import kotlinx.coroutines.flow.Flow
 interface VakilsearchDao {
 
     // --- AUTH ACCOUNTS & SESSION ---
-    @Query("SELECT * FROM user_accounts WHERE email = :email LIMIT 1")
+    @Query("SELECT * FROM user_accounts WHERE LOWER(email) = :email LIMIT 1")
     suspend fun getAccountByEmail(email: String): UserAccount?
+
+    @Query(
+        "SELECT * FROM user_accounts WHERE LOWER(email) = :identifier OR LOWER(TRIM(fullName)) = :identifier " +
+            "ORDER BY CASE WHEN LOWER(email) = :identifier THEN 0 ELSE 1 END LIMIT 1"
+    )
+    suspend fun getAccountByIdentifier(identifier: String): UserAccount?
+
+    @Query("SELECT * FROM user_accounts WHERE role IN ('ADMIN', 'CO_ADMIN') AND LOWER(TRIM(fullName)) = :nameLower LIMIT 1")
+    suspend fun getAdminByName(nameLower: String): UserAccount?
 
     @Query("SELECT * FROM user_accounts WHERE id = :id LIMIT 1")
     suspend fun getAccountById(id: String): UserAccount?
 
-    @Query("SELECT COUNT(*) FROM user_accounts WHERE role = 'ADMIN'")
+    @Query("SELECT COUNT(*) FROM user_accounts WHERE role IN ('ADMIN', 'CO_ADMIN')")
     fun observeAdminAccountCount(): Flow<Int>
 
-    @Query("SELECT COUNT(*) FROM user_accounts WHERE role = 'ADMIN'")
+    @Query("SELECT COUNT(*) FROM user_accounts WHERE role IN ('ADMIN', 'CO_ADMIN')")
     suspend fun getAdminAccountCount(): Int
+
+    @Query(
+        "SELECT * FROM user_accounts WHERE role IN ('ADMIN', 'CO_ADMIN') " +
+            "ORDER BY CASE WHEN role = 'ADMIN' THEN 0 ELSE 1 END, createdAtMillis DESC"
+    )
+    fun observeAdminAccounts(): Flow<List<UserAccount>>
+
+    @Query("UPDATE user_accounts SET role = :role, authProvider = :authProvider WHERE id = :id")
+    suspend fun updateAccountRoleAndProvider(id: String, role: String, authProvider: String)
+
+    @Query("UPDATE user_accounts SET fullName = :fullName, phone = :phone, role = :role, passwordSalt = :salt, passwordHash = :hash, authProvider = 'LOCAL' WHERE id = :id")
+    suspend fun updateAccountPasswordAndRole(
+        id: String,
+        fullName: String,
+        phone: String,
+        role: String,
+        salt: String,
+        hash: String
+    )
+
+    @Query("DELETE FROM user_accounts WHERE id = :id AND role = 'CO_ADMIN'")
+    suspend fun deleteCoAdminById(id: String)
 
     @Query("SELECT * FROM user_accounts WHERE authProvider = 'GOOGLE' ORDER BY createdAtMillis DESC")
     fun observeGoogleAccounts(): Flow<List<UserAccount>>
@@ -78,6 +109,29 @@ interface VakilsearchDao {
         updatedAt: Long
     )
 
+    @Query("DELETE FROM managed_services WHERE id = :id")
+    suspend fun deleteManagedServiceById(id: String)
+
+    // --- APP CONTENT CONFIG (Admin Customizable Home & Academy Copy / Banner) ---
+    @Query("SELECT * FROM app_content_config WHERE id = 1 LIMIT 1")
+    fun observeContentConfig(): Flow<AppContentConfig?>
+
+    @Query("SELECT * FROM app_content_config WHERE id = 1 LIMIT 1")
+    suspend fun getContentConfig(): AppContentConfig?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertContentConfig(config: AppContentConfig)
+
+    // --- DYNAMIC ADMIN RESOURCES (Courses, FIR Portals, Legal Services, Home Banners) ---
+    @Query("SELECT * FROM dynamic_resources ORDER BY highlighted DESC, createdAtMillis DESC")
+    fun observeDynamicResources(): Flow<List<DynamicResourceEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertDynamicResource(resource: DynamicResourceEntity)
+
+    @Query("DELETE FROM dynamic_resources WHERE id = :id")
+    suspend fun deleteDynamicResourceById(id: String)
+
     // --- REGISTERED & VERIFIED PROFESSIONALS (ADV / CA / CS) ---
     @Query("SELECT * FROM professionals ORDER BY CASE verificationStatus WHEN 'PENDING' THEN 0 WHEN 'APPROVED' THEN 1 ELSE 2 END, updatedAtMillis DESC")
     fun observeAllProfessionals(): Flow<List<ProfessionalProfileEntity>>
@@ -111,6 +165,16 @@ interface VakilsearchDao {
         isTicketVerified: Boolean,
         updatedAt: Long
     )
+
+    @Query("UPDATE professionals SET isRecommended = :isRecommended, updatedAtMillis = :updatedAt WHERE id = :id")
+    suspend fun updateProfessionalRecommended(
+        id: String,
+        isRecommended: Boolean,
+        updatedAt: Long
+    )
+
+    @Query("DELETE FROM professionals WHERE id = :id")
+    suspend fun deleteProfessionalById(id: String)
 
     // --- USER PROFILE ---
     @Query("SELECT * FROM user_profile WHERE id = 1 LIMIT 1")

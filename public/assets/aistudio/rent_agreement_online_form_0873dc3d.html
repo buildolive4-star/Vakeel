@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KirayaDoc NCR — Rent Agreement Online Form</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Georgia', 'Cambria', 'Times New Roman', 'serif'],
+                    },
+                    colors: {
+                        navy: {
+                            50: '#f0f4f8',
+                            100: '#d9e2ec',
+                            200: '#bcccdc',
+                            500: '#334e68',
+                            700: '#102a43',
+                            800: '#0b1e30',
+                            900: '#061421',
+                        },
+                        emerald: {
+                            600: '#059669',
+                            700: '#047857',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        .step-panel {
+            animation: fadeIn 0.25s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .dropzone-active {
+            border-color: #059669 !important;
+            background-color: #ecfdf5 !important;
+        }
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background-color: #cbd5e1;
+            border-radius: 9999px;
+        }
+        @media print {
+            body {
+                background: #ffffff !important;
+                color: #0f172a !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-full {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+                margin: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+            .print-header-bg {
+                background-color: #102a43 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Top Navigation Header -->
+    <header class="no-print bg-navy-700 text-white shadow-md sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-emerald-600 flex items-center justify-center shadow-inner shrink-0">
+                    <i data-lucide="file-signature" class="w-5 h-5 text-white"></i>
+                </div>
+                <div class="min-w-0">
+                    <div class="font-bold text-base sm:text-lg leading-tight tracking-tight flex items-center gap-2 truncate">
+                        KirayaDoc <span class="text-[11px] font-semibold bg-white/15 px-2 py-0.5 rounded-full text-emerald-200 hidden sm:inline-block">UP &amp; Delhi NCR</span>
+                    </div>
+                    <p class="text-[11px] sm:text-xs text-navy-200 truncate">Rent Agreement Online Form &amp; e-Stamp Draft Generator</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button type="button" onclick="saveDraft(true)" title="Save Draft Locally" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 transition border border-white/15">
+                    <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                    <span class="hidden md:inline">Save</span>
+                </button>
+                <button type="button" onclick="loadDraft(true)" title="Load Saved Draft" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium bg-white/10 hover:bg-white/20 transition border border-white/15">
+                    <i data-lucide="folder-open" class="w-3.5 h-3.5"></i>
+                    <span class="hidden md:inline">Load</span>
+                </button>
+                <button type="button" onclick="confirmClearForm()" title="Clear Form" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium bg-rose-500/20 hover:bg-rose-500/35 text-rose-100 transition border border-rose-300/25">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    <span class="hidden md:inline">Clear</span>
+                </button>
+                <button type="button" onclick="openPortalModal()" class="lg:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 transition">
+                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                    <span>Portals</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Layout -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- Left / Main Form Column -->
+            <div class="lg:col-span-8 xl:col-span-9">
+
+                <!-- Multi-Step Progress Indicator -->
+                <div id="stepper-container" class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 mb-6">
+                    <div class="flex items-center justify-between mb-3 gap-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-500" id="step-counter-label">Step 1 of 5</span>
+                        <span class="text-xs font-medium text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full" id="draft-status">Auto-save enabled (local)</span>
+                    </div>
+                    <div class="grid grid-cols-5 gap-1.5 sm:gap-3">
+                        <button type="button" onclick="goToStep(1)" class="step-indicator flex flex-col items-center gap-1.5 focus:outline-none" data-step="1">
+                            <div class="step-circle w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-xs sm:text-sm font-bold border-2 transition">1</div>
+                            <span class="step-label text-[10px] sm:text-xs font-medium text-center leading-tight">Agreement</span>
+                        </button>
+                        <button type="button" onclick="goToStep(2)" class="step-indicator flex flex-col items-center gap-1.5 focus:outline-none" data-step="2">
+                            <div class="step-circle w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-xs sm:text-sm font-bold border-2 transition">2</div>
+                            <span class="step-label text-[10px] sm:text-xs font-medium text-center leading-tight">Parties</span>
+                        </button>
+                        <button type="button" onclick="goToStep(3)" class="step-indicator flex flex-col items-center gap-1.5 focus:outline-none" data-step="3">
+                            <div class="step-circle w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-xs sm:text-sm font-bold border-2 transition">3</div>
+                            <span class="step-label text-[10px] sm:text-xs font-medium text-center leading-tight">Property</span>
+                        </button>
+                        <button type="button" onclick="goToStep(4)" class="step-indicator flex flex-col items-center gap-1.5 focus:outline-none" data-step="4">
+                            <div class="step-circle w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-xs sm:text-sm font-bold border-2 transition">4</div>
+                            <span class="step-label text-[10px] sm:text-xs font-medium text-center leading-tight">Clauses</span>
+                        </button>
+                        <button type="button" onclick="goToStep(5)" class="step-indicator flex flex-col items-center gap-1.5 focus:outline-none" data-step="5">
+                            <div class="step-circle w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-xs sm:text-sm font-bold border-2 transition">5</div>
+                            <span class="step-label text-[10px] sm:text-xs font-medium text-center leading-tight">Review</span>
+                        </button>
+                    </div>
+                    <div class="mt-4 h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="h-full bg-emerald-600 transition-all duration-300 rounded-full" style="width: 20%;"></div>
+                    </div>
+                </div>
+
+                <!-- Main Multi-Step Form -->
+                <form id="rent-form" novalidate class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-5 sm:p-7">
+
+                        <!-- STEP 1: Agreement & Jurisdiction Details -->
+                        <section id="step-1" class="step-panel">
+                            <div class="mb-6">
+                                <h1 class="text-xl sm:text-2xl font-bold text-slate-900">Agreement &amp; Jurisdiction Details</h1>
+                                <p class="text-sm text-slate-500 mt-1">Select the lease type, jurisdiction (UP / Delhi NCR), duration, lock-in, and notice period.</p>
+                            </div>
+
+                            <!-- Agreement Type Cards -->
+                            <div class="mb-6">
+                                <label class="block text-sm font-semibold text-slate-700 mb-2">Agreement Type <span class="text-rose-500">*</span></label>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                    <label class="relative flex items-start gap-2.5 p-3.5 rounded-xl border-2 border-slate-200 cursor-pointer hover:border-navy-500 transition has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50/40">
+                                        <input type="radio" name="agreementType" value="11-Month Leave & License" checked onchange="handleAgreementTypeChange()" class="mt-0.5 w-4 h-4 text-emerald-600 focus:ring-emerald-500">
+                                        <div>
+                                            <p class="text-sm font-bold text-slate-900">11-Month Leave &amp; License</p>
+                                            <p class="text-[11px] text-slate-500 mt-0.5">Standard residential notarized / e-Stamp agreement.</p>
+                                        </div>
+                                    </label>
+                                    <label class="relative flex items-start gap-2.5 p-3.5 rounded-xl border-2 border-slate-200 cursor-pointer hover:border-navy-500 transition has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50/40">
+                                        <input type="radio" name="agreementType" value="Residential Registered Lease" onchange="handleAgreementTypeChange()" class="mt-0.5 w-4 h-4 text-emerald-600 focus:ring-emerald-500">
+                                        <div>
+                                            <p class="text-sm font-bold text-slate-900">Residential Registered Lease</p>
+                                            <p class="text-[11px] text-slate-500 mt-0.5">12+ months lease registered at Sub-Registrar Office.</p>
+                                        </div>
+                                    </label>
+                                    <label class="relative flex items-start gap-2.5 p-3.5 rounded-xl border-2 border-slate-200 cursor-pointer hover:border-navy-500 transition has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50/40">
+                                        <input type="radio" name="agreementType" value="Commercial Lease" onchange="handleAgreementTypeChange()" class="mt-0.5 w-4 h-4 text-emerald-600 focus:ring-emerald-500">
+                                        <div>
+                                            <p class="text-sm font-bold text-slate-900">Commercial Lease</p>
+                                            <p class="text-[11px] text-slate-500 mt-0.5">For shops, offices, showrooms &amp; warehouses.</p>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Jurisdiction & Term Fields -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+                                <div>
+                                    <label for="state" class="block text-sm font-semibold text-slate-700 mb-1.5">State / UT <span class="text-rose-500">*</span></label>
+                                    <select id="state" name="state" onchange="updateDistricts()" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                        <option value="Uttar Pradesh" selected>Uttar Pradesh</option>
+                                        <option value="Delhi (NCT)">Delhi (NCT)</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label for="district" class="block text-sm font-semibold text-slate-700 mb-1.5">District <span class="text-rose-500">*</span></label>
+                                    <select id="district" name="district" onchange="updateTehsils()" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                    </select>
+                                </div>
+
+                                <div class="sm:col-span-2">
+                                    <label for="tehsilSro" class="block text-sm font-semibold text-slate-700 mb-1.5">Tehsil / Sub-Registrar Office (SRO) <span class="text-rose-500">*</span></label>
+                                    <input type="text" id="tehsilSro" name="tehsilSro" list="sro-suggestions" placeholder="e.g. Sub-Registrar I, Ghaziabad Sadar" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                    <datalist id="sro-suggestions"></datalist>
+                                    <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-tehsilSro"></p>
+                                </div>
+
+                                <div>
+                                    <label for="startDate" class="block text-sm font-semibold text-slate-700 mb-1.5">Agreement Start Date <span class="text-rose-500">*</span></label>
+                                    <input type="date" id="startDate" name="startDate" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                    <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-startDate"></p>
+                                </div>
+
+                                <div>
+                                    <label for="durationMonths" class="block text-sm font-semibold text-slate-700 mb-1.5">Duration (Months) <span class="text-rose-500">*</span></label>
+                                    <select id="durationMonths" name="durationMonths" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                        <option value="11" selected>11 Months</option>
+                                        <option value="12">12 Months (1 Year)</option>
+                                        <option value="24">24 Months (2 Years)</option>
+                                        <option value="36">36 Months (3 Years)</option>
+                                        <option value="60">60 Months (5 Years)</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label for="lockInMonths" class="block text-sm font-semibold text-slate-700 mb-1.5">Lock-in Period (Months)</label>
+                                    <input type="number" id="lockInMonths" name="lockInMonths" min="0" max="60" value="6" placeholder="e.g. 6" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                </div>
+
+                                <div>
+                                    <label for="noticePeriodDays" class="block text-sm font-semibold text-slate-700 mb-1.5">Notice Period (Days) <span class="text-rose-500">*</span></label>
+                                    <select id="noticePeriodDays" name="noticePeriodDays" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                        <option value="30" selected>30 Days (1 Month)</option>
+                                        <option value="60">60 Days (2 Months)</option>
+                                        <option value="90">90 Days (3 Months)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- STEP 2: Landlord & Tenant Details -->
+                        <section id="step-2" class="step-panel hidden">
+                            <div class="mb-6">
+                                <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Landlord (Lessor) &amp; Tenant (Lessee) Details</h2>
+                                <p class="text-sm text-slate-500 mt-1">Provide legal KYC details as printed on PAN/Aadhaar. Optionally add a joint landlord or co-tenant.</p>
+                            </div>
+
+                            <div class="space-y-6">
+                                <!-- LANDLORD CARD -->
+                                <div class="rounded-2xl border border-slate-200 overflow-hidden">
+                                    <div class="bg-slate-50 px-4 sm:px-5 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+                                        <div class="flex items-center gap-2">
+                                            <span class="w-7 h-7 rounded-lg bg-navy-700 text-white flex items-center justify-center text-xs font-bold">L</span>
+                                            <h3 class="font-bold text-slate-800 text-sm sm:text-base">Landlord (Lessor) Details</h3>
+                                        </div>
+                                        <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-navy-700 cursor-pointer">
+                                            <input type="checkbox" id="hasJointLandlord" onchange="toggleExtraParty('jointLandlord')" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                                            + Joint Landlord
+                                        </label>
+                                    </div>
+                                    <div class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        <div>
+                                            <label for="landlordName" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Full Legal Name <span class="text-rose-500">*</span></label>
+                                            <input type="text" id="landlordName" placeholder="e.g. Rajesh Kumar Verma" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-landlordName"></p>
+                                        </div>
+                                        <div>
+                                            <label for="landlordFather" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Father's / Spouse's Name <span class="text-rose-500">*</span></label>
+                                            <input type="text" id="landlordFather" placeholder="e.g. S/o Late Shri S.K. Verma" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-landlordFather"></p>
+                                        </div>
+                                        <div>
+                                            <label for="landlordAge" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Age (Years) <span class="text-rose-500">*</span></label>
+                                            <input type="number" id="landlordAge" min="18" max="120" placeholder="Min 18" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-landlordAge"></p>
+                                        </div>
+                                        <div>
+                                            <label for="landlordOccupation" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Occupation</label>
+                                            <input type="text" id="landlordOccupation" placeholder="e.g. Retired Govt. Officer / Business" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                        </div>
+                                        <div>
+                                            <label for="landlordPhone" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Mobile Number (+91) <span class="text-rose-500">*</span></label>
+                                            <input type="tel" id="landlordPhone" maxlength="10" placeholder="10-digit mobile number" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-landlordPhone"></p>
+                                        </div>
+                                        <div>
+                                            <label for="landlordEmail" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Email Address <span class="text-rose-500">*</span></label>
+                                            <input type="email" id="landlordEmail" placeholder="landlord@example.com" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-landlordEmail"></p>
+                                        </div>
+                                        <div>
+                                            <label for="landlordPan" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">PAN Number <span class="text-rose-500">*</span></label>
+                                            <input type="text" id="landlordPan" maxlength="10" placeholder="ABCDE1234F" class="form-input uppercase w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-landlordPan"></p>
+                                        </div>
+                                        <div>
+                                            <label for="landlordAadhaar" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Aadhaar (Last 4 Digits) <span class="text-rose-500">*</span></label>
+                                            <div class="flex">
+                                                <span class="inline-flex items-center px-3 rounded-l-xl border border-r-0 border-slate-300 bg-slate-100 text-xs font-mono text-slate-500">XXXX-XXXX-</span>
+                                                <input type="text" id="landlordAadhaar" maxlength="4" placeholder="1234" class="form-input w-full rounded-r-xl border border-slate-300 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                            </div>
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-landlordAadhaar"></p>
+                                        </div>
+                                        <div class="sm:col-span-2">
+                                            <label for="landlordAddr" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Permanent Address <span class="text-rose-500">*</span></label>
+                                            <textarea id="landlordAddr" rows="2" placeholder="House No., Sector/Locality, City, State, PIN" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 transition"></textarea>
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-landlordAddr"></p>
+                                        </div>
+                                        <!-- Joint Landlord (Conditional) -->
+                                        <div id="jointLandlordSection" class="hidden sm:col-span-2 pt-3 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3 bg-navy-50/50 p-3 rounded-xl">
+                                            <div>
+                                                <label for="jointLandlordName" class="block text-xs font-semibold text-slate-700 mb-1">Joint Landlord Full Name</label>
+                                                <input type="text" id="jointLandlordName" placeholder="Co-owner name" class="form-input w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm">
+                                            </div>
+                                            <div>
+                                                <label for="jointLandlordPan" class="block text-xs font-semibold text-slate-700 mb-1">Joint Landlord PAN</label>
+                                                <input type="text" id="jointLandlordPan" maxlength="10" placeholder="FGHIJ5678K" class="form-input uppercase w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- TENANT CARD -->
+                                <div class="rounded-2xl border border-slate-200 overflow-hidden">
+                                    <div class="bg-slate-50 px-4 sm:px-5 py-3 border-b border-slate-200 flex items-center justify-between gap-2">
+                                        <div class="flex items-center gap-2">
+                                            <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-xs font-bold">T</span>
+                                            <h3 class="font-bold text-slate-800 text-sm sm:text-base">Tenant (Lessee) Details</h3>
+                                        </div>
+                                        <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 cursor-pointer">
+                                            <input type="checkbox" id="hasCoTenant" onchange="toggleExtraParty('coTenant')" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                                            + Co-Tenant
+                                        </label>
+                                    </div>
+                                    <div class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                        <div>
+                                            <label for="tenantName" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Full Legal Name <span class="text-rose-500">*</span></label>
+                                            <input type="text" id="tenantName" placeholder="e.g. Amit Kumar Sharma" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-tenantName"></p>
+                                        </div>
+                                        <div>
+                                            <label for="tenantFather" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Father's / Spouse's Name <span class="text-rose-500">*</span></label>
+                                            <input type="text" id="tenantFather" placeholder="e.g. S/o Shri R.P. Sharma" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-tenantFather"></p>
+                                        </div>
+                                        <div>
+                                            <label for="tenantAge" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Age (Years) <span class="text-rose-500">*</span></label>
+                                            <input type="number" id="tenantAge" min="18" max="120" placeholder="Min 18" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-tenantAge"></p>
+                                        </div>
+                                        <div>
+                                            <label for="tenantOccupation" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Occupation</label>
+                                            <input type="text" id="tenantOccupation" placeholder="e.g. Software Engineer / MNC Employee" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                        </div>
+                                        <div>
+                                            <label for="tenantPhone" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Mobile Number (+91) <span class="text-rose-500">*</span></label>
+                                            <input type="tel" id="tenantPhone" maxlength="10" placeholder="10-digit mobile number" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-tenantPhone"></p>
+                                        </div>
+                                        <div>
+                                            <label for="tenantEmail" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Email Address <span class="text-rose-500">*</span></label>
+                                            <input type="email" id="tenantEmail" placeholder="tenant@example.com" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-tenantEmail"></p>
+                                        </div>
+                                        <div>
+                                            <label for="tenantPan" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">PAN Number <span class="text-rose-500">*</span></label>
+                                            <input type="text" id="tenantPan" maxlength="10" placeholder="ABCDE1234F" class="form-input uppercase w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-tenantPan"></p>
+                                        </div>
+                                        <div>
+                                            <label for="tenantAadhaar" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Aadhaar (Last 4 Digits) <span class="text-rose-500">*</span></label>
+                                            <div class="flex">
+                                                <span class="inline-flex items-center px-3 rounded-l-xl border border-r-0 border-slate-300 bg-slate-100 text-xs font-mono text-slate-500">XXXX-XXXX-</span>
+                                                <input type="text" id="tenantAadhaar" maxlength="4" placeholder="5678" class="form-input w-full rounded-r-xl border border-slate-300 px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                            </div>
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-tenantAadhaar"></p>
+                                        </div>
+                                        <div class="sm:col-span-2">
+                                            <label for="tenantAddr" class="block text-xs sm:text-sm font-semibold text-slate-700 mb-1">Permanent Address <span class="text-rose-500">*</span></label>
+                                            <textarea id="tenantAddr" rows="2" placeholder="Permanent home address as per Aadhaar" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 transition"></textarea>
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-tenantAddr"></p>
+                                        </div>
+                                        <!-- Co-Tenant (Conditional) -->
+                                        <div id="coTenantSection" class="hidden sm:col-span-2 pt-3 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-3 bg-emerald-50/50 p-3 rounded-xl">
+                                            <div>
+                                                <label for="coTenantName" class="block text-xs font-semibold text-slate-700 mb-1">Co-Tenant Full Name</label>
+                                                <input type="text" id="coTenantName" placeholder="Co-tenant name" class="form-input w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm">
+                                            </div>
+                                            <div>
+                                                <label for="coTenantPhone" class="block text-xs font-semibold text-slate-700 mb-1">Co-Tenant Mobile (+91)</label>
+                                                <input type="tel" id="coTenantPhone" maxlength="10" placeholder="10-digit mobile" class="form-input w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- STEP 3: Property & Financial Terms -->
+                        <section id="step-3" class="step-panel hidden">
+                            <div class="mb-6">
+                                <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Property &amp; Financial Terms</h2>
+                                <p class="text-sm text-slate-500 mt-1">Specify leased premises details, furnishing/fixtures, monthly rent, security deposit, and billing terms.</p>
+                            </div>
+
+                            <div class="space-y-6">
+                                <!-- Property Details -->
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div class="sm:col-span-2">
+                                        <label for="propertyAddress" class="block text-sm font-semibold text-slate-700 mb-1.5">Rented Property Full Address <span class="text-rose-500">*</span></label>
+                                        <textarea id="propertyAddress" rows="2" placeholder="Flat/House No., Tower/Block, Society/Sector, Landmark, City, PIN" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 transition"></textarea>
+                                        <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-propertyAddress"></p>
+                                    </div>
+                                    <div>
+                                        <label for="propertyType" class="block text-sm font-semibold text-slate-700 mb-1.5">Property Type <span class="text-rose-500">*</span></label>
+                                        <select id="propertyType" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                            <option value="Apartment / Flat">Apartment / Flat</option>
+                                            <option value="Independent House">Independent House / Villa</option>
+                                            <option value="Builder Floor">Builder Floor</option>
+                                            <option value="Shop / Commercial Office">Shop / Commercial Office</option>
+                                        </select>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-3">
+                                        <div>
+                                            <label for="propertyArea" class="block text-sm font-semibold text-slate-700 mb-1.5">Area (sq. ft.) <span class="text-rose-500">*</span></label>
+                                            <input type="number" id="propertyArea" min="50" placeholder="e.g. 1250" class="form-input w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-propertyArea"></p>
+                                        </div>
+                                        <div>
+                                            <label for="propertyBhk" class="block text-sm font-semibold text-slate-700 mb-1.5">BHK / Rooms</label>
+                                            <input type="text" id="propertyBhk" placeholder="e.g. 2 BHK" class="form-input w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label for="furnishingStatus" class="block text-sm font-semibold text-slate-700 mb-1.5">Furnishing Status</label>
+                                        <select id="furnishingStatus" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                            <option value="Semi-Furnished" selected>Semi-Furnished</option>
+                                            <option value="Fully Furnished">Fully Furnished</option>
+                                            <option value="Unfurnished">Unfurnished</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="utilityMode" class="block text-sm font-semibold text-slate-700 mb-1.5">Electricity / Water Billing</label>
+                                        <select id="utilityMode" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                            <option value="Paid by Tenant (As per actual meter reading)">Tenant — Actual Meter Reading</option>
+                                            <option value="Prepaid Meter (Tenant recharges directly)">Prepaid Meter — Tenant Recharges</option>
+                                            <option value="Included in Monthly Rent">Included in Monthly Rent</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <!-- Fixtures Checklist -->
+                                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                                    <p class="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2.5">Fixtures &amp; Appliances Checklist (Included with Premises)</p>
+                                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="fixture" value="Air Conditioner (AC)" class="rounded border-slate-300 text-emerald-600"> AC Units</label>
+                                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="fixture" value="Geyser" checked class="rounded border-slate-300 text-emerald-600"> Geyser</label>
+                                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="fixture" value="Ceiling Fans" checked class="rounded border-slate-300 text-emerald-600"> Ceiling Fans</label>
+                                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="fixture" value="Wardrobes" checked class="rounded border-slate-300 text-emerald-600"> Wardrobes</label>
+                                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="fixture" value="Modular Kitchen / Chimney" class="rounded border-slate-300 text-emerald-600"> Chimney / Kitchen</label>
+                                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="fixture" value="LED Lights" checked class="rounded border-slate-300 text-emerald-600"> LED Lights</label>
+                                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="fixture" value="RO Water Purifier" class="rounded border-slate-300 text-emerald-600"> RO Purifier</label>
+                                        <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="fixture" value="Curtains / Rods" class="rounded border-slate-300 text-emerald-600"> Curtains / Rods</label>
+                                    </div>
+                                </div>
+
+                                <!-- Financial Terms -->
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-slate-200">
+                                    <div>
+                                        <label for="monthlyRent" class="block text-sm font-semibold text-slate-700 mb-1.5">Monthly Rent (₹) <span class="text-rose-500">*</span></label>
+                                        <input type="number" id="monthlyRent" min="500" placeholder="e.g. 22000" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                        <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-monthlyRent"></p>
+                                    </div>
+                                    <div>
+                                        <label for="securityDeposit" class="block text-sm font-semibold text-slate-700 mb-1.5">Security Deposit (₹) <span class="text-rose-500">*</span></label>
+                                        <input type="number" id="securityDeposit" min="0" placeholder="e.g. 44000" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                        <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-securityDeposit"></p>
+                                    </div>
+                                    <div>
+                                        <label for="maintenanceCharges" class="block text-sm font-semibold text-slate-700 mb-1.5">Maintenance (₹ / mo)</label>
+                                        <input type="number" id="maintenanceCharges" min="0" value="0" placeholder="e.g. 2500" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                    </div>
+                                    <div>
+                                        <label for="escalationPct" class="block text-sm font-semibold text-slate-700 mb-1.5">Annual Escalation (%)</label>
+                                        <input type="number" id="escalationPct" min="0" max="50" value="10" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                    </div>
+                                    <div>
+                                        <label for="paymentMode" class="block text-sm font-semibold text-slate-700 mb-1.5">Payment Mode</label>
+                                        <select id="paymentMode" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                            <option value="Bank Transfer (NEFT/IMPS/UPI)" selected>Bank Transfer / UPI</option>
+                                            <option value="Account Payee Cheque">Account Payee Cheque</option>
+                                            <option value="ECS / Standing Instruction">ECS / Auto-Debit</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="rentDueDate" class="block text-sm font-semibold text-slate-700 mb-1.5">Monthly Due Date</label>
+                                        <select id="rentDueDate" class="form-input w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                            <option value="5th of every month" selected>5th of every month</option>
+                                            <option value="1st of every month">1st of every month</option>
+                                            <option value="7th of every month">7th of every month</option>
+                                            <option value="10th of every month">10th of every month</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- STEP 4: Terms, Clauses & Supporting Documents -->
+                        <section id="step-4" class="step-panel hidden">
+                            <div class="mb-6">
+                                <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Terms, Clauses &amp; Supporting Documents</h2>
+                                <p class="text-sm text-slate-500 mt-1">Customize standard legal clauses, enter 2 adult witness details, and attach KYC/ownership scans.</p>
+                            </div>
+
+                            <!-- Legal Clauses Toggles -->
+                            <div class="mb-6">
+                                <h3 class="text-sm font-bold text-slate-800 mb-3">Standard Legal Clauses</h3>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 cursor-pointer">
+                                        <input type="checkbox" id="clauseNoSublet" checked class="mt-0.5 w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                                        <div>
+                                            <p class="text-xs font-bold text-slate-800">No Sub-Letting Restriction</p>
+                                            <p class="text-[11px] text-slate-500">Tenant shall not sub-let or assign the premises without written consent.</p>
+                                        </div>
+                                    </label>
+                                    <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 cursor-pointer">
+                                        <input type="checkbox" id="clausePainting" checked class="mt-0.5 w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                                        <div>
+                                            <p class="text-xs font-bold text-slate-800">Painting / Repair Deduction</p>
+                                            <p class="text-[11px] text-slate-500">1 month repainting/deep-cleaning deduction upon vacating (if applicable).</p>
+                                        </div>
+                                    </label>
+                                    <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 cursor-pointer">
+                                        <input type="checkbox" id="clauseNoPets" class="mt-0.5 w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                                        <div>
+                                            <p class="text-xs font-bold text-slate-800">No Pets Allowed</p>
+                                            <p class="text-[11px] text-slate-500">Restrict keeping pets inside the rented premises.</p>
+                                        </div>
+                                    </label>
+                                    <label class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 cursor-pointer">
+                                        <input type="checkbox" id="clausePoliceVerify" checked class="mt-0.5 w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
+                                        <div>
+                                            <p class="text-xs font-bold text-slate-800">Police Verification Mandatory</p>
+                                            <p class="text-[11px] text-slate-500">Tenant agrees to complete UPCop / Delhi Police tenant verification.</p>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- 2 Adult Witnesses -->
+                            <div class="mb-6">
+                                <h3 class="text-sm font-bold text-slate-800 mb-3">Witnesses Details (2 Adult Witnesses Required)</h3>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div class="p-4 rounded-xl border border-slate-200 space-y-3">
+                                        <p class="text-xs font-bold text-navy-700 uppercase tracking-wider">Witness 1</p>
+                                        <div>
+                                            <input type="text" id="w1Name" placeholder="Full Name *" class="form-input w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-w1Name"></p>
+                                        </div>
+                                        <div>
+                                            <input type="tel" id="w1Phone" maxlength="10" placeholder="10-digit Mobile Number *" class="form-input w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-w1Phone"></p>
+                                        </div>
+                                        <div>
+                                            <input type="text" id="w1Address" placeholder="Residential Address *" class="form-input w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-w1Address"></p>
+                                        </div>
+                                    </div>
+                                    <div class="p-4 rounded-xl border border-slate-200 space-y-3">
+                                        <p class="text-xs font-bold text-navy-700 uppercase tracking-wider">Witness 2</p>
+                                        <div>
+                                            <input type="text" id="w2Name" placeholder="Full Name *" class="form-input w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-w2Name"></p>
+                                        </div>
+                                        <div>
+                                            <input type="tel" id="w2Phone" maxlength="10" placeholder="10-digit Mobile Number *" class="form-input w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-w2Phone"></p>
+                                        </div>
+                                        <div>
+                                            <input type="text" id="w2Address" placeholder="Residential Address *" class="form-input w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                                            <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-w2Address"></p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Drag-and-Drop Document Upload UI -->
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-800 mb-1">Supporting Documents (Optional Local Preview)</h3>
+                                <p class="text-xs text-slate-500 mb-3">Attach PDF/JPG/PNG files. Files remain private in your browser.</p>
+                                <div id="documents-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+                            </div>
+                        </section>
+
+                        <!-- STEP 5: Review, e-Stamp Estimator, Declaration & Submit -->
+                        <section id="step-5" class="step-panel hidden">
+                            <div class="mb-6">
+                                <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Review, e-Stamp Estimate &amp; Submit</h2>
+                                <p class="text-sm text-slate-500 mt-1">Review all details and approximate UP / Delhi NCR e-Stamp duty before generating your draft.</p>
+                            </div>
+
+                            <!-- e-Stamp Estimator Banner -->
+                            <div id="estamp-card" class="mb-5 p-4 rounded-2xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div>
+                                    <p class="text-xs font-bold uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
+                                        <i data-lucide="calculator" class="w-4 h-4"></i>
+                                        Estimated e-Stamp Duty (Indicative)
+                                    </p>
+                                    <p id="estamp-note" class="text-xs text-amber-900/80 mt-1">Based on selected state, agreement type, and total lease value.</p>
+                                </div>
+                                <div class="text-left sm:text-right shrink-0">
+                                    <span id="estamp-amount" class="text-2xl font-extrabold text-amber-900">₹100</span>
+                                    <p class="text-[10px] text-amber-800">SHCIL / IGRSUP e-Stamp</p>
+                                </div>
+                            </div>
+
+                            <div id="review-content" class="space-y-4"></div>
+
+                            <!-- Declaration & Digital Signature -->
+                            <div class="mt-6 p-4 sm:p-5 rounded-2xl bg-navy-50 border border-navy-100 space-y-4">
+                                <label class="flex items-start gap-3 cursor-pointer">
+                                    <input type="checkbox" id="declaration" class="mt-1 w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 shrink-0">
+                                    <span class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                                        I confirm that all details provided for the Landlord, Tenant, Property, and Financial Terms are true and accurate. I understand this generates a ready-to-review draft for e-Stamp execution and registration/notarization.
+                                    </span>
+                                </label>
+                                <p class="error-msg text-xs text-rose-600 hidden" id="err-declaration"></p>
+
+                                <div class="pt-2 border-t border-navy-200/70">
+                                    <label for="digitalSignature" class="block text-xs sm:text-sm font-semibold text-slate-800 mb-1.5">Applicant Digital Signature (Type Full Name) <span class="text-rose-500">*</span></label>
+                                    <input type="text" id="digitalSignature" placeholder="Type full name to digitally sign" class="form-input w-full sm:w-96 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium italic focus:outline-none focus:ring-2 focus:ring-navy-500 transition">
+                                    <p class="error-msg text-xs text-rose-600 mt-1 hidden" id="err-digitalSignature"></p>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Navigation Buttons -->
+                        <div class="mt-8 pt-5 border-t border-slate-200 flex items-center justify-between gap-3">
+                            <button type="button" id="btn-prev" onclick="prevStep()" class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition disabled:opacity-40 disabled:cursor-not-allowed">
+                                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                                Previous
+                            </button>
+                            <div class="flex items-center gap-3">
+                                <button type="button" id="btn-next" onclick="nextStep()" class="inline-flex items-center gap-2 px-5 sm:px-6 py-2.5 rounded-xl bg-navy-700 hover:bg-navy-800 text-white font-semibold text-sm shadow-sm transition">
+                                    Next Step
+                                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                                </button>
+                                <button type="submit" id="btn-submit" class="hidden inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-sm transition">
+                                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                                    Generate Draft &amp; Submit
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                </form>
+
+                <!-- Receipt & Formatted Agreement Draft Screen -->
+                <div id="receipt-screen" class="hidden print-full bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="print-header-bg bg-navy-700 text-white p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="flex items-start gap-4">
+                            <div class="w-12 h-12 rounded-full bg-emerald-500/25 border border-emerald-400/40 flex items-center justify-center shrink-0">
+                                <i data-lucide="check" class="w-7 h-7 text-emerald-300"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-xl sm:text-2xl font-bold">Rent Agreement Draft Generated</h2>
+                                <p class="text-navy-200 text-sm mt-1">Submission Receipt &amp; Ready-to-Print Legal Draft Preview</p>
+                            </div>
+                        </div>
+                        <div class="bg-white/10 backdrop-blur-sm border border-white/20 rounded-xl px-4 py-3 text-left sm:text-right shrink-0">
+                            <p class="text-[11px] uppercase tracking-wider text-emerald-200 font-semibold">Reference ID</p>
+                            <p id="receipt-ref-id" class="text-lg font-extrabold tracking-wide">RA-2026-00000</p>
+                            <p id="receipt-timestamp" class="text-[11px] text-navy-200 mt-0.5"></p>
+                        </div>
+                    </div>
+
+                    <!-- Formatted Draft Preview -->
+                    <div class="p-6 sm:p-8 space-y-6">
+                        <div id="draft-preview-document" class="font-serif text-slate-800 bg-slate-50 border border-slate-300 rounded-xl p-6 sm:p-8 space-y-4 leading-relaxed text-sm">
+                            <!-- Filled via JS -->
+                        </div>
+                    </div>
+
+                    <div class="no-print bg-slate-50 border-t border-slate-200 px-6 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-3">
+                        <button type="button" onclick="resetToNewForm()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-semibold hover:bg-slate-100 transition">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            New Agreement
+                        </button>
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <button type="button" onclick="downloadDraftTxt()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-navy-200 bg-navy-50 text-navy-700 text-sm font-semibold hover:bg-navy-100 transition">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                Download Draft
+                            </button>
+                            <button type="button" onclick="window.print()" class="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-navy-700 text-white text-sm font-semibold hover:bg-navy-800 transition">
+                                <i data-lucide="printer" class="w-4 h-4"></i>
+                                Print / Save PDF
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right Desktop Sidebar: Official Portals Quick-Reference -->
+            <aside class="no-print hidden lg:block lg:col-span-4 xl:col-span-3 space-y-5 sticky top-24">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                    <div class="flex items-center gap-2 mb-3">
+                        <i data-lucide="landmark" class="w-5 h-5 text-navy-700"></i>
+                        <h3 class="font-bold text-slate-900 text-sm">Official Portals</h3>
+                    </div>
+                    <p class="text-xs text-slate-500 mb-4">Quick links for e-Stamp, Registration &amp; Police Verification in UP &amp; Delhi NCR.</p>
+
+                    <div class="space-y-2.5">
+                        <a href="https://igrsup.gov.in" target="_blank" rel="noopener noreferrer" class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition group">
+                            <div class="w-8 h-8 rounded-lg bg-navy-50 text-navy-700 flex items-center justify-center shrink-0 group-hover:bg-emerald-100 group-hover:text-emerald-700">
+                                <i data-lucide="stamp" class="w-4 h-4"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-slate-800 flex items-center gap-1">IGRSUP <i data-lucide="external-link" class="w-3 h-3 text-slate-400"></i></p>
+                                <p class="text-[11px] text-slate-500 leading-snug">UP Stamp &amp; Lease Registration</p>
+                            </div>
+                        </a>
+
+                        <a href="https://www.shcilestamp.com" target="_blank" rel="noopener noreferrer" class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition group">
+                            <div class="w-8 h-8 rounded-lg bg-navy-50 text-navy-700 flex items-center justify-center shrink-0 group-hover:bg-emerald-100 group-hover:text-emerald-700">
+                                <i data-lucide="file-badge" class="w-4 h-4"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-slate-800 flex items-center gap-1">SHCIL e-Stamp <i data-lucide="external-link" class="w-3 h-3 text-slate-400"></i></p>
+                                <p class="text-[11px] text-slate-500 leading-snug">Online e-Stamp Duty (UP &amp; Delhi)</p>
+                            </div>
+                        </a>
+
+                        <a href="https://uppolice.gov.in" target="_blank" rel="noopener noreferrer" class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition group">
+                            <div class="w-8 h-8 rounded-lg bg-navy-50 text-navy-700 flex items-center justify-center shrink-0 group-hover:bg-emerald-100 group-hover:text-emerald-700">
+                                <i data-lucide="shield-check" class="w-4 h-4"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-slate-800 flex items-center gap-1">UPCop Verification <i data-lucide="external-link" class="w-3 h-3 text-slate-400"></i></p>
+                                <p class="text-[11px] text-slate-500 leading-snug">UP Police Tenant Verification</p>
+                            </div>
+                        </a>
+
+                        <a href="https://doris.delhigovt.nic.in" target="_blank" rel="noopener noreferrer" class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition group">
+                            <div class="w-8 h-8 rounded-lg bg-navy-50 text-navy-700 flex items-center justify-center shrink-0 group-hover:bg-emerald-100 group-hover:text-emerald-700">
+                                <i data-lucide="building-2" class="w-4 h-4"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-xs font-bold text-slate-800 flex items-center gap-1">Delhi DORIS <i data-lucide="external-link" class="w-3 h-3 text-slate-400"></i></p>
+                                <p class="text-[11px] text-slate-500 leading-snug">Delhi Lease Deed Registration</p>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="bg-emerald-50/70 rounded-2xl border border-emerald-200/80 p-4 space-y-2">
+                    <p class="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
+                        <i data-lucide="info" class="w-4 h-4 text-emerald-700"></i>
+                        Stamp Duty Quick Note
+                    </p>
+                    <p class="text-[11px] text-emerald-900/85 leading-relaxed">
+                        <strong>11-Month Agreements:</strong> Commonly executed on ₹100 e-Stamp (UP) or ₹50–₹100 e-Stamp (Delhi).<br>
+                        <strong>12+ Month Leases:</strong> Must be registered at the SRO with applicable stamp duty (typically ~2% of average annual rent in Delhi / UP slabs).
+                    </p>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <!-- Mobile Portals Modal -->
+    <div id="portal-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="landmark" class="w-5 h-5 text-navy-700"></i>
+                    <h3 class="font-bold text-slate-900">Official Portals</h3>
+                </div>
+                <button type="button" onclick="closePortalModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-3">
+                <a href="https://igrsup.gov.in" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:bg-emerald-50">
+                    <i data-lucide="stamp" class="w-5 h-5 text-navy-700"></i>
+                    <div><p class="text-sm font-bold text-slate-800">IGRSUP</p><p class="text-xs text-slate-500">UP Stamp &amp; Lease Registration</p></div>
+                </a>
+                <a href="https://www.shcilestamp.com" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:bg-emerald-50">
+                    <i data-lucide="file-badge" class="w-5 h-5 text-navy-700"></i>
+                    <div><p class="text-sm font-bold text-slate-800">SHCIL e-Stamp</p><p class="text-xs text-slate-500">Online e-Stamp Duty Portal</p></div>
+                </a>
+                <a href="https://uppolice.gov.in" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:bg-emerald-50">
+                    <i data-lucide="shield-check" class="w-5 h-5 text-navy-700"></i>
+                    <div><p class="text-sm font-bold text-slate-800">UPCop Verification</p><p class="text-xs text-slate-500">UP Police Tenant Verification</p></div>
+                </a>
+                <a href="https://doris.delhigovt.nic.in" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 hover:bg-emerald-50">
+                    <i data-lucide="building-2" class="w-5 h-5 text-navy-700"></i>
+                    <div><p class="text-sm font-bold text-slate-800">Delhi DORIS</p><p class="text-xs text-slate-500">Delhi Lease Deed Registration</p></div>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <footer class="no-print py-6 text-center text-xs text-slate-500 border-t border-slate-200 bg-white mt-auto">
+        <p>&copy; 2026 KirayaDoc NCR — Interactive Rent Agreement Online Form (Demo Application).</p>
+    </footer>
+
+    <script>
+        const DRAFT_KEY = 'kirayadoc_ncr_draft_v1';
+        let currentStep = 1;
+        const totalSteps = 5;
+        let uploadedDocs = {};
+        let lastDraftText = '';
+
+        const districtsByState = {
+            'Uttar Pradesh': [
+                'Ghaziabad', 'Gautam Buddha Nagar (Noida / Gr. Noida)', 'Hapur', 'Meerut',
+                'Lucknow', 'Kanpur Nagar', 'Agra', 'Varanasi', 'Prayagraj', 'Bulandshahr'
+            ],
+            'Delhi (NCT)': [
+                'Central Delhi', 'East Delhi', 'New Delhi', 'North Delhi',
+                'North East Delhi', 'North West Delhi', 'Shahdara', 'South Delhi',
+                'South East Delhi', 'South West Delhi', 'West Delhi'
+            ]
+        };
+
+        const sroSuggestions = {
+            'Ghaziabad': ['Sub-Registrar I-V, Ghaziabad Sadar', 'Sub-Registrar, Loni Tehsil', 'Sub-Registrar, Modinagar Tehsil'],
+            'Gautam Buddha Nagar (Noida / Gr. Noida)': ['Sub-Registrar, Sector 33 Noida', 'Sub-Registrar, Dadri Tehsil', 'Sub-Registrar, Jewar Tehsil'],
+            'Lucknow': ['Sub-Registrar I-V, Lucknow Sadar', 'Sub-Registrar, Mohanlalganj']
+        };
+
+        const docChecklist = [
+            { id: 'landlordId', title: 'Landlord ID Proof', desc: 'Aadhaar / PAN / Passport', tag: 'Required' },
+            { id: 'tenantId', title: 'Tenant ID Proof', desc: 'Aadhaar / PAN / Passport', tag: 'Required' },
+            { id: 'ownershipProof', title: 'Ownership / Electricity Bill', desc: 'Registry copy or latest electricity bill', tag: 'Required' },
+            { id: 'photos', title: 'Passport-Size Photos', desc: 'Landlord & Tenant recent photos', tag: 'Optional' }
+        ];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            updateDistricts();
+            renderDocumentCards();
+            updateStepperUI();
+
+            if (localStorage.getItem(DRAFT_KEY)) {
+                loadDraft(false);
+            }
+
+            const form = document.getElementById('rent-form');
+            form.addEventListener('input', () => saveDraft(false));
+            form.addEventListener('change', () => saveDraft(false));
+            form.addEventListener('submit', handleSubmit);
+        });
+
+        function getAgreementType() {
+            return document.querySelector('input[name="agreementType"]:checked')?.value || '11-Month Leave & License';
+        }
+
+        function handleAgreementTypeChange() {
+            const type = getAgreementType();
+            const dur = document.getElementById('durationMonths');
+            if (type === '11-Month Leave & License') dur.value = '11';
+            else if (dur.value === '11') dur.value = '12';
+        }
+
+        function updateDistricts(selected = '') {
+            const state = document.getElementById('state').value;
+            const select = document.getElementById('district');
+            const list = districtsByState[state] || [];
+            select.innerHTML = list.map(d => `<option value="${d}">${d}</option>`).join('');
+            if (selected && list.includes(selected)) select.value = selected;
+            updateTehsils();
+        }
+
+        function updateTehsils() {
+            const dist = document.getElementById('district').value;
+            const datalist = document.getElementById('sro-suggestions');
+            const list = sroSuggestions[dist] || [`Sub-Registrar Office, ${dist}`];
+            datalist.innerHTML = list.map(s => `<option value="${s}">`).join('');
+        }
+
+        function toggleExtraParty(type) {
+            const isJoint = type === 'jointLandlord';
+            const checked = document.getElementById(isJoint ? 'hasJointLandlord' : 'hasCoTenant').checked;
+            document.getElementById(isJoint ? 'jointLandlordSection' : 'coTenantSection').classList.toggle('hidden', !checked);
+        }
+
+        function renderDocumentCards() {
+            const container = document.getElementById('documents-grid');
+            container.innerHTML = docChecklist.map(doc => {
+                const file = uploadedDocs[doc.id];
+                return `
+                    <div id="doc-card-${doc.id}"
+                         ondragover="handleDragOver(event, '${doc.id}')"
+                         ondragleave="handleDragLeave(event, '${doc.id}')"
+                         ondrop="handleDrop(event, '${doc.id}')"
+                         class="rounded-xl border-2 border-dashed ${file ? 'border-emerald-400 bg-emerald-50/40' : 'border-slate-200 bg-slate-50/50'} p-4 transition flex flex-col justify-between gap-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <p class="text-sm font-bold text-slate-800">${doc.title} <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">${doc.tag}</span></p>
+                                <p class="text-xs text-slate-500 mt-0.5">${doc.desc}</p>
+                            </div>
+                            ${file ? `<i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600 shrink-0"></i>` : `<i data-lucide="upload-cloud" class="w-5 h-5 text-slate-400 shrink-0"></i>`}
+                        </div>
+                        ${file ? `
+                            <div class="flex items-center justify-between bg-white border border-emerald-200 rounded-lg px-3 py-1.5">
+                                <div class="min-w-0">
+                                    <p class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(file.name)}</p>
+                                    <p class="text-[10px] text-slate-500">${file.size}</p>
+                                </div>
+                                <button type="button" onclick="removeFile('${doc.id}')" class="p-1 text-rose-500 hover:bg-rose-50 rounded-md ml-2"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                            </div>
+                        ` : `
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] text-slate-500">Drop PDF/JPG/PNG</span>
+                                <label class="cursor-pointer inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                                    <i data-lucide="paperclip" class="w-3.5 h-3.5"></i> Upload
+                                    <input type="file" accept=".pdf,.jpg,.jpeg,.png" class="hidden" onchange="handleFileSelect(event, '${doc.id}')">
+                                </label>
+                            </div>
+                        `}
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function attachFile(docId, fileObj) {
+            if (!fileObj) return;
+            const size = fileObj.size < 1048576 ? (fileObj.size / 1024).toFixed(1) + ' KB' : (fileObj.size / 1048576).toFixed(2) + ' MB';
+            uploadedDocs[docId] = { name: fileObj.name, size };
+            renderDocumentCards();
+            saveDraft(false);
+            showToast(`Attached "${fileObj.name}"`, 'success');
+        }
+        function handleFileSelect(e, id) { attachFile(id, e.target.files[0]); }
+        function handleDragOver(e, id) { e.preventDefault(); document.getElementById(`doc-card-${id}`).classList.add('dropzone-active'); }
+        function handleDragLeave(e, id) { e.preventDefault(); document.getElementById(`doc-card-${id}`).classList.remove('dropzone-active'); }
+        function handleDrop(e, id) { e.preventDefault(); document.getElementById(`doc-card-${id}`).classList.remove('dropzone-active'); attachFile(id, e.dataTransfer.files[0]); }
+        function removeFile(id) { delete uploadedDocs[id]; renderDocumentCards(); saveDraft(false); }
+
+        function clearErrors() {
+            document.querySelectorAll('.error-msg').forEach(el => { el.textContent = ''; el.classList.add('hidden'); });
+            document.querySelectorAll('.form-input').forEach(el => el.classList.remove('border-rose-500', 'ring-1', 'ring-rose-500'));
+        }
+        function setError(id, msg) {
+            const err = document.getElementById(`err-${id}`);
+            const input = document.getElementById(id);
+            if (err) { err.textContent = msg; err.classList.remove('hidden'); }
+            if (input) input.classList.add('border-rose-500', 'ring-1', 'ring-rose-500');
+        }
+
+        function validateStep(step) {
+            clearErrors();
+            let valid = true;
+            const req = (id, msg) => { if (!document.getElementById(id).value.trim()) { setError(id, msg); valid = false; } };
+
+            if (step === 1) {
+                req('tehsilSro', 'Enter Tehsil / SRO office.');
+                req('startDate', 'Select agreement start date.');
+            }
+            if (step === 2) {
+                ['landlord', 'tenant'].forEach(p => {
+                    const label = p === 'landlord' ? 'Landlord' : 'Tenant';
+                    req(`${p}Name`, `Enter ${label} name.`);
+                    req(`${p}Father`, `Enter father's/spouse's name.`);
+                    const age = Number(document.getElementById(`${p}Age`).value);
+                    if (!age || age < 18) { setError(`${p}Age`, 'Minimum age is 18.'); valid = false; }
+                    if (!/^[6-9]\d{9}$/.test(document.getElementById(`${p}Phone`).value.trim())) { setError(`${p}Phone`, 'Enter valid 10-digit mobile.'); valid = false; }
+                    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(document.getElementById(`${p}Email`).value.trim())) { setError(`${p}Email`, 'Enter valid email.'); valid = false; }
+                    if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/i.test(document.getElementById(`${p}Pan`).value.trim())) { setError(`${p}Pan`, 'Enter valid 10-character PAN.'); valid = false; }
+                    if (!/^\d{4}$/.test(document.getElementById(`${p}Aadhaar`).value.trim())) { setError(`${p}Aadhaar`, 'Enter last 4 digits.'); valid = false; }
+                    req(`${p}Addr`, `Enter permanent address.`);
+                });
+            }
+            if (step === 3) {
+                req('propertyAddress', 'Enter full rented property address.');
+                if (!Number(document.getElementById('propertyArea').value)) { setError('propertyArea', 'Enter valid area.'); valid = false; }
+                if (!Number(document.getElementById('monthlyRent').value)) { setError('monthlyRent', 'Enter monthly rent.'); valid = false; }
+                if (document.getElementById('securityDeposit').value === '') { setError('securityDeposit', 'Enter deposit amount (0 if none).'); valid = false; }
+            }
+            if (step === 4) {
+                [1, 2].forEach(i => {
+                    req(`w${i}Name`, `Enter Witness ${i} name.`);
+                    if (!/^[6-9]\d{9}$/.test(document.getElementById(`w${i}Phone`).value.trim())) { setError(`w${i}Phone`, 'Enter valid 10-digit mobile.'); valid = false; }
+                    req(`w${i}Address`, `Enter Witness ${i} address.`);
+                });
+            }
+            if (step === 5) {
+                if (!document.getElementById('declaration').checked) { setError('declaration', 'Please accept the declaration.'); valid = false; }
+                if (document.getElementById('digitalSignature').value.trim().length < 3) { setError('digitalSignature', 'Type your full name to sign.'); valid = false; }
+            }
+            if (!valid) showToast('Please correct the highlighted fields.', 'error');
+            return valid;
+        }
+
+        function nextStep() {
+            if (!validateStep(currentStep)) return;
+            if (currentStep < totalSteps) {
+                currentStep++;
+                updateStepperUI();
+                if (currentStep === 5) renderReviewSummary();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+        function prevStep() {
+            if (currentStep > 1) {
+                currentStep--;
+                updateStepperUI();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+        function goToStep(s) {
+            if (s <= currentStep || (s === currentStep + 1 && validateStep(currentStep))) {
+                currentStep = s;
+                updateStepperUI();
+                if (currentStep === 5) renderReviewSummary();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+        function updateStepperUI() {
+            for (let i = 1; i <= totalSteps; i++) {
+                document.getElementById(`step-${i}`).classList.toggle('hidden', i !== currentStep);
+            }
+            document.querySelectorAll('.step-indicator').forEach(btn => {
+                const s = Number(btn.dataset.step);
+                const circle = btn.querySelector('.step-circle');
+                const label = btn.querySelector('.step-label');
+                circle.className = 'step-circle w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-xs sm:text-sm font-bold border-2 transition';
+                label.className = 'step-label text-[10px] sm:text-xs font-medium text-center leading-tight';
+                if (s < currentStep) {
+                    circle.classList.add('bg-emerald-600', 'border-emerald-600', 'text-white');
+                    circle.innerHTML = '✓';
+                    label.classList.add('text-emerald-700');
+                } else if (s === currentStep) {
+                    circle.classList.add('bg-navy-700', 'border-navy-700', 'text-white', 'ring-4', 'ring-navy-100');
+                    circle.textContent = s;
+                    label.classList.add('text-navy-700', 'font-bold');
+                } else {
+                    circle.classList.add('bg-white', 'border-slate-300', 'text-slate-400');
+                    circle.textContent = s;
+                    label.classList.add('text-slate-400');
+                }
+            });
+            document.getElementById('step-counter-label').textContent = `Step ${currentStep} of ${totalSteps}`;
+            document.getElementById('progress-bar').style.width = `${(currentStep / totalSteps) * 100}%`;
+            document.getElementById('btn-prev').disabled = currentStep === 1;
+            document.getElementById('btn-next').classList.toggle('hidden', currentStep === totalSteps);
+            document.getElementById('btn-submit').classList.toggle('hidden', currentStep !== totalSteps);
+        }
+
+        function collectData() {
+            const g = id => document.getElementById(id)?.value?.trim() || '';
+            const c = id => document.getElementById(id)?.checked || false;
+            const fixtures = Array.from(document.querySelectorAll('input[name="fixture"]:checked')).map(x => x.value);
+            return {
+                agreementType: getAgreementType(),
+                state: g('state'), district: g('district'), tehsilSro: g('tehsilSro'),
+                startDate: g('startDate'), durationMonths: Number(g('durationMonths')),
+                lockInMonths: Number(g('lockInMonths')), noticePeriodDays: Number(g('noticePeriodDays')),
+                landlord: {
+                    name: g('landlordName'), father: g('landlordFather'), age: g('landlordAge'),
+                    occupation: g('landlordOccupation'), phone: g('landlordPhone'), email: g('landlordEmail'),
+                    pan: g('landlordPan').toUpperCase(), aadhaar: `XXXX-XXXX-${g('landlordAadhaar')}`, addr: g('landlordAddr'),
+                    jointName: c('hasJointLandlord') ? g('jointLandlordName') : '',
+                    jointPan: c('hasJointLandlord') ? g('jointLandlordPan').toUpperCase() : ''
+                },
+                tenant: {
+                    name: g('tenantName'), father: g('tenantFather'), age: g('tenantAge'),
+                    occupation: g('tenantOccupation'), phone: g('tenantPhone'), email: g('tenantEmail'),
+                    pan: g('tenantPan').toUpperCase(), aadhaar: `XXXX-XXXX-${g('tenantAadhaar')}`, addr: g('tenantAddr'),
+                    coName: c('hasCoTenant') ? g('coTenantName') : '',
+                    coPhone: c('hasCoTenant') ? g('coTenantPhone') : ''
+                },
+                property: {
+                    address: g('propertyAddress'), type: g('propertyType'), area: g('propertyArea'),
+                    bhk: g('propertyBhk'), furnishing: g('furnishingStatus'), utilityMode: g('utilityMode'), fixtures
+                },
+                financials: {
+                    rent: Number(g('monthlyRent')), deposit: Number(g('securityDeposit')),
+                    maintenance: Number(g('maintenanceCharges')), escalation: Number(g('escalationPct')),
+                    paymentMode: g('paymentMode'), dueDate: g('rentDueDate')
+                },
+                clauses: {
+                    noSublet: c('clauseNoSublet'), painting: c('clausePainting'),
+                    noPets: c('clauseNoPets'), policeVerify: c('clausePoliceVerify')
+                },
+                witnesses: [
+                    { name: g('w1Name'), phone: g('w1Phone'), address: g('w1Address') },
+                    { name: g('w2Name'), phone: g('w2Phone'), address: g('w2Address') }
+                ],
+                digitalSignature: g('digitalSignature')
+            };
+        }
+
+        function estimateStampDuty(data) {
+            if (data.durationMonths < 12) {
+                return { amount: 100, note: `Standard indicative e-Stamp for 11-month agreement in ${data.state}.` };
+            }
+            const avgAnnualRent = data.financials.rent * 12;
+            const rate = data.state === 'Delhi (NCT)' ? 0.02 : 0.02;
+            const est = Math.max(500, Math.round(avgAnnualRent * rate));
+            return { amount: est, note: `Approx. 2% of annual rent (₹${avgAnnualRent.toLocaleString('en-IN')}) for registered lease in ${data.state}. Verify exact slab on IGRSUP/SHCIL.` };
+        }
+
+        function renderReviewSummary() {
+            const d = collectData();
+            const stamp = estimateStampDuty(d);
+            document.getElementById('estamp-amount').textContent = `₹${stamp.amount.toLocaleString('en-IN')}`;
+            document.getElementById('estamp-note').textContent = stamp.note;
+
+            document.getElementById('review-content').innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    <div class="p-4 rounded-xl border border-slate-200 space-y-1">
+                        <div class="flex justify-between items-center mb-1"><strong class="text-slate-800 uppercase">Agreement &amp; SRO</strong><button type="button" onclick="goToStep(1)" class="text-emerald-700 font-semibold hover:underline">Edit</button></div>
+                        <p><strong>${escapeHtml(d.agreementType)}</strong> (${d.durationMonths} months)</p>
+                        <p>Jurisdiction: ${escapeHtml(d.tehsilSro)}, ${escapeHtml(d.district)}, ${escapeHtml(d.state)}</p>
+                        <p>Start: ${escapeHtml(d.startDate)} • Lock-in: ${d.lockInMonths} mo • Notice: ${d.noticePeriodDays} days</p>
+                    </div>
+                    <div class="p-4 rounded-xl border border-slate-200 space-y-1">
+                        <div class="flex justify-between items-center mb-1"><strong class="text-slate-800 uppercase">Property &amp; Rent</strong><button type="button" onclick="goToStep(3)" class="text-emerald-700 font-semibold hover:underline">Edit</button></div>
+                        <p>${escapeHtml(d.property.address)} (${escapeHtml(d.property.area)} sq. ft.)</p>
+                        <p>Rent: <strong>₹${d.financials.rent.toLocaleString('en-IN')}/mo</strong> • Deposit: ₹${d.financials.deposit.toLocaleString('en-IN')}</p>
+                        <p>Maintenance: ₹${d.financials.maintenance.toLocaleString('en-IN')} • Escalation: ${d.financials.escalation}%/yr</p>
+                    </div>
+                    <div class="p-4 rounded-xl border border-slate-200 space-y-1">
+                        <div class="flex justify-between items-center mb-1"><strong class="text-slate-800 uppercase">Landlord (Lessor)</strong><button type="button" onclick="goToStep(2)" class="text-emerald-700 font-semibold hover:underline">Edit</button></div>
+                        <p><strong>${escapeHtml(d.landlord.name)}</strong> (${escapeHtml(d.landlord.father)})</p>
+                        <p>PAN: ${escapeHtml(d.landlord.pan)} • Aadhaar: ${escapeHtml(d.landlord.aadhaar)}</p>
+                        <p>+91 ${escapeHtml(d.landlord.phone)} • ${escapeHtml(d.landlord.email)}</p>
+                    </div>
+                    <div class="p-4 rounded-xl border border-slate-200 space-y-1">
+                        <div class="flex justify-between items-center mb-1"><strong class="text-slate-800 uppercase">Tenant (Lessee)</strong><button type="button" onclick="goToStep(2)" class="text-emerald-700 font-semibold hover:underline">Edit</button></div>
+                        <p><strong>${escapeHtml(d.tenant.name)}</strong> (${escapeHtml(d.tenant.father)})</p>
+                        <p>PAN: ${escapeHtml(d.tenant.pan)} • Aadhaar: ${escapeHtml(d.tenant.aadhaar)}</p>
+                        <p>+91 ${escapeHtml(d.tenant.phone)} • ${escapeHtml(d.tenant.email)}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleSubmit(e) {
+            e.preventDefault();
+            if (!validateStep(5)) return;
+
+            const d = collectData();
+            const refId = `RA-2026-${Math.floor(10000 + Math.random() * 90000)}`;
+            const timestamp = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }) + ' IST';
+
+            document.getElementById('receipt-ref-id').textContent = refId;
+            document.getElementById('receipt-timestamp').textContent = timestamp;
+
+            const clausesList = [
+                d.clauses.noSublet ? 'The Tenant shall not sub-let, assign, or part with possession of the demised premises without prior written consent of the Landlord.' : null,
+                d.clauses.painting ? 'Upon vacating the premises, reasonable painting/deep-cleaning charges (up to one month rent if applicable) may be adjusted from the refundable Security Deposit.' : null,
+                d.clauses.noPets ? 'No pets shall be kept inside the demised premises without explicit written permission of the Landlord.' : null,
+                d.clauses.policeVerify ? 'The Tenant shall cooperate in completing mandatory local Police Verification (UPCop / Delhi Police).' : null
+            ].filter(Boolean);
+
+            const draftHTML = `
+                <div class="text-center border-b-2 border-slate-800 pb-4">
+                    <h3 class="text-lg sm:text-xl font-bold uppercase tracking-wide">${escapeHtml(d.agreementType)}</h3>
+                    <p class="text-xs text-slate-600 mt-1">Executed at ${escapeHtml(d.district)}, ${escapeHtml(d.state)} • Ref: ${refId}</p>
+                </div>
+                <p>This <strong>${escapeHtml(d.agreementType)}</strong> is made and executed on <strong>${escapeHtml(d.startDate)}</strong> between:</p>
+                <p><strong>${escapeHtml(d.landlord.name)}</strong> (${escapeHtml(d.landlord.father)}), Age ${escapeHtml(d.landlord.age)}, PAN: <strong>${escapeHtml(d.landlord.pan)}</strong>, Aadhaar: ${escapeHtml(d.landlord.aadhaar)}, residing at ${escapeHtml(d.landlord.addr)}${d.landlord.jointName ? ` jointly with <strong>${escapeHtml(d.landlord.jointName)}</strong> (PAN: ${escapeHtml(d.landlord.jointPan)})` : ''}, hereinafter referred to as the <strong>LESSOR / LANDLORD</strong> (First Party);</p>
+                <p class="text-center font-bold">AND</p>
+                <p><strong>${escapeHtml(d.tenant.name)}</strong> (${escapeHtml(d.tenant.father)}), Age ${escapeHtml(d.tenant.age)}, PAN: <strong>${escapeHtml(d.tenant.pan)}</strong>, Aadhaar: ${escapeHtml(d.tenant.aadhaar)}, permanently residing at ${escapeHtml(d.tenant.addr)}${d.tenant.coName ? ` jointly with Co-Tenant <strong>${escapeHtml(d.tenant.coName)}</strong> (+91 ${escapeHtml(d.tenant.coPhone)})` : ''}, hereinafter referred to as the <strong>LESSEE / TENANT</strong> (Second Party).</p>
+                <h4 class="font-bold uppercase text-xs tracking-wider pt-2">1. Demised Premises</h4>
+                <p>The Landlord agrees to let out the <strong>${escapeHtml(d.property.type)}</strong> (${escapeHtml(d.property.bhk || 'Standard')}, approx. ${escapeHtml(d.property.area)} sq. ft., ${escapeHtml(d.property.furnishing)}) situated at <strong>${escapeHtml(d.property.address)}</strong>. Included fixtures: ${d.property.fixtures.length ? escapeHtml(d.property.fixtures.join(', ')) : 'Standard electrical & sanitary fittings'}.</p>
+                <h4 class="font-bold uppercase text-xs tracking-wider pt-2">2. Term, Lock-In &amp; Notice Period</h4>
+                <p>The tenancy shall be for a period of <strong>${d.durationMonths} months</strong> commencing from <strong>${escapeHtml(d.startDate)}</strong>, with a lock-in period of <strong>${d.lockInMonths} months</strong>. Thereafter, either party may terminate by serving <strong>${d.noticePeriodDays} days</strong> prior written notice.</p>
+                <h4 class="font-bold uppercase text-xs tracking-wider pt-2">3. Rent, Security Deposit &amp; Utilities</h4>
+                <p>Monthly rent is fixed at <strong>₹${d.financials.rent.toLocaleString('en-IN')}/-</strong> payable on or before the <strong>${escapeHtml(d.financials.dueDate)}</strong> via ${escapeHtml(d.financials.paymentMode)}. Monthly maintenance is ₹${d.financials.maintenance.toLocaleString('en-IN')}/-. An interest-free refundable Security Deposit of <strong>₹${d.financials.deposit.toLocaleString('en-IN')}/-</strong> is paid by the Tenant. Annual rent escalation on renewal: <strong>${d.financials.escalation}%</strong>. Electricity/Water: ${escapeHtml(d.property.utilityMode)}.</p>
+                <h4 class="font-bold uppercase text-xs tracking-wider pt-2">4. Key Covenants</h4>
+                <ol class="list-decimal pl-5 space-y-1">
+                    ${clausesList.map(c => `<li>${escapeHtml(c)}</li>`).join('')}
+                </ol>
+                <div class="pt-8 grid grid-cols-2 gap-8 text-xs">
+                    <div class="border-t border-slate-500 pt-2">
+                        <p class="font-bold">LESSOR (Landlord)</p>
+                        <p>${escapeHtml(d.landlord.name)}</p>
+                    </div>
+                    <div class="border-t border-slate-500 pt-2">
+                        <p class="font-bold">LESSEE (Tenant)</p>
+                        <p>${escapeHtml(d.tenant.name)}</p>
+                    </div>
+                    <div class="border-t border-slate-400 pt-2">
+                        <p class="font-bold">Witness 1</p>
+                        <p>${escapeHtml(d.witnesses[0].name)} (+91 ${escapeHtml(d.witnesses[0].phone)})</p>
+                    </div>
+                    <div class="border-t border-slate-400 pt-2">
+                        <p class="font-bold">Witness 2</p>
+                        <p>${escapeHtml(d.witnesses[1].name)} (+91 ${escapeHtml(d.witnesses[1].phone)})</p>
+                    </div>
+                </div>
+                <p class="text-[11px] text-slate-500 pt-4 text-right italic">Digitally signed by: ${escapeHtml(d.digitalSignature)} on ${timestamp}</p>
+            `;
+
+            document.getElementById('draft-preview-document').innerHTML = draftHTML;
+            lastDraftText = document.getElementById('draft-preview-document').innerText;
+
+            document.getElementById('stepper-container').classList.add('hidden');
+            document.getElementById('rent-form').classList.add('hidden');
+            document.getElementById('receipt-screen').classList.remove('hidden');
+            localStorage.removeItem(DRAFT_KEY);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast(`Draft generated! Ref ID: ${refId}`, 'success');
+        }
+
+        function downloadDraftTxt() {
+            if (!lastDraftText) return;
+            const blob = new Blob([lastDraftText], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${document.getElementById('receipt-ref-id').textContent}-Rent-Agreement-Draft.txt`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast('Draft downloaded successfully.', 'success');
+        }
+
+        function resetToNewForm() {
+            document.getElementById('rent-form').reset();
+            uploadedDocs = {};
+            toggleExtraParty('jointLandlord');
+            toggleExtraParty('coTenant');
+            updateDistricts();
+            renderDocumentCards();
+            currentStep = 1;
+            updateStepperUI();
+            document.getElementById('receipt-screen').classList.add('hidden');
+            document.getElementById('stepper-container').classList.remove('hidden');
+            document.getElementById('rent-form').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function saveDraft(notify = false) {
+            try {
+                const payload = { fields: {}, documents: uploadedDocs, agreementType: getAgreementType() };
+                document.querySelectorAll('#rent-form input, #rent-form select, #rent-form textarea').forEach(el => {
+                    if (el.type === 'file' || el.type === 'radio' || el.type === 'checkbox') return;
+                    if (el.id) payload.fields[el.id] = el.value;
+                });
+                localStorage.setItem(DRAFT_KEY, JSON.stringify(payload));
+                const t = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+                document.getElementById('draft-status').textContent = `Draft saved at ${t}`;
+                if (notify) showToast('Draft saved locally.', 'success');
+            } catch (e) {}
+        }
+
+        function loadDraft(notify = false) {
+            try {
+                const raw = localStorage.getItem(DRAFT_KEY);
+                if (!raw) { if (notify) showToast('No saved draft found.', 'info'); return; }
+                const payload = JSON.parse(raw);
+                if (payload.agreementType) {
+                    const r = document.querySelector(`input[name="agreementType"][value="${payload.agreementType}"]`);
+                    if (r) r.checked = true;
+                }
+                if (payload.fields) {
+                    if (payload.fields.state) {
+                        document.getElementById('state').value = payload.fields.state;
+                        updateDistricts(payload.fields.district);
+                    }
+                    Object.entries(payload.fields).forEach(([id, val]) => {
+                        const el = document.getElementById(id);
+                        if (el && id !== 'state' && id !== 'district') el.value = val;
+                    });
+                }
+                if (payload.documents) uploadedDocs = payload.documents;
+                renderDocumentCards();
+                if (notify) showToast('Draft loaded.', 'success');
+            } catch (e) {}
+        }
+
+        function confirmClearForm() {
+            localStorage.removeItem(DRAFT_KEY);
+            resetToNewForm();
+            showToast('Form cleared.', 'info');
+        }
+
+        function openPortalModal() { document.getElementById('portal-modal').classList.replace('hidden', 'flex'); }
+        function closePortalModal() { document.getElementById('portal-modal').classList.replace('flex', 'hidden'); }
+
+        function showToast(msg, type = 'info') {
+            const c = document.getElementById('toast-container');
+            const bg = type === 'success' ? 'bg-emerald-700' : type === 'error' ? 'bg-rose-600' : 'bg-navy-800';
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium text-white transition-all duration-300 ${bg}`;
+            el.textContent = msg;
+            c.appendChild(el);
+            setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3000);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        }
+    </script>
+</body>
+</html>

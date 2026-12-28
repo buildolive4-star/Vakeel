@@ -17,9 +17,11 @@ import androidx.room.RoomDatabase
         ClientReview::class,
         ExpertConsultation::class,
         ComplianceTask::class,
-        TrackedCaseEntity::class
+        TrackedCaseEntity::class,
+        AppContentConfig::class,
+        DynamicResourceEntity::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = false
 )
 abstract class VakilsearchDatabase : RoomDatabase() {

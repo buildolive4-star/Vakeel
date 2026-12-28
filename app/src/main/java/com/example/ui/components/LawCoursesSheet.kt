@@ -88,6 +88,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.DynamicResourceEntity
 import com.example.data.VakeelDeskAcademyData
 import com.example.data.VakilsearchCatalog
 import com.example.ui.theme.FrauncesFontFamily
@@ -112,6 +113,8 @@ fun LawCoursesSheet(
     defaultPhone: String,
     defaultEmail: String,
     isBusy: Boolean,
+    customPosterPath: String = "",
+    customCourses: List<DynamicResourceEntity> = emptyList(),
     onOpenCounsellor: () -> Unit = {},
     onDismiss: () -> Unit,
     onSubmitAdmission: (
@@ -272,7 +275,7 @@ fun LawCoursesSheet(
                     horizontalArrangement = Arrangement.spacedBy(7.dp)
                 ) {
                     listOf(
-                        Triple(1, "FREE (17)", "courses_tab_free"),
+                        Triple(1, "FREE (${17 + customCourses.size})", "courses_tab_free"),
                         Triple(2, "AIBE", "courses_tab_aibe"),
                         Triple(3, "AOR", "courses_tab_aor"),
                         Triple(4, "Judiciary (24)", "courses_tab_judiciary"),
@@ -315,7 +318,8 @@ fun LawCoursesSheet(
             when (activeTab) {
                 0 -> {
                     if (!showAdmissionForm) {
-                        // === ADMISSIONS OVERVIEW (Matches WA0054 Target Design) ===
+                        // === ADMISSIONS OVERVIEW ===
+                        val customPosterBitmap = rememberLocalImageBitmap(customPosterPath, maxDimensionPx = 1080)
                         Surface(
                             shape = RoundedCornerShape(18.dp),
                             color = LuxuryNavyObsidian,
@@ -323,14 +327,25 @@ fun LawCoursesSheet(
                             border = BorderStroke(1.2.dp, LuxuryGold.copy(alpha = 0.65f)),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.vakeeldesk_academy_poster),
-                                contentDescription = "VakeelDesk Legal Academy Admission 2026-27 Poster",
-                                contentScale = ContentScale.FillWidth,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(18.dp))
-                            )
+                            if (customPosterBitmap != null) {
+                                Image(
+                                    bitmap = customPosterBitmap,
+                                    contentDescription = "VakeelDesk Legal Academy Admission Poster",
+                                    contentScale = ContentScale.FillWidth,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(18.dp))
+                                )
+                            } else {
+                                Image(
+                                    painter = painterResource(id = R.drawable.vakeeldesk_academy_poster),
+                                    contentDescription = "VakeelDesk Legal Academy Admission 2026-27 Poster",
+                                    contentScale = ContentScale.FillWidth,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(18.dp))
+                                )
+                            }
                         }
 
                         // Crisp White DBRAU Card with 3-column KPI Stats
@@ -903,7 +918,7 @@ fun LawCoursesSheet(
                         }
                     }
                 }
-                1 -> FreeCoursesAcademyTab(onOpenUrl = openExternalUrl)
+                1 -> FreeCoursesAcademyTab(customCourses = customCourses, onOpenUrl = openExternalUrl)
                 2 -> AibeAcademyTab(onOpenUrl = openExternalUrl)
                 3 -> AorPreparationTab(onOpenUrl = openExternalUrl)
                 else -> JudiciaryResourcesTab(onOpenUrl = openExternalUrl)

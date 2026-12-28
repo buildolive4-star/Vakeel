@@ -666,6 +666,8 @@ object VakilsearchCatalog {
             phone = "+91 98110 22301",
             email = "meera.nair@vakeeldesk.in",
             verificationStatus = VerificationStatus.APPROVED.key,
+            isRecommended = true,
+            chargesLabel = "Audio ₹99 • Video ₹499 • Marriage ₹101",
             nextAvailable = "Available Now"
         ),
         ProfessionalProfileEntity(
@@ -683,6 +685,8 @@ object VakilsearchCatalog {
             phone = "+91 98201 33412",
             email = "rohan.ca@vakeeldesk.in",
             verificationStatus = VerificationStatus.APPROVED.key,
+            isRecommended = true,
+            chargesLabel = "Audio ₹99 • GST/ITR Desk ₹499+",
             nextAvailable = "Today, 3:30 PM"
         ),
         ProfessionalProfileEntity(
@@ -701,6 +705,8 @@ object VakilsearchCatalog {
             email = "rajeshwari.adv@vakeeldesk.in",
             verificationStatus = VerificationStatus.APPROVED.key,
             isTicketVerified = true,
+            isRecommended = true,
+            chargesLabel = "Challan ₹299 • Audio ₹99",
             nextAvailable = "Available Now"
         ),
         ProfessionalProfileEntity(
@@ -718,6 +724,8 @@ object VakilsearchCatalog {
             phone = "+91 98400 55102",
             email = "vikram.cs@vakeeldesk.in",
             verificationStatus = VerificationStatus.APPROVED.key,
+            isRecommended = true,
+            chargesLabel = "Audio ₹99 • ROC Desk ₹999+",
             nextAvailable = "Today, 5:00 PM"
         ),
         ProfessionalProfileEntity(
@@ -735,6 +743,8 @@ object VakilsearchCatalog {
             phone = "+91 98102 88940",
             email = "ananya.ip@vakeeldesk.in",
             verificationStatus = VerificationStatus.APPROVED.key,
+            isRecommended = true,
+            chargesLabel = "TM Consult ₹99 • Filing ₹1,499+",
             nextAvailable = "Today, 4:30 PM"
         ),
         ProfessionalProfileEntity(
@@ -752,6 +762,8 @@ object VakilsearchCatalog {
             phone = "+91 98180 61209",
             email = "siddharth.ca@vakeeldesk.in",
             verificationStatus = VerificationStatus.APPROVED.key,
+            isRecommended = true,
+            chargesLabel = "Audio ₹99 • CFO Desk ₹1,999+",
             nextAvailable = "Tomorrow, 11:00 AM"
         ),
         // Two sample pending verification profiles so Admin can test Verify & Approve immediately

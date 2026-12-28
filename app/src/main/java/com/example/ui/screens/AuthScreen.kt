@@ -114,6 +114,7 @@ fun AuthScreen(
         expertRole: ExpertRole,
         licenseNo: String,
         city: String,
+        verifiedByGoogle: Boolean,
         onError: (String) -> Unit
     ) -> Unit,
     onRegisterClient: (name: String, email: String, phone: String, password: String, onError: (String) -> Unit) -> Unit,
@@ -142,6 +143,7 @@ fun AuthScreen(
 
     // 0 = Login, 1 = Client Sign Up, 2 = ADV/CA/CS Register, 3 = Admin Portal
     var activeTab by remember(panelMode) { mutableIntStateOf(if (isAdminOnly) 3 else 0) }
+    var isAdminSetupMode by remember { mutableStateOf(!hasAdminAccount) }
     var logoTapCount by remember { mutableIntStateOf(0) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
     var showPassword by remember { mutableStateOf(false) }
@@ -361,7 +363,8 @@ fun AuthScreen(
                                                     "",
                                                     ExpertRole.LAWYER,
                                                     "",
-                                                    "Delhi NCR"
+                                                    "Delhi NCR",
+                                                    true
                                                 ) { errorMsg = it }
                                             },
                                             onFailure = {
@@ -445,10 +448,10 @@ fun AuthScreen(
                         0 -> "Sign In with Email" to "Access your Client or ADV / CA / CS account"
                         1 -> "Create Client Account (FREE)" to "FREE Registration • Direct Expert Connect is FREE"
                         2 -> "FREE ADV / CA / CS Registration" to "Zero Subscription • Submit Bar Council / ICAI / ICSI credentials"
-                        else -> if (hasAdminAccount) {
-                            "Admin Panel Sign In" to "Manage service prices, APIs & approve ADV / CA / CS experts"
+                        else -> if (isAdminSetupMode) {
+                            "Activate Main Admin" to "Set password once for consult.vakeeldesk@gmail.com or buildolive4@gmail.com"
                         } else {
-                            "Setup Admin Account" to "First-time setup: claim owner access for VakeelDesk Admin Panel"
+                            "Admin & Co-Admin Sign In" to "Main Admin (Email) or Co-Admin (Name + Password)"
                         }
                     }
 
@@ -483,18 +486,104 @@ fun AuthScreen(
                         }
                     }
 
-                    val showNameAndPhone = activeTab == 1 || activeTab == 2 || (activeTab == 3 && !hasAdminAccount)
+                    if (activeTab == 3) {
+                        if (GoogleSignInHelper.isLiveGoogleClientConfigured()) {
+                            ContinueWithGoogleButton(
+                                isBusy = isBusy || googleBusy,
+                                badgeLabel = "Main Admin",
+                                onClick = {
+                                    errorMsg = null
+                                    googleBusy = true
+                                    scope.launch {
+                                        val liveRes = GoogleSignInHelper.requestLiveGoogleSignIn(context)
+                                        googleBusy = false
+                                        liveRes.fold(
+                                            onSuccess = { profile ->
+                                                if (!com.example.data.AdminPolicy.isMainAdminEmail(profile.email)) {
+                                                    errorMsg = "This Google account is not an authorized Main Admin."
+                                                } else {
+                                                    onGoogleSignIn(
+                                                        profile.displayName,
+                                                        profile.email,
+                                                        AccountRole.ADMIN,
+                                                        "",
+                                                        ExpertRole.LAWYER,
+                                                        "",
+                                                        "Delhi NCR",
+                                                        true
+                                                    ) { errorMsg = it }
+                                                }
+                                            },
+                                            onFailure = { err ->
+                                                errorMsg = err.message ?: "Google Sign-In failed."
+                                            }
+                                        )
+                                    }
+                                }
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(VakilNavy.copy(alpha = 0.08f))
+                                .padding(3.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            listOf(false to "Sign In", true to "Activate Main Admin").forEach { (setup, label) ->
+                                val selected = isAdminSetupMode == setup
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(9.dp))
+                                        .background(if (selected) VakilNavy else Color.Transparent)
+                                        .clickable {
+                                            isAdminSetupMode = setup
+                                            errorMsg = null
+                                        }
+                                        .padding(vertical = 8.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (selected) Color.White else VakilNavy
+                                    )
+                                }
+                            }
+                        }
+
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            com.example.data.AdminPolicy.MAIN_ADMIN_EMAILS.forEach { adminEmail ->
+                                FilterChip(
+                                    selected = email.trim().equals(adminEmail, ignoreCase = true),
+                                    onClick = {
+                                        email = adminEmail
+                                        errorMsg = null
+                                    },
+                                    label = { Text(adminEmail, style = MaterialTheme.typography.labelSmall) }
+                                )
+                            }
+                        }
+                    }
+
+                    val showNameAndPhone = activeTab == 1 || activeTab == 2 || (activeTab == 3 && isAdminSetupMode)
 
                     AnimatedVisibility(visible = showNameAndPhone) {
                         OutlinedTextField(
                             value = fullName,
                             onValueChange = { fullName = it.take(100) },
-                            label = { Text("Full Name *") },
+                            label = { Text(if (activeTab == 3) "Display Name (Optional)" else "Full Name *") },
                             placeholder = {
                                 Text(
                                     when (activeTab) {
                                         2 -> "e.g., Rahul Sharma"
-                                        3 -> "e.g., VakeelDesk Admin"
+                                        3 -> "e.g., VakeelDesk Main Admin"
                                         else -> "e.g., Priya Verma"
                                     }
                                 )
@@ -509,9 +598,27 @@ fun AuthScreen(
                     OutlinedTextField(
                         value = email,
                         onValueChange = { email = it.take(150) },
-                        label = { Text("Email Address *") },
-                        placeholder = { Text("you@example.com") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        label = {
+                            Text(
+                                if (activeTab == 3 && !isAdminSetupMode) {
+                                    "Email or Co-Admin Name *"
+                                } else {
+                                    "Email Address *"
+                                }
+                            )
+                        },
+                        placeholder = {
+                            Text(
+                                if (activeTab == 3 && !isAdminSetupMode) {
+                                    "Main Admin email or Co-Admin name"
+                                } else {
+                                    "you@example.com"
+                                }
+                            )
+                        },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = if (activeTab == 3 && !isAdminSetupMode) KeyboardType.Text else KeyboardType.Email
+                        ),
                         singleLine = true,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -522,7 +629,7 @@ fun AuthScreen(
                         OutlinedTextField(
                             value = phone,
                             onValueChange = { raw -> phone = raw.filter { it.isDigit() || it == '+' || it == ' ' }.take(20) },
-                            label = { Text("Mobile Number *") },
+                            label = { Text(if (activeTab == 3) "Mobile Number (Optional)" else "Mobile Number *") },
                             placeholder = { Text("+91 98765 43210") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                             singleLine = true,
@@ -663,10 +770,10 @@ fun AuthScreen(
                                     city,
                                     languages
                                 ) { errorMsg = it }
-                                else -> if (hasAdminAccount) {
-                                    onLogin(email, password) { errorMsg = it }
-                                } else {
+                                else -> if (isAdminSetupMode) {
                                     onClaimFirstAdmin(fullName, email, phone, password) { errorMsg = it }
+                                } else {
+                                    onLogin(email, password) { errorMsg = it }
                                 }
                             }
                         },
@@ -692,7 +799,7 @@ fun AuthScreen(
                                 0 -> "Sign In"
                                 1 -> "FREE Client Registration"
                                 2 -> "Submit FREE ADV / CA / CS Registration"
-                                else -> if (hasAdminAccount) "Sign In to Admin Panel" else "Activate Admin Account"
+                                else -> if (isAdminSetupMode) "Activate Main Admin" else "Sign In to Admin Panel"
                             }
                             Text(
                                 text = btnLabel,
@@ -761,7 +868,7 @@ fun AuthScreen(
             isBusy = isBusy,
             onDismiss = { showGoogleChooser = false },
             onSelectAccount = { gName, gEmail, role, gPhone, expRole, lic, gCity ->
-                onGoogleSignIn(gName, gEmail, role, gPhone, expRole, lic, gCity) { err ->
+                onGoogleSignIn(gName, gEmail, role, gPhone, expRole, lic, gCity, false) { err ->
                     errorMsg = err
                 }
                 showGoogleChooser = false

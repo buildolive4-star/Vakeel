@@ -78,7 +78,8 @@ data class AdvocateVisitingCardData(
     val email: String = "",
     val practiceArea: String = "",
     val experienceLabel: String = "",
-    val isVerified: Boolean = true
+    val isVerified: Boolean = true,
+    val photoPath: String = ""
 )
 
 fun ProfessionalProfileEntity.toVisitingCardData(): AdvocateVisitingCardData {
@@ -102,7 +103,8 @@ fun ProfessionalProfileEntity.toVisitingCardData(): AdvocateVisitingCardData {
         email = email.trim(),
         practiceArea = practiceArea,
         experienceLabel = exp,
-        isVerified = verificationStatus.equals("APPROVED", ignoreCase = true) || isTicketVerified
+        isVerified = verificationStatus.equals("APPROVED", ignoreCase = true) || isTicketVerified,
+        photoPath = photoPath
     )
 }
 
@@ -121,7 +123,8 @@ fun ExpertSpecialist.toVisitingCardData(): AdvocateVisitingCardData {
         chamberAddress = "${credentials} • ${city}",
         practiceArea = practiceArea,
         experienceLabel = "${experienceYears} yrs • ${consultationsDone} consults",
-        isVerified = true
+        isVerified = true,
+        photoPath = photoPath
     )
 }
 
@@ -241,26 +244,14 @@ fun AdvocateVisitingCardSheet(
                         .align(Alignment.BottomCenter)
                         .size(100.dp)
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(22.dp),
-                        color = LuxuryNavyObsidian,
-                        border = BorderStroke(3.5.dp, Color.White),
-                        shadowElevation = 6.dp,
-                        modifier = Modifier.size(96.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = monogram,
-                                style = MaterialTheme.typography.headlineLarge.copy(
-                                    fontFamily = FrauncesFontFamily,
-                                    fontSize = 36.sp,
-                                    letterSpacing = 1.sp
-                                ),
-                                fontWeight = FontWeight.Bold,
-                                color = LuxuryGold
-                            )
-                        }
-                    }
+                    UploadedPhotoAvatar(
+                        photoPath = card.photoPath,
+                        fallbackMonogram = monogram,
+                        contentDescription = card.name,
+                        size = 96.dp,
+                        cornerRadius = 22.dp,
+                        borderColor = Color.White
+                    )
                     if (card.isVerified) {
                         Surface(
                             shape = CircleShape,

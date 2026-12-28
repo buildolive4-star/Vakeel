@@ -228,19 +228,20 @@ fun GoogleAccountChooserSheet(
 
     val quickCandidates = remember(savedGoogleAccounts) {
         val defaults = listOf(
-            QuickGoogleCandidate("Buildolive Account", "buildolive4@gmail.com", Color(0xFF1A73E8), AccountRole.CLIENT),
             QuickGoogleCandidate("Arjun Verma", "arjun.verma@gmail.com", Color(0xFF0E9F6E), AccountRole.CLIENT),
             QuickGoogleCandidate("Priya Sharma (Legal)", "adv.priyasharma@gmail.com", Color(0xFF7C3AED), AccountRole.PROFESSIONAL)
         )
-        val fromDb = savedGoogleAccounts.mapIndexed { idx, acc ->
-            val palette = listOf(Color(0xFF1A73E8), Color(0xFFD97706), Color(0xFF0E9F6E), Color(0xFF7C3AED))
-            QuickGoogleCandidate(
-                name = acc.fullName,
-                email = acc.email,
-                badgeColor = palette[idx % palette.size],
-                roleHint = AccountRole.fromKey(acc.role)
-            )
-        }
+        val fromDb = savedGoogleAccounts
+            .filter { !com.example.data.AdminPolicy.isMainAdminEmail(it.email) }
+            .mapIndexed { idx, acc ->
+                val palette = listOf(Color(0xFF1A73E8), Color(0xFFD97706), Color(0xFF0E9F6E), Color(0xFF7C3AED))
+                QuickGoogleCandidate(
+                    name = acc.fullName,
+                    email = acc.email,
+                    badgeColor = palette[idx % palette.size],
+                    roleHint = AccountRole.fromKey(acc.role)
+                )
+            }
         val combinedEmails = fromDb.map { it.email.lowercase() }.toSet()
         fromDb + defaults.filter { it.email.lowercase() !in combinedEmails }
     }
