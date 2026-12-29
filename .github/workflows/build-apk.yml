@@ -97,13 +97,16 @@ jobs:
               echo "::warning::GOOGLE_SERVICES_JSON secret is missing com.aistudio.vakilsearch.vzknpr.admin; using up-to-date repository app/google-services.json instead."
             else
               cp "$TMP_GS" app/google-services.json
-              echo "::warning::app/google-services.json is missing com.aistudio.vakilsearch.vzknpr.admin; Admin APK build may fail."
+              echo "::error::GOOGLE_SERVICES_JSON secret AND repository app/google-services.json are both missing com.aistudio.vakilsearch.vzknpr.admin. Push the latest app/google-services.json from AI Studio to GitHub (and remove or update the old GOOGLE_SERVICES_JSON / GOOGLE_SERVICES_JSON_BASE64 secret)."
+              rm -f "$TMP_GS"
+              exit 1
             fi
           elif [ -f app/google-services.json ]; then
             if has_both_clients app/google-services.json; then
               echo "Using repository app/google-services.json (both User & Admin clients verified)."
             else
-              echo "::warning::Repository app/google-services.json is missing com.aistudio.vakilsearch.vzknpr.admin."
+              echo "::error::Repository app/google-services.json is missing com.aistudio.vakilsearch.vzknpr.admin. Push the updated app/google-services.json from AI Studio to GitHub."
+              exit 1
             fi
           else
             echo "No google-services.json found; building APK without Google Services plugin."
