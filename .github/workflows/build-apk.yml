@@ -75,17 +75,40 @@ jobs:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
+          has_both_clients() {
+            grep -q '"com.aistudio.vakilsearch.vzknpr"' "$1" && \
+            grep -q '"com.aistudio.vakilsearch.vzknpr.admin"' "$1"
+          }
+          TMP_GS="/tmp/google-services-secret.json"
+          SECRET_PROVIDED=0
           if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
-            echo "$GOOGLE_SERVICES_JSON_BASE64" | tr -d '[:space:]' | base64 -d > app/google-services.json
-            echo "Wrote app/google-services.json from GOOGLE_SERVICES_JSON_BASE64 secret"
+            echo "$GOOGLE_SERVICES_JSON_BASE64" | tr -d '[:space:]' | base64 -d > "$TMP_GS"
+            SECRET_PROVIDED=1
           elif [ -n "$GOOGLE_SERVICES_JSON" ]; then
-            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
-            echo "Wrote app/google-services.json from GOOGLE_SERVICES_JSON secret"
+            printf '%s' "$GOOGLE_SERVICES_JSON" > "$TMP_GS"
+            SECRET_PROVIDED=1
+          fi
+
+          if [ "$SECRET_PROVIDED" -eq 1 ]; then
+            if has_both_clients "$TMP_GS"; then
+              cp "$TMP_GS" app/google-services.json
+              echo "Wrote app/google-services.json from GitHub secret (both User & Admin clients verified)."
+            elif [ -f app/google-services.json ] && has_both_clients app/google-services.json; then
+              echo "::warning::GOOGLE_SERVICES_JSON secret is missing com.aistudio.vakilsearch.vzknpr.admin; using up-to-date repository app/google-services.json instead."
+            else
+              cp "$TMP_GS" app/google-services.json
+              echo "::warning::app/google-services.json is missing com.aistudio.vakilsearch.vzknpr.admin; Admin APK build may fail."
+            fi
           elif [ -f app/google-services.json ]; then
-            echo "Using repository app/google-services.json"
+            if has_both_clients app/google-services.json; then
+              echo "Using repository app/google-services.json (both User & Admin clients verified)."
+            else
+              echo "::warning::Repository app/google-services.json is missing com.aistudio.vakilsearch.vzknpr.admin."
+            fi
           else
             echo "No google-services.json found; building APK without Google Services plugin."
           fi
+          rm -f "$TMP_GS"
 
       - name: Build User Panel Debug APK
         run: |

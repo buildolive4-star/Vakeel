@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,6 +27,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -71,12 +75,16 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -1221,27 +1229,34 @@ fun CompactSearchPill(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-            Surface(
-                shape = CircleShape,
-                color = Color.Transparent,
-                border = BorderStroke(1.2.dp, LuxuryGoldBurnished.copy(alpha = 0.7f)),
-                shadowElevation = 4.dp,
+            Box(
+                contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(34.dp)
-                    .luxuryBounceClick { onVoiceSearchClick() }
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .clickable { onVoiceSearchClick() }
+                    .testTag("home_voice_search_button")
             ) {
-                Box(
-                    modifier = Modifier.background(
-                        Brush.verticalGradient(listOf(LuxuryGoldChampagne, LuxuryGold, Color(0xFFE09E00)))
-                    ),
-                    contentAlignment = Alignment.Center
+                Surface(
+                    shape = CircleShape,
+                    color = Color.Transparent,
+                    border = BorderStroke(1.2.dp, LuxuryGoldBurnished.copy(alpha = 0.7f)),
+                    shadowElevation = 4.dp,
+                    modifier = Modifier.size(34.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Mic,
-                        contentDescription = "Voice search",
-                        tint = VakilOnGold,
-                        modifier = Modifier.size(17.dp)
-                    )
+                    Box(
+                        modifier = Modifier.background(
+                            Brush.verticalGradient(listOf(LuxuryGoldChampagne, LuxuryGold, Color(0xFFE09E00)))
+                        ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Mic,
+                            contentDescription = "Voice search",
+                            tint = VakilOnGold,
+                            modifier = Modifier.size(17.dp)
+                        )
+                    }
                 }
             }
         }
@@ -1259,6 +1274,8 @@ fun SmartSearchModalSheet(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusRequester = remember { FocusRequester() }
     var query by remember { mutableStateOf("") }
     val recentSearches = remember { mutableStateListOf("Court Marriage", "Rent Agreement", "GST") }
 
@@ -1287,23 +1304,47 @@ fun SmartSearchModalSheet(
             runCatching { voiceLauncher.launch(speechIntent) }
                 .onFailure { onShowMessage("Voice input unavailable on this device — type to search.") }
         } else {
-            onShowMessage("Voice input unavailable on this emulator — tap a suggestion below.")
+            onShowMessage("Voice input unavailable on this device — tap a suggestion below.")
         }
     }
 
     androidx.compose.runtime.LaunchedEffect(initialVoiceTrigger) {
-        if (initialVoiceTrigger) launchVoice()
+        if (initialVoiceTrigger) {
+            launchVoice()
+        } else {
+            runCatching { focusRequester.requestFocus() }
+        }
     }
 
     val matchingServices = remember(query, services) {
         val q = query.trim().lowercase()
-        if (q.isEmpty()) services.take(5)
-        else services.filter {
-            it.title.lowercase().contains(q) ||
-                it.shortTitle.lowercase().contains(q) ||
-                it.subtitle.lowercase().contains(q) ||
-                it.category.label.lowercase().contains(q)
-        }.take(6)
+        if (q.isEmpty()) {
+            services.take(5)
+        } else {
+            val tokens = q.split(Regex("\\s+")).filter { it.isNotBlank() }
+            services.mapNotNull { item ->
+                val title = item.title.lowercase()
+                val shortTitle = item.shortTitle.lowercase()
+                val subtitle = item.subtitle.lowercase()
+                val docs = item.requiredDocs.joinToString(" ").lowercase()
+                val haystack = "$title $shortTitle $subtitle $docs"
+                // Avoid matching shared category labels (e.g. "Court, Marriage & Challan") so
+                // searching "Challan" does not return Court Marriage or Bail services.
+                val matchesAllTokens = tokens.all { token -> haystack.contains(token) }
+                if (!matchesAllTokens) return@mapNotNull null
+
+                val score = when {
+                    title.startsWith(q) || shortTitle.startsWith(q) -> 0
+                    title.contains(q) || shortTitle.contains(q) -> 1
+                    subtitle.contains(q) -> 2
+                    else -> 3
+                }
+                score to item
+            }
+                .sortedBy { it.first }
+                .map { it.second }
+                .take(8)
+        }
     }
 
     val suggestions = listOf("Court Marriage", "Rent Agreement", "Challan", "GST Registration", "Trademark", "Pvt Ltd")
@@ -1334,17 +1375,24 @@ fun SmartSearchModalSheet(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                        .padding(start = 14.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Icon(Icons.Rounded.Search, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Icon(
+                        imageVector = Icons.Rounded.Search,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
                     Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                         if (query.isEmpty()) {
                             Text(
                                 text = "Search Court Marriage, Rent, GST, Bail...",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                         BasicTextField(
@@ -1353,23 +1401,55 @@ fun SmartSearchModalSheet(
                             singleLine = true,
                             textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
                             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                            modifier = Modifier.fillMaxWidth()
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(
+                                onSearch = {
+                                    val trimmed = query.trim()
+                                    if (trimmed.isNotEmpty() && !recentSearches.contains(trimmed)) {
+                                        recentSearches.add(0, trimmed)
+                                    }
+                                    keyboardController?.hide()
+                                }
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .focusRequester(focusRequester)
+                                .testTag("smart_search_input")
                         )
                     }
                     if (query.isNotEmpty()) {
-                        IconButton(onClick = { query = "" }, modifier = Modifier.size(30.dp)) {
-                            Icon(Icons.Rounded.Close, contentDescription = "Clear", modifier = Modifier.size(17.dp))
+                        IconButton(
+                            onClick = { query = "" },
+                            modifier = Modifier.testTag("smart_search_clear_btn")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Clear search",
+                                modifier = Modifier.size(18.dp)
+                            )
                         }
                     }
-                    Surface(
-                        shape = CircleShape,
-                        color = LuxuryGold,
+                    Box(
+                        contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(48.dp)
+                            .clip(CircleShape)
                             .clickable { launchVoice() }
+                            .testTag("smart_search_voice_btn")
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.Mic, contentDescription = "Speak", tint = VakilOnGold, modifier = Modifier.size(18.dp))
+                        Surface(
+                            shape = CircleShape,
+                            color = LuxuryGold,
+                            modifier = Modifier.size(38.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Mic,
+                                    contentDescription = "Speak to search",
+                                    tint = VakilOnGold,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -1380,17 +1460,20 @@ fun SmartSearchModalSheet(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 suggestions.forEach { tag ->
+                    val isSelected = query.trim().equals(tag, ignoreCase = true)
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
-                        modifier = Modifier.clickable { query = tag }
+                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .clickable { query = tag }
                     ) {
                         Text(
                             text = tag,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            color = if (isSelected) Color.White else MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                         )
                     }
                 }
@@ -1402,19 +1485,26 @@ fun SmartSearchModalSheet(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.horizontalScroll(rememberScrollState())
                 ) {
-                    Icon(Icons.Rounded.History, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(
+                        imageVector = Icons.Rounded.History,
+                        contentDescription = "Recent searches",
+                        modifier = Modifier.size(14.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     recentSearches.take(4).forEach { recent ->
                         Surface(
                             shape = RoundedCornerShape(50),
                             color = LuxuryGold.copy(alpha = 0.18f),
-                            modifier = Modifier.clickable { query = recent }
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .clickable { query = recent }
                         ) {
                             Text(
                                 text = recent,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = VakilOnGold,
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                             )
                         }
                     }
@@ -1423,29 +1513,67 @@ fun SmartSearchModalSheet(
 
             HorizontalDivider()
 
-            matchingServices.forEach { svc ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable {
-                            if (!recentSearches.contains(svc.shortTitle)) recentSearches.add(0, svc.shortTitle)
-                            onDismiss()
-                            onOpenService(svc)
-                        }
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(svc.title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            if (query.trim().isNotEmpty()) {
+                Text(
+                    text = if (matchingServices.isEmpty()) {
+                        "No services matching \"${query.trim()}\""
+                    } else {
+                        "${matchingServices.size} matching ${if (matchingServices.size == 1) "service" else "services"} for \"${query.trim()}\""
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 280.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                if (matchingServices.isEmpty()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 18.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         Text(
-                            text = "${svc.turnaroundLabel} • Starts ${formatInr(svc.startingPriceInr)}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = LuxurySuccess
+                            text = "Try searching \"Challan\", \"Court Marriage\", \"Rent\", or \"GST\".",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
                         )
                     }
-                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                } else {
+                    matchingServices.forEach { svc ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    if (!recentSearches.contains(svc.shortTitle)) recentSearches.add(0, svc.shortTitle)
+                                    onDismiss()
+                                    onOpenService(svc)
+                                }
+                                .padding(horizontal = 8.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(svc.title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                                Text(
+                                    text = "${svc.turnaroundLabel} • Starts ${formatInr(svc.startingPriceInr)}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = LuxurySuccess
+                                )
+                            }
+                            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
                 }
             }
 
@@ -1454,7 +1582,9 @@ fun SmartSearchModalSheet(
                     onDismiss()
                     onGoToServices()
                 },
-                modifier = Modifier.align(Alignment.End)
+                modifier = Modifier
+                    .align(Alignment.End)
+                    .testTag("smart_search_browse_all_btn")
             ) {
                 Text("Browse All Services >", fontWeight = FontWeight.Bold)
             }

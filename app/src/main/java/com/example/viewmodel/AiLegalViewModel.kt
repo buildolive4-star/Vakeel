@@ -1,5 +1,6 @@
 package com.example.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.AiChatTurn
@@ -121,10 +122,14 @@ class AiLegalViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
+                Log.e("AiLegalViewModel", "AI Legal Assistant request failed", e)
                 val rawErr = e.localizedMessage.orEmpty()
                 val friendlyError = when {
                     rawErr.contains("Default FirebaseApp is not initialized", ignoreCase = true) ->
                         "AI Legal Assistant is temporarily unavailable right now. Please try again shortly or consult a verified advocate directly."
+                    rawErr.contains("App Check", ignoreCase = true) ||
+                        rawErr.contains("attestation", ignoreCase = true) ->
+                        "AI security verification failed ($rawErr). Please install the latest VakeelDesk APK with Google Play Services active and retry."
                     rawErr.isNotBlank() -> rawErr
                     else -> "Could not reach VakeelDesk AI. Check your internet connection and try again."
                 }
@@ -174,10 +179,14 @@ class AiLegalViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
+                Log.e("AiLegalViewModel", "AI Document Draft request failed", e)
                 val rawErr = e.localizedMessage.orEmpty()
                 val friendlyError = when {
                     rawErr.contains("Default FirebaseApp is not initialized", ignoreCase = true) ->
                         "AI Draft Generator is temporarily unavailable right now. You can browse ready templates above or retry shortly."
+                    rawErr.contains("App Check", ignoreCase = true) ||
+                        rawErr.contains("attestation", ignoreCase = true) ->
+                        "AI security verification failed ($rawErr). Please install the latest VakeelDesk APK with Google Play Services active and retry."
                     rawErr.isNotBlank() -> rawErr
                     else -> "Could not generate AI draft. Check internet connectivity and retry."
                 }

@@ -148,15 +148,28 @@ fun ServicesScreen(
     var selectedCaCsItem by remember { mutableStateOf<CaCsServiceItem?>(null) }
 
     val filteredServices = remember(services, selectedCategory, searchQuery) {
-        services.filter { item ->
+        val q = searchQuery.trim().lowercase()
+        val tokens = q.split(Regex("\\s+")).filter { it.isNotBlank() }
+        services.mapNotNull { item ->
             val catMatch = selectedCategory == null || item.category == selectedCategory
-            val q = searchQuery.trim().lowercase()
-            val textMatch = q.isEmpty() ||
-                item.title.lowercase().contains(q) ||
-                item.subtitle.lowercase().contains(q) ||
-                item.category.label.lowercase().contains(q)
-            catMatch && textMatch
-        }
+            if (!catMatch) return@mapNotNull null
+            if (q.isEmpty()) return@mapNotNull 0 to item
+
+            val title = item.title.lowercase()
+            val shortTitle = item.shortTitle.lowercase()
+            val subtitle = item.subtitle.lowercase()
+            val docs = item.requiredDocs.joinToString(" ").lowercase()
+            val haystack = "$title $shortTitle $subtitle $docs"
+            if (!tokens.all { haystack.contains(it) }) return@mapNotNull null
+
+            val score = when {
+                title.startsWith(q) || shortTitle.startsWith(q) -> 0
+                title.contains(q) || shortTitle.contains(q) -> 1
+                subtitle.contains(q) -> 2
+                else -> 3
+            }
+            score to item
+        }.sortedBy { it.first }.map { it.second }
     }
 
     val filteredCaCs = remember(caCsCatalog, selectedCaCsCat, searchQuery) {
