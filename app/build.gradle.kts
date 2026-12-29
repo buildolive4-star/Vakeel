@@ -8,7 +8,7 @@ plugins {
 val vakeeldeskMode = (project.findProperty("vakeeldeskMode") as? String)?.trim()?.lowercase()
   ?.takeIf { it in setOf("user", "admin", "combined") } ?: "combined"
 
-if (vakeeldeskMode != "admin" && file("google-services.json").exists()) {
+if (file("google-services.json").exists()) {
   apply(plugin = "com.google.gms.google-services")
 }
 
@@ -116,8 +116,8 @@ dependencies {
   // implementation(libs.coil.compose)
   // implementation(libs.converter.moshi)
   implementation(libs.firebase.ai)
-  // implementation(libs.firebase.firestore)
-  // implementation(libs.firebase.auth)
+  implementation(libs.firebase.firestore)
+  implementation(libs.firebase.auth)
   implementation(libs.androidx.credentials)
   implementation(libs.androidx.credentials.play.services)
   implementation(libs.googleid)

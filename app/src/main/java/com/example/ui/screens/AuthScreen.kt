@@ -339,7 +339,7 @@ fun AuthScreen(
                                 color = VakilGold
                             )
                             Text(
-                                text = if (GoogleSignInHelper.isLiveGoogleClientConfigured()) "Google OAuth Active" else "One-Tap Google Sign-In",
+                                text = if (GoogleSignInHelper.isLiveGoogleClientConfigured(context)) "Live Cloud Sync Ready" else "One-Tap Google Sign-In",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Color.White.copy(alpha = 0.8f)
                             )
@@ -348,7 +348,7 @@ fun AuthScreen(
                             isBusy = isBusy || googleBusy,
                             onClick = {
                                 errorMsg = null
-                                if (GoogleSignInHelper.isLiveGoogleClientConfigured()) {
+                                if (GoogleSignInHelper.isLiveGoogleClientConfigured(context)) {
                                     googleBusy = true
                                     scope.launch {
                                         val liveRes = GoogleSignInHelper.requestLiveGoogleSignIn(context)
@@ -486,7 +486,7 @@ fun AuthScreen(
                     }
 
                     if (activeTab == 3) {
-                        if (GoogleSignInHelper.isLiveGoogleClientConfigured()) {
+                        if (GoogleSignInHelper.isLiveGoogleClientConfigured(context)) {
                             ContinueWithGoogleButton(
                                 isBusy = isBusy || googleBusy,
                                 badgeLabel = "Main Admin",

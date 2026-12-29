@@ -22,27 +22,40 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Apartment
+import androidx.compose.material.icons.rounded.Balance
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Gavel
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarOutline
 import androidx.compose.material.icons.rounded.TrackChanges
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -66,9 +79,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.ApplicationStage
 import com.example.data.ServiceApplication
 import com.example.data.VakilsearchCatalog
+import com.example.ui.theme.LuxuryBorderSubtle
+import com.example.ui.theme.LuxuryGold
+import com.example.ui.theme.LuxuryNavyObsidian
+import com.example.ui.theme.LuxuryNavyPrimary
 import com.example.ui.theme.VakilAmber
 import com.example.ui.theme.VakilEmerald
 import com.example.ui.theme.VakilEmeraldSoft
@@ -335,9 +353,11 @@ fun MatchEnquirySheet(
     var selectedCategory by remember(initialCategory) {
         mutableStateOf(
             if (initialCategory in VakilsearchCatalog.matchCategories) initialCategory
+            else if (initialCategory.isNotBlank()) initialCategory
             else VakilsearchCatalog.matchCategories.first()
         )
     }
+    var categoryExpanded by remember { mutableStateOf(false) }
     var mode by remember { mutableStateOf("Phone Call") }
     var urgency by remember { mutableStateOf("Immediate / Urgent Hearing") }
     var description by remember { mutableStateOf("") }
@@ -352,10 +372,10 @@ fun MatchEnquirySheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 18.dp)
                 .navigationBarsPadding()
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(11.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -367,11 +387,21 @@ fun MatchEnquirySheet(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Icon(Icons.Rounded.Bolt, contentDescription = null, tint = VakilAmber, modifier = Modifier.size(26.dp))
+                    Icon(
+                        imageVector = Icons.Rounded.Bolt,
+                        contentDescription = null,
+                        tint = VakilAmber,
+                        modifier = Modifier.size(28.dp)
+                    )
                     Column {
-                        Text("10-Min Expert Match", style = MaterialTheme.typography.headlineSmall)
                         Text(
-                            "Instant assignment to a Bar-verified Advocate or CA/CS",
+                            text = "10-Min Expert Match",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = LuxuryNavyObsidian
+                        )
+                        Text(
+                            text = "Instant assignment to a Bar-verified Advocate or CA/CS",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -382,67 +412,321 @@ fun MatchEnquirySheet(
                 }
             }
 
-            OutlinedTextField(
-                value = fullName,
-                onValueChange = { fullName = it.take(80) },
-                label = { Text("Full Name *") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().testTag("match_name_input")
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = phone,
-                    onValueChange = { raw -> phone = raw.filter { it.isDigit() || it == '+' || it == ' ' }.take(20) },
-                    label = { Text("Mobile / WhatsApp *") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                    singleLine = true,
-                    modifier = Modifier.weight(1f).testTag("match_phone_input")
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "Full Name *",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = LuxuryNavyObsidian
                 )
                 OutlinedTextField(
-                    value = city,
-                    onValueChange = { city = it.take(50) },
-                    label = { Text("City / Court") },
+                    value = fullName,
+                    onValueChange = { fullName = it.take(80) },
+                    placeholder = { Text("Enter your full name") },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Rounded.Person,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    },
                     singleLine = true,
-                    modifier = Modifier.weight(1f)
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("match_name_input")
                 )
             }
 
-            Text("Legal / Compliance Category", style = MaterialTheme.typography.titleSmall)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                VakilsearchCatalog.matchCategories.forEach { cat ->
-                    FilterChip(
-                        selected = selectedCategory == cat,
-                        onClick = { selectedCategory = cat },
-                        label = { Text(cat, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "Mobile / WhatsApp *",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = LuxuryNavyObsidian
+                    )
+                    OutlinedTextField(
+                        value = phone,
+                        onValueChange = { raw -> phone = raw.filter { it.isDigit() || it == '+' || it == ' ' }.take(20) },
+                        placeholder = { Text("Mobile number") },
+                        prefix = { Text("+91 ", fontWeight = FontWeight.SemiBold) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("match_phone_input")
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "City / Court",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = LuxuryNavyObsidian
+                    )
+                    OutlinedTextField(
+                        value = city,
+                        onValueChange = { city = it.take(50) },
+                        placeholder = { Text("Delhi NCR") },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.LocationOn,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
 
-            Text("Preferred Consultation Mode", style = MaterialTheme.typography.titleSmall)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Phone Call", "Video Consultation", "Office Visit", "Court Assistance").forEach { m ->
-                    FilterChip(selected = mode == m, onClick = { mode = m }, label = { Text(m) })
+            // Compact Legal / Compliance Category Dropdown + Quick Pick Row
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = "Legal / Compliance Category *",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = LuxuryNavyObsidian
+                )
+                ExposedDropdownMenuBox(
+                    expanded = categoryExpanded,
+                    onExpandedChange = { categoryExpanded = it }
+                ) {
+                    OutlinedTextField(
+                        value = selectedCategory,
+                        onValueChange = {},
+                        readOnly = true,
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = categoryExpanded) },
+                        modifier = Modifier
+                            .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                            .fillMaxWidth()
+                            .testTag("match_category_dropdown")
+                    )
+                    ExposedDropdownMenu(
+                        expanded = categoryExpanded,
+                        onDismissRequest = { categoryExpanded = false }
+                    ) {
+                        VakilsearchCatalog.matchCategories.forEach { cat ->
+                            DropdownMenuItem(
+                                text = { Text(cat, fontWeight = if (selectedCategory == cat) FontWeight.Bold else FontWeight.Normal) },
+                                onClick = {
+                                    selectedCategory = cat
+                                    categoryExpanded = false
+                                }
+                            )
+                        }
+                    }
+                }
+                val quickCats = listOf(
+                    "Court Marriage" to "Court Marriage",
+                    "Rent Agreement" to "Rent Agreement",
+                    "Criminal Defence & Urgent Bail" to "Criminal & Bail"
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    quickCats.forEach { (fullCat, shortLabel) ->
+                        val active = selectedCategory == fullCat
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = if (active) Color(0xFFFFF8DC) else Color(0xFFF8FAFC),
+                            border = BorderStroke(1.dp, if (active) VakilGold else LuxuryBorderSubtle),
+                            onClick = { selectedCategory = fullCat },
+                            modifier = Modifier.height(48.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 11.dp)) {
+                                Text(
+                                    text = shortLabel,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                    fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                    color = LuxuryNavyObsidian,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color(0xFFF1F5F9),
+                        border = BorderStroke(1.dp, LuxuryBorderSubtle),
+                        onClick = { categoryExpanded = true },
+                        modifier = Modifier.height(48.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 10.dp)
+                        ) {
+                            Text(
+                                text = "+${(VakilsearchCatalog.matchCategories.size - 3).coerceAtLeast(1)} more",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                fontWeight = FontWeight.Bold,
+                                color = LuxuryNavyPrimary
+                            )
+                            Icon(
+                                imageVector = Icons.Rounded.KeyboardArrowDown,
+                                contentDescription = "More categories",
+                                tint = LuxuryNavyPrimary,
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                    }
                 }
             }
 
-            Text("Urgency", style = MaterialTheme.typography.titleSmall)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Normal", "Within 24 Hours", "Immediate / Urgent Hearing").forEach { u ->
-                    FilterChip(selected = urgency == u, onClick = { urgency = u }, label = { Text(u) })
+            // Preferred Consultation Mode: 1 crisp row of 4 icon+label cards
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = "Preferred Consultation Mode",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = LuxuryNavyObsidian
+                )
+                val modes = listOf(
+                    Triple("Phone Call", "Call", Icons.Rounded.Call),
+                    Triple("Video Consultation", "Video", Icons.Rounded.Videocam),
+                    Triple("Office Visit", "Office", Icons.Rounded.Apartment),
+                    Triple("Court Assistance", "Court", Icons.Rounded.Balance)
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    modes.forEach { (fullMode, shortLabel, icon) ->
+                        val active = mode == fullMode
+                        Surface(
+                            shape = RoundedCornerShape(11.dp),
+                            color = if (active) Color(0xFFFFF8DC) else Color.White,
+                            border = BorderStroke(
+                                width = if (active) 1.5.dp else 1.dp,
+                                color = if (active) VakilGold else LuxuryBorderSubtle
+                            ),
+                            onClick = { mode = fullMode },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center,
+                                modifier = Modifier.padding(horizontal = 4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = icon,
+                                    contentDescription = null,
+                                    tint = if (active) LuxuryNavyObsidian else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = shortLabel,
+                                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
+                                    fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                    color = LuxuryNavyObsidian,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
-            OutlinedTextField(
-                value = description,
-                onValueChange = { description = it.take(500) },
-                label = { Text("Brief Case / Requirement Description") },
-                minLines = 2,
-                maxLines = 4,
-                modifier = Modifier.fillMaxWidth().testTag("match_desc_input")
-            )
+            // Urgency: 1 crisp row of 3 equal buttons
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = "Urgency",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = LuxuryNavyObsidian
+                )
+                val urgencies = listOf(
+                    Triple("Normal", "Normal", false),
+                    Triple("Within 24 Hours", "Within 24 Hrs", false),
+                    Triple("Immediate / Urgent Hearing", "Urgent", true)
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    urgencies.forEach { (fullVal, shortLabel, showBolt) ->
+                        val active = urgency == fullVal
+                        Surface(
+                            shape = RoundedCornerShape(11.dp),
+                            color = if (active) Color(0xFFFFF8DC) else Color.White,
+                            border = BorderStroke(
+                                width = if (active) 1.5.dp else 1.dp,
+                                color = if (active) VakilGold else LuxuryBorderSubtle
+                            ),
+                            onClick = { urgency = fullVal },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center,
+                                modifier = Modifier.padding(horizontal = 4.dp)
+                            ) {
+                                if (showBolt) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Bolt,
+                                        contentDescription = null,
+                                        tint = if (active) LuxuryNavyObsidian else VakilAmber,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(3.dp))
+                                }
+                                Text(
+                                    text = shortLabel,
+                                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
+                                    fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                    color = LuxuryNavyObsidian,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "Brief Case / Requirement Description",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = LuxuryNavyObsidian
+                )
+                OutlinedTextField(
+                    value = description,
+                    onValueChange = { description = it.take(500) },
+                    placeholder = { Text("Describe your requirement briefly (optional)...") },
+                    minLines = 2,
+                    maxLines = 4,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("match_desc_input")
+                )
+            }
 
             if (errorText != null) {
                 Text(errorText ?: "", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -470,8 +754,29 @@ fun MatchEnquirySheet(
                 if (isBusy) {
                     CircularProgressIndicator(modifier = Modifier.size(22.dp), color = VakilOnGold, strokeWidth = 2.dp)
                 } else {
-                    Text("Assign Expert in 10 Mins", fontWeight = FontWeight.Bold)
+                    Icon(Icons.Rounded.Bolt, contentDescription = null, modifier = Modifier.size(19.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Assign Expert in 10 Mins", fontWeight = FontWeight.ExtraBold)
                 }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Lock,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(modifier = Modifier.width(5.dp))
+                Text(
+                    text = "100% Confidential • Verified Advocates & CA/CS",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }

@@ -79,6 +79,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.data.AccountRole
+import com.example.data.AdminPolicy
+import com.example.data.FirestoreCloudSync
+import com.example.data.GoogleSignInHelper
 import com.example.data.LegalServiceItem
 import com.example.data.RecommendedSpecialist
 import com.example.data.ServiceCategory
@@ -164,7 +167,8 @@ private fun VakeelDeskAppRoot() {
                     "APPLICATION_KEY missing from CreationExtras"
                 }
                 val db = VakilsearchDatabase.getInstance(app)
-                VakilsearchViewModel(VakilsearchRepository(db.vakilsearchDao()), app)
+                val cloudSync = FirestoreCloudSync(app.applicationContext, db.vakilsearchDao())
+                VakilsearchViewModel(VakilsearchRepository(db.vakilsearchDao(), cloudSync), app)
             }
         }
     )
@@ -199,6 +203,7 @@ private fun VakeelDeskAppRoot() {
     val trackedCasesState by viewModel.trackedCasesState.collectAsStateWithLifecycle()
     val eciSearchResults by viewModel.eciSearchResults.collectAsStateWithLifecycle()
     val esahayakState by viewModel.esahayakState.collectAsStateWithLifecycle()
+    val cloudSyncStatus by viewModel.cloudSyncStatus.collectAsStateWithLifecycle()
     val isBusy by viewModel.busy.collectAsStateWithLifecycle()
 
     val panelMode = BuildConfig.APP_PANEL_MODE
@@ -829,7 +834,28 @@ private fun VakeelDeskAppRoot() {
                                         onCreateCoAdmin = { name, pwd, email, phone, onErr, onOk ->
                                             viewModel.adminCreateCoAdmin(name, pwd, email, phone, onErr, onOk)
                                         },
-                                        onDeleteCoAdmin = { id -> viewModel.adminDeleteCoAdmin(id) }
+                                        onDeleteCoAdmin = { id -> viewModel.adminDeleteCoAdmin(id) },
+                                        cloudSyncStatus = cloudSyncStatus,
+                                        onConnectGoogleCloud = {
+                                            uiScope.launch {
+                                                val res = GoogleSignInHelper.requestLiveGoogleSignIn(uiContext)
+                                                res.fold(
+                                                    onSuccess = { profile ->
+                                                        if (!AdminPolicy.isMainAdminEmail(profile.email)) {
+                                                            snackbarHostState.showSnackbar("Signed in as ${profile.email} — use consult.vakeeldesk@gmail.com or buildolive4@gmail.com for Admin Cloud push.")
+                                                        } else {
+                                                            viewModel.refreshCloudSyncAndPushCatalog(pushAdminCatalog = true)
+                                                        }
+                                                    },
+                                                    onFailure = { err ->
+                                                        snackbarHostState.showSnackbar(err.message ?: "Google Cloud Sign-In failed.")
+                                                    }
+                                                )
+                                            }
+                                        },
+                                        onPushAllToCloud = {
+                                            viewModel.refreshCloudSyncAndPushCatalog(pushAdminCatalog = true)
+                                        }
                                     )
                                 }
                             }

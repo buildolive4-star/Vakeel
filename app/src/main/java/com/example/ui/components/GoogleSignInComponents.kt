@@ -532,7 +532,7 @@ fun GoogleAccountChooserSheet(
             ) {
                 Icon(Icons.Rounded.VerifiedUser, contentDescription = null, tint = VakilEmerald, modifier = Modifier.size(16.dp))
                 Text(
-                    text = "VakeelDesk stores your name & email locally. Add GOOGLE_WEB_CLIENT_ID in AI Studio Secrets anytime for live Google OAuth.",
+                    text = "Sign in with your Google account via Play Services for real-time VakeelDesk cloud sync across Admin and User apps.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

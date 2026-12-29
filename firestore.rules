@@ -1,0 +1,429 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isMainAdminEmail() {
+      return isAuthenticated() &&
+        request.auth.token.email_verified == true &&
+        (request.auth.token.email == 'consult.vakeeldesk@gmail.com' ||
+         request.auth.token.email == 'buildolive4@gmail.com');
+    }
+
+    function isAdmin() {
+      return isMainAdminEmail() ||
+        (isAuthenticated() &&
+         exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['ADMIN', 'CO_ADMIN']);
+    }
+
+    function isValidTimestamp(val) {
+      return val is timestamp && val <= request.time;
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() > 0 && val.size() <= maxLen;
+    }
+
+    function isBoundedString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isOptionalBoundedString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidAppContentConfig(data) {
+      return data.keys().hasOnly([
+        'heroHeadline', 'heroHighlightWord', 'heroSubtitle',
+        'priorityTag', 'priorityTitle', 'prioritySubtitle',
+        'servicesHubTitle', 'servicesHubSubtitle', 'liveAnnouncement',
+        'academyBannerPath', 'academyTitle', 'academySubtitle',
+        'updatedAtMillis', 'updatedAt'
+      ]) &&
+      data.keys().hasAll([
+        'heroHeadline', 'heroHighlightWord', 'heroSubtitle',
+        'priorityTag', 'priorityTitle', 'prioritySubtitle',
+        'servicesHubTitle', 'servicesHubSubtitle', 'liveAnnouncement',
+        'academyBannerPath', 'academyTitle', 'academySubtitle',
+        'updatedAtMillis', 'updatedAt'
+      ]) &&
+      isNonEmptyString(data.heroHeadline, 100) &&
+      isBoundedString(data.heroHighlightWord, 60) &&
+      isNonEmptyString(data.heroSubtitle, 200) &&
+      isNonEmptyString(data.priorityTag, 40) &&
+      isNonEmptyString(data.priorityTitle, 100) &&
+      isNonEmptyString(data.prioritySubtitle, 160) &&
+      isNonEmptyString(data.servicesHubTitle, 100) &&
+      isNonEmptyString(data.servicesHubSubtitle, 160) &&
+      isBoundedString(data.liveAnnouncement, 240) &&
+      isBoundedString(data.academyBannerPath, 260000) &&
+      isNonEmptyString(data.academyTitle, 80) &&
+      isNonEmptyString(data.academySubtitle, 160) &&
+      data.updatedAtMillis is number && data.updatedAtMillis >= 0 &&
+      isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAppPricingConfig(data) {
+      return data.keys().hasOnly([
+        'audioCallFeeInr', 'videoCallFeeInr',
+        'rentAgreementApiBaseUrl', 'courtsApiBaseUrl',
+        'razorpayKeyId', 'razorpayPaymentLinkUrl',
+        'updatedAtMillis', 'updatedAt'
+      ]) &&
+      data.keys().hasAll([
+        'audioCallFeeInr', 'videoCallFeeInr',
+        'rentAgreementApiBaseUrl', 'courtsApiBaseUrl',
+        'razorpayKeyId', 'razorpayPaymentLinkUrl',
+        'updatedAtMillis', 'updatedAt'
+      ]) &&
+      data.audioCallFeeInr is number && data.audioCallFeeInr >= 1 && data.audioCallFeeInr <= 100000 &&
+      data.videoCallFeeInr is number && data.videoCallFeeInr >= 1 && data.videoCallFeeInr <= 100000 &&
+      isBoundedString(data.rentAgreementApiBaseUrl, 300) &&
+      isBoundedString(data.courtsApiBaseUrl, 300) &&
+      isBoundedString(data.razorpayKeyId, 100) &&
+      isBoundedString(data.razorpayPaymentLinkUrl, 300) &&
+      data.updatedAtMillis is number && data.updatedAtMillis >= 0 &&
+      isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAdminSecrets(data) {
+      return data.keys().hasOnly([
+        'courtsApiKey', 'esahayakStampApiKey', 'updatedAtMillis', 'updatedAt'
+      ]) &&
+      data.keys().hasAll([
+        'courtsApiKey', 'esahayakStampApiKey', 'updatedAtMillis', 'updatedAt'
+      ]) &&
+      isBoundedString(data.courtsApiKey, 300) &&
+      isBoundedString(data.esahayakStampApiKey, 300) &&
+      data.updatedAtMillis is number && data.updatedAtMillis >= 0 &&
+      isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasOnly(['uid', 'fullName', 'email', 'role', 'updatedAt']) &&
+        data.keys().hasAll(['uid', 'fullName', 'email', 'role', 'updatedAt']) &&
+        isNonEmptyString(data.uid, 128) &&
+        isNonEmptyString(data.fullName, 100) &&
+        isNonEmptyString(data.email, 160) &&
+        data.role in ['ADMIN', 'CO_ADMIN'] &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidManagedService(data) {
+      return data.keys().hasOnly([
+        'id', 'title', 'shortTitle', 'subtitle', 'category',
+        'startingPriceInr', 'standardPriceInr', 'govtFeeNote',
+        'turnaroundLabel', 'rating', 'popular', 'featuredTop',
+        'isActive', 'requiredDocsCsv', 'updatedAtMillis', 'updatedAt'
+      ]) &&
+      data.keys().hasAll([
+        'id', 'title', 'shortTitle', 'subtitle', 'category',
+        'startingPriceInr', 'standardPriceInr', 'govtFeeNote',
+        'turnaroundLabel', 'rating', 'popular', 'featuredTop',
+        'isActive', 'requiredDocsCsv', 'updatedAtMillis', 'updatedAt'
+      ]) &&
+      isNonEmptyString(data.id, 80) &&
+      isNonEmptyString(data.title, 140) &&
+      isNonEmptyString(data.shortTitle, 50) &&
+      isBoundedString(data.subtitle, 260) &&
+      isNonEmptyString(data.category, 40) &&
+      data.startingPriceInr is number && data.startingPriceInr >= 0 &&
+      data.standardPriceInr is number && data.standardPriceInr >= 0 &&
+      isBoundedString(data.govtFeeNote, 120) &&
+      isBoundedString(data.turnaroundLabel, 60) &&
+      isBoundedString(data.rating, 10) &&
+      data.popular is bool &&
+      data.featuredTop is bool &&
+      data.isActive is bool &&
+      isBoundedString(data.requiredDocsCsv, 1000) &&
+      data.updatedAtMillis is number && data.updatedAtMillis >= 0 &&
+      isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidProfessional(data) {
+      return data.keys().hasOnly([
+        'id', 'userId', 'name', 'role', 'credentials', 'licenseNumber',
+        'experienceYears', 'practiceArea', 'languagesCsv', 'rating',
+        'consultationsDone', 'city', 'phone', 'email',
+        'verificationStatus', 'rejectionReason', 'isTicketVerified',
+        'isRecommended', 'chargesLabel', 'photoPath', 'nextAvailable',
+        'createdAtMillis', 'updatedAtMillis', 'updatedAt'
+      ]) &&
+      data.keys().hasAll([
+        'id', 'name', 'role', 'credentials', 'licenseNumber',
+        'experienceYears', 'practiceArea', 'languagesCsv', 'rating',
+        'consultationsDone', 'city', 'phone', 'email',
+        'verificationStatus', 'isTicketVerified', 'isRecommended',
+        'chargesLabel', 'photoPath', 'nextAvailable',
+        'createdAtMillis', 'updatedAtMillis', 'updatedAt'
+      ]) &&
+      isNonEmptyString(data.id, 80) &&
+      isOptionalBoundedString(data, 'userId', 128) &&
+      isNonEmptyString(data.name, 120) &&
+      data.role in ['LAWYER', 'CA', 'CS', 'IP_ATTORNEY'] &&
+      isBoundedString(data.credentials, 140) &&
+      isNonEmptyString(data.licenseNumber, 60) &&
+      data.experienceYears is number && data.experienceYears >= 0 && data.experienceYears <= 80 &&
+      isBoundedString(data.practiceArea, 200) &&
+      isBoundedString(data.languagesCsv, 120) &&
+      isBoundedString(data.rating, 10) &&
+      isBoundedString(data.consultationsDone, 40) &&
+      isBoundedString(data.city, 80) &&
+      isBoundedString(data.phone, 30) &&
+      isBoundedString(data.email, 160) &&
+      data.verificationStatus in ['PENDING', 'APPROVED', 'REJECTED'] &&
+      isOptionalBoundedString(data, 'rejectionReason', 250) &&
+      data.isTicketVerified is bool &&
+      data.isRecommended is bool &&
+      isBoundedString(data.chargesLabel, 100) &&
+      isBoundedString(data.photoPath, 260000) &&
+      isBoundedString(data.nextAvailable, 80) &&
+      data.createdAtMillis is number && data.createdAtMillis >= 0 &&
+      data.updatedAtMillis is number && data.updatedAtMillis >= 0 &&
+      isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDynamicResource(data) {
+      return data.keys().hasOnly([
+        'id', 'resourceType', 'title', 'subtitle', 'badge',
+        'targetUrl', 'imagePath', 'highlighted', 'createdAtMillis', 'updatedAt'
+      ]) &&
+      data.keys().hasAll([
+        'id', 'resourceType', 'title', 'subtitle', 'badge',
+        'targetUrl', 'imagePath', 'highlighted', 'createdAtMillis', 'updatedAt'
+      ]) &&
+      isNonEmptyString(data.id, 80) &&
+      data.resourceType in ['COURSE', 'FIR_PORTAL', 'LEGAL_SERVICE', 'HOME_BANNER'] &&
+      isNonEmptyString(data.title, 140) &&
+      isBoundedString(data.subtitle, 260) &&
+      isBoundedString(data.badge, 40) &&
+      isBoundedString(data.targetUrl, 360) &&
+      isBoundedString(data.imagePath, 260000) &&
+      data.highlighted is bool &&
+      data.createdAtMillis is number && data.createdAtMillis >= 0 &&
+      isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidClientReview(data) {
+      return data.keys().hasOnly([
+        'id', 'userId', 'reviewerName', 'city', 'stars', 'reviewText',
+        'createdAtMillis', 'updatedAt'
+      ]) &&
+      data.keys().hasAll([
+        'id', 'userId', 'reviewerName', 'city', 'stars', 'reviewText',
+        'createdAtMillis', 'updatedAt'
+      ]) &&
+      isNonEmptyString(data.id, 80) &&
+      isNonEmptyString(data.userId, 128) &&
+      isNonEmptyString(data.reviewerName, 100) &&
+      isBoundedString(data.city, 60) &&
+      data.stars is number && data.stars >= 1 && data.stars <= 5 &&
+      isNonEmptyString(data.reviewText, 500) &&
+      data.createdAtMillis is number && data.createdAtMillis >= 0 &&
+      isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidServiceApplication(data) {
+      return data.keys().hasOnly([
+        'id', 'userId', 'serviceId', 'serviceTitle', 'category', 'planName',
+        'amountInr', 'businessName', 'applicantName', 'phone', 'state',
+        'notes', 'status', 'referenceCode', 'assignedAdvocateName',
+        'createdAtMillis', 'updatedAtMillis', 'updatedAt'
+      ]) &&
+      data.keys().hasAll([
+        'id', 'userId', 'serviceId', 'serviceTitle', 'category', 'planName',
+        'amountInr', 'businessName', 'applicantName', 'phone', 'state',
+        'status', 'referenceCode', 'createdAtMillis', 'updatedAtMillis', 'updatedAt'
+      ]) &&
+      isNonEmptyString(data.id, 80) &&
+      isNonEmptyString(data.userId, 128) &&
+      isNonEmptyString(data.serviceId, 80) &&
+      isNonEmptyString(data.serviceTitle, 160) &&
+      isNonEmptyString(data.category, 60) &&
+      isBoundedString(data.planName, 140) &&
+      data.amountInr is number && data.amountInr >= 0 &&
+      isBoundedString(data.businessName, 160) &&
+      isNonEmptyString(data.applicantName, 120) &&
+      isBoundedString(data.phone, 30) &&
+      isBoundedString(data.state, 80) &&
+      isOptionalBoundedString(data, 'notes', 900) &&
+      data.status in ['SUBMITTED', 'DOCS_VERIFICATION', 'GOVT_FILING', 'COMPLETED', 'CANCELLED'] &&
+      isNonEmptyString(data.referenceCode, 40) &&
+      isOptionalBoundedString(data, 'assignedAdvocateName', 120) &&
+      data.createdAtMillis is number && data.createdAtMillis >= 0 &&
+      data.updatedAtMillis is number && data.updatedAtMillis >= 0 &&
+      isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidExpertConsultation(data) {
+      return data.keys().hasOnly([
+        'id', 'userId', 'expertType', 'expertName', 'practiceArea',
+        'consultationMode', 'scheduledDate', 'scheduledSlot', 'feeInr',
+        'topicSummary', 'language', 'status',
+        'createdAtMillis', 'updatedAtMillis', 'updatedAt'
+      ]) &&
+      data.keys().hasAll([
+        'id', 'userId', 'expertType', 'expertName', 'practiceArea',
+        'consultationMode', 'scheduledDate', 'scheduledSlot', 'feeInr',
+        'topicSummary', 'language', 'status',
+        'createdAtMillis', 'updatedAtMillis', 'updatedAt'
+      ]) &&
+      isNonEmptyString(data.id, 80) &&
+      isNonEmptyString(data.userId, 128) &&
+      isNonEmptyString(data.expertType, 40) &&
+      isNonEmptyString(data.expertName, 120) &&
+      isBoundedString(data.practiceArea, 200) &&
+      data.consultationMode in ['AUDIO', 'VIDEO'] &&
+      isBoundedString(data.scheduledDate, 60) &&
+      isBoundedString(data.scheduledSlot, 60) &&
+      data.feeInr is number && data.feeInr >= 0 &&
+      isBoundedString(data.topicSummary, 600) &&
+      isBoundedString(data.language, 60) &&
+      data.status in ['SCHEDULED', 'COMPLETED', 'CANCELLED'] &&
+      data.createdAtMillis is number && data.createdAtMillis >= 0 &&
+      data.updatedAtMillis is number && data.updatedAtMillis >= 0 &&
+      isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUserProfileDoc(data) {
+      return data.keys().hasOnly([
+        'uid', 'fullName', 'email', 'phone', 'companyName',
+        'entityType', 'state', 'gstin', 'updatedAtMillis', 'updatedAt'
+      ]) &&
+      data.keys().hasAll([
+        'uid', 'fullName', 'entityType', 'updatedAtMillis', 'updatedAt'
+      ]) &&
+      isNonEmptyString(data.uid, 128) &&
+      isNonEmptyString(data.fullName, 120) &&
+      isOptionalBoundedString(data, 'email', 160) &&
+      isOptionalBoundedString(data, 'phone', 30) &&
+      isOptionalBoundedString(data, 'companyName', 140) &&
+      isNonEmptyString(data.entityType, 40) &&
+      isOptionalBoundedString(data, 'state', 80) &&
+      isOptionalBoundedString(data, 'gstin', 30) &&
+      data.updatedAtMillis is number && data.updatedAtMillis >= 0 &&
+      isValidTimestamp(data.updatedAt);
+    }
+
+    match /app_config/{docId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin() && (
+        (docId == 'content' && isValidAppContentConfig(request.resource.data)) ||
+        (docId == 'pricing' && isValidAppPricingConfig(request.resource.data))
+      );
+      allow delete: if false;
+    }
+
+    match /admin_secrets/{docId} {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin() && docId == 'integrations' && isValidAdminSecrets(request.resource.data);
+      allow delete: if false;
+    }
+
+    match /admins/{adminUid} {
+      allow read: if isAdmin() || isOwner(adminUid);
+      allow create, update: if isMainAdminEmail() &&
+        request.resource.data.uid == adminUid &&
+        isValidAdminRecord(request.resource.data);
+      allow delete: if isMainAdminEmail();
+    }
+
+    match /managed_services/{serviceId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin() &&
+        request.resource.data.id == serviceId &&
+        isValidManagedService(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /professionals/{professionalId} {
+      allow read: if isAuthenticated();
+      allow create: if request.resource.data.id == professionalId &&
+        isValidProfessional(request.resource.data) && (
+          isAdmin() ||
+          (isAuthenticated() &&
+           request.resource.data.userId == request.auth.uid &&
+           request.resource.data.verificationStatus == 'PENDING' &&
+           request.resource.data.isTicketVerified == false &&
+           request.resource.data.isRecommended == false)
+        );
+      allow update: if isAdmin() &&
+        request.resource.data.id == professionalId &&
+        isValidProfessional(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /dynamic_resources/{resourceId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin() &&
+        request.resource.data.id == resourceId &&
+        isValidDynamicResource(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /client_reviews/{reviewId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() &&
+        request.resource.data.id == reviewId &&
+        request.resource.data.userId == request.auth.uid &&
+        isValidClientReview(request.resource.data);
+      allow update: if request.resource.data.id == reviewId &&
+        isValidClientReview(request.resource.data) && (
+          (isOwner(resource.data.userId) && request.resource.data.userId == resource.data.userId) ||
+          isAdmin()
+        );
+      allow delete: if isOwner(resource.data.userId) || isAdmin();
+    }
+
+    match /service_applications/{applicationId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() &&
+        request.resource.data.id == applicationId &&
+        request.resource.data.userId == request.auth.uid &&
+        isValidServiceApplication(request.resource.data);
+      allow update: if request.resource.data.id == applicationId &&
+        isValidServiceApplication(request.resource.data) && (
+          (isOwner(resource.data.userId) && request.resource.data.userId == resource.data.userId) ||
+          (isAdmin() && request.resource.data.userId == resource.data.userId)
+        );
+      allow delete: if (isAuthenticated() && resource.data.userId == request.auth.uid) || isAdmin();
+    }
+
+    match /expert_consultations/{consultationId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() &&
+        request.resource.data.id == consultationId &&
+        request.resource.data.userId == request.auth.uid &&
+        isValidExpertConsultation(request.resource.data);
+      allow update: if request.resource.data.id == consultationId &&
+        isValidExpertConsultation(request.resource.data) && (
+          (isOwner(resource.data.userId) && request.resource.data.userId == resource.data.userId) ||
+          (isAdmin() && request.resource.data.userId == resource.data.userId)
+        );
+      allow delete: if (isAuthenticated() && resource.data.userId == request.auth.uid) || isAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) &&
+        request.resource.data.uid == userId &&
+        isValidUserProfileDoc(request.resource.data);
+      allow update: if isOwner(userId) &&
+        request.resource.data.uid == resource.data.uid &&
+        isValidUserProfileDoc(request.resource.data);
+      allow delete: if isOwner(userId);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

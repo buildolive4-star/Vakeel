@@ -91,6 +91,12 @@ interface VakilsearchDao {
     @Query("SELECT * FROM managed_services WHERE id = :id LIMIT 1")
     suspend fun getManagedServiceById(id: String): ManagedServiceEntity?
 
+    @Query("SELECT id FROM managed_services")
+    suspend fun getAllManagedServiceIds(): List<String>
+
+    @Query("SELECT * FROM managed_services")
+    suspend fun getAllManagedServicesOnce(): List<ManagedServiceEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertManagedService(service: ManagedServiceEntity)
 
@@ -129,6 +135,12 @@ interface VakilsearchDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertDynamicResource(resource: DynamicResourceEntity)
 
+    @Query("SELECT id FROM dynamic_resources")
+    suspend fun getAllDynamicResourceIds(): List<String>
+
+    @Query("SELECT * FROM dynamic_resources")
+    suspend fun getAllDynamicResourcesOnce(): List<DynamicResourceEntity>
+
     @Query("DELETE FROM dynamic_resources WHERE id = :id")
     suspend fun deleteDynamicResourceById(id: String)
 
@@ -144,6 +156,15 @@ interface VakilsearchDao {
 
     @Query("SELECT COUNT(*) FROM professionals")
     suspend fun getProfessionalsCount(): Int
+
+    @Query("SELECT * FROM professionals WHERE id = :id LIMIT 1")
+    suspend fun getProfessionalById(id: String): ProfessionalProfileEntity?
+
+    @Query("SELECT id FROM professionals")
+    suspend fun getAllProfessionalIds(): List<String>
+
+    @Query("SELECT * FROM professionals")
+    suspend fun getAllProfessionalsOnce(): List<ProfessionalProfileEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertProfessional(professional: ProfessionalProfileEntity)
@@ -208,6 +229,9 @@ interface VakilsearchDao {
     @Query("UPDATE service_applications SET planName = :planName, amountInr = :amount, notes = :notes WHERE id = :id AND amountInr = :oldAmount")
     suspend fun migrateSampleLead(id: String, planName: String, amount: Long, notes: String, oldAmount: Long)
 
+    @Query("SELECT * FROM service_applications WHERE id = :id LIMIT 1")
+    suspend fun getApplicationById(id: String): ServiceApplication?
+
     @Query("DELETE FROM service_applications WHERE id = :id")
     suspend fun deleteApplicationById(id: String)
 
@@ -233,6 +257,9 @@ interface VakilsearchDao {
 
     @Query("UPDATE expert_consultations SET status = :status, updatedAtMillis = :updatedAt WHERE id = :id")
     suspend fun updateConsultationStatus(id: String, status: String, updatedAt: Long)
+
+    @Query("SELECT * FROM expert_consultations WHERE id = :id LIMIT 1")
+    suspend fun getConsultationById(id: String): ExpertConsultation?
 
     @Query("UPDATE expert_consultations SET scheduledDate = :date, scheduledSlot = :slot, updatedAtMillis = :updatedAt WHERE id = :id")
     suspend fun rescheduleConsultation(id: String, date: String, slot: String, updatedAt: Long)

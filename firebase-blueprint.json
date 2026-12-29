@@ -1,0 +1,378 @@
+{
+  "entities": {
+    "AppContentConfig": {
+      "title": "AppContentConfig",
+      "description": "Admin-editable home screen headlines, banners, live announcement, and VakeelDesk Academy copy synced live to User App.",
+      "type": "object",
+      "properties": {
+        "heroHeadline": { "type": "string", "description": "Primary hero title on Home screen." },
+        "heroHighlightWord": { "type": "string", "description": "Gold highlighted hero word." },
+        "heroSubtitle": { "type": "string", "description": "Hero subtitle line." },
+        "priorityTag": { "type": "string", "description": "Priority desk pill label." },
+        "priorityTitle": { "type": "string", "description": "Priority desk banner title." },
+        "prioritySubtitle": { "type": "string", "description": "Priority desk banner subtitle." },
+        "servicesHubTitle": { "type": "string", "description": "Services hub section heading." },
+        "servicesHubSubtitle": { "type": "string", "description": "Services hub section subheading." },
+        "liveAnnouncement": { "type": "string", "description": "Optional live announcement banner text." },
+        "academyBannerPath": { "type": "string", "description": "Optional Base64 JPEG data URI or path for Academy banner." },
+        "academyTitle": { "type": "string", "description": "Academy section title." },
+        "academySubtitle": { "type": "string", "description": "Academy section subtitle." },
+        "updatedAtMillis": { "type": "number", "description": "Client millisecond timestamp for local sync." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "heroHeadline",
+        "heroHighlightWord",
+        "heroSubtitle",
+        "priorityTag",
+        "priorityTitle",
+        "prioritySubtitle",
+        "servicesHubTitle",
+        "servicesHubSubtitle",
+        "liveAnnouncement",
+        "academyBannerPath",
+        "academyTitle",
+        "academySubtitle",
+        "updatedAtMillis",
+        "updatedAt"
+      ]
+    },
+    "AppPricingConfig": {
+      "title": "AppPricingConfig",
+      "description": "Public consultation fees and non-secret portal/checkout URLs synced live from Admin Panel to User App.",
+      "type": "object",
+      "properties": {
+        "audioCallFeeInr": { "type": "number", "description": "Audio callback fee in INR." },
+        "videoCallFeeInr": { "type": "number", "description": "Video callback fee in INR." },
+        "rentAgreementApiBaseUrl": { "type": "string", "description": "Optional Rent Agreement API base URL." },
+        "courtsApiBaseUrl": { "type": "string", "description": "Optional E-Courts API base URL." },
+        "razorpayKeyId": { "type": "string", "description": "Public Razorpay publishable key ID." },
+        "razorpayPaymentLinkUrl": { "type": "string", "description": "Optional Razorpay checkout link URL." },
+        "updatedAtMillis": { "type": "number", "description": "Client millisecond timestamp for local sync." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "audioCallFeeInr",
+        "videoCallFeeInr",
+        "rentAgreementApiBaseUrl",
+        "courtsApiBaseUrl",
+        "razorpayKeyId",
+        "razorpayPaymentLinkUrl",
+        "updatedAtMillis",
+        "updatedAt"
+      ]
+    },
+    "AdminSecrets": {
+      "title": "AdminSecrets",
+      "description": "Admin-only private API keys for E-Courts and eSahayak integrations.",
+      "type": "object",
+      "properties": {
+        "courtsApiKey": { "type": "string", "description": "Admin E-Courts API key." },
+        "esahayakStampApiKey": { "type": "string", "description": "Admin eSahayak Stamp API key." },
+        "updatedAtMillis": { "type": "number", "description": "Client millisecond timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["courtsApiKey", "esahayakStampApiKey", "updatedAtMillis", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized Admin or Co-Admin record linked to Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID." },
+        "fullName": { "type": "string", "description": "Admin display name." },
+        "email": { "type": "string", "description": "Admin email." },
+        "role": { "type": "string", "enum": ["ADMIN", "CO_ADMIN"], "description": "Admin privilege level." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["uid", "fullName", "email", "role", "updatedAt"]
+    },
+    "ManagedService": {
+      "title": "ManagedService",
+      "description": "Admin-managed legal, tax, and compliance service entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "shortTitle": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "category": { "type": "string" },
+        "startingPriceInr": { "type": "number" },
+        "standardPriceInr": { "type": "number" },
+        "govtFeeNote": { "type": "string" },
+        "turnaroundLabel": { "type": "string" },
+        "rating": { "type": "string" },
+        "popular": { "type": "boolean" },
+        "featuredTop": { "type": "boolean" },
+        "isActive": { "type": "boolean" },
+        "requiredDocsCsv": { "type": "string" },
+        "updatedAtMillis": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "id",
+        "title",
+        "shortTitle",
+        "subtitle",
+        "category",
+        "startingPriceInr",
+        "standardPriceInr",
+        "govtFeeNote",
+        "turnaroundLabel",
+        "rating",
+        "popular",
+        "featuredTop",
+        "isActive",
+        "requiredDocsCsv",
+        "updatedAtMillis",
+        "updatedAt"
+      ]
+    },
+    "ProfessionalProfile": {
+      "title": "ProfessionalProfile",
+      "description": "Verified Advocate, CA, CS, or IP Attorney directory profile.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "role": { "type": "string", "enum": ["LAWYER", "CA", "CS", "IP_ATTORNEY"] },
+        "credentials": { "type": "string" },
+        "licenseNumber": { "type": "string" },
+        "experienceYears": { "type": "number" },
+        "practiceArea": { "type": "string" },
+        "languagesCsv": { "type": "string" },
+        "rating": { "type": "string" },
+        "consultationsDone": { "type": "string" },
+        "city": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "verificationStatus": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "rejectionReason": { "type": "string" },
+        "isTicketVerified": { "type": "boolean" },
+        "isRecommended": { "type": "boolean" },
+        "chargesLabel": { "type": "string" },
+        "photoPath": { "type": "string" },
+        "nextAvailable": { "type": "string" },
+        "createdAtMillis": { "type": "number" },
+        "updatedAtMillis": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "id",
+        "name",
+        "role",
+        "credentials",
+        "licenseNumber",
+        "experienceYears",
+        "practiceArea",
+        "languagesCsv",
+        "rating",
+        "consultationsDone",
+        "city",
+        "phone",
+        "email",
+        "verificationStatus",
+        "isTicketVerified",
+        "isRecommended",
+        "chargesLabel",
+        "photoPath",
+        "nextAvailable",
+        "createdAtMillis",
+        "updatedAtMillis",
+        "updatedAt"
+      ]
+    },
+    "DynamicResource": {
+      "title": "DynamicResource",
+      "description": "Admin-published dynamic resource (Course, FIR Portal, Legal Service, or Home Banner).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "resourceType": { "type": "string", "enum": ["COURSE", "FIR_PORTAL", "LEGAL_SERVICE", "HOME_BANNER"] },
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "badge": { "type": "string" },
+        "targetUrl": { "type": "string" },
+        "imagePath": { "type": "string" },
+        "highlighted": { "type": "boolean" },
+        "createdAtMillis": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "id",
+        "resourceType",
+        "title",
+        "subtitle",
+        "badge",
+        "targetUrl",
+        "imagePath",
+        "highlighted",
+        "createdAtMillis",
+        "updatedAt"
+      ]
+    },
+    "ClientReview": {
+      "title": "ClientReview",
+      "description": "Verified client testimonial.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "reviewerName": { "type": "string" },
+        "city": { "type": "string" },
+        "stars": { "type": "number" },
+        "reviewText": { "type": "string" },
+        "createdAtMillis": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["id", "userId", "reviewerName", "city", "stars", "reviewText", "createdAtMillis", "updatedAt"]
+    },
+    "ServiceApplication": {
+      "title": "ServiceApplication",
+      "description": "Client service request or filing order.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "serviceId": { "type": "string" },
+        "serviceTitle": { "type": "string" },
+        "category": { "type": "string" },
+        "planName": { "type": "string" },
+        "amountInr": { "type": "number" },
+        "businessName": { "type": "string" },
+        "applicantName": { "type": "string" },
+        "phone": { "type": "string" },
+        "state": { "type": "string" },
+        "notes": { "type": "string" },
+        "status": { "type": "string", "enum": ["SUBMITTED", "DOCS_VERIFICATION", "GOVT_FILING", "COMPLETED", "CANCELLED"] },
+        "referenceCode": { "type": "string" },
+        "assignedAdvocateName": { "type": "string" },
+        "createdAtMillis": { "type": "number" },
+        "updatedAtMillis": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "id",
+        "userId",
+        "serviceId",
+        "serviceTitle",
+        "category",
+        "planName",
+        "amountInr",
+        "businessName",
+        "applicantName",
+        "phone",
+        "state",
+        "status",
+        "referenceCode",
+        "createdAtMillis",
+        "updatedAtMillis",
+        "updatedAt"
+      ]
+    },
+    "ExpertConsultation": {
+      "title": "ExpertConsultation",
+      "description": "Scheduled audio or video consultation booking.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "expertType": { "type": "string" },
+        "expertName": { "type": "string" },
+        "practiceArea": { "type": "string" },
+        "consultationMode": { "type": "string", "enum": ["AUDIO", "VIDEO"] },
+        "scheduledDate": { "type": "string" },
+        "scheduledSlot": { "type": "string" },
+        "feeInr": { "type": "number" },
+        "topicSummary": { "type": "string" },
+        "language": { "type": "string" },
+        "status": { "type": "string", "enum": ["SCHEDULED", "COMPLETED", "CANCELLED"] },
+        "createdAtMillis": { "type": "number" },
+        "updatedAtMillis": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "id",
+        "userId",
+        "expertType",
+        "expertName",
+        "practiceArea",
+        "consultationMode",
+        "scheduledDate",
+        "scheduledSlot",
+        "feeInr",
+        "topicSummary",
+        "language",
+        "status",
+        "createdAtMillis",
+        "updatedAtMillis",
+        "updatedAt"
+      ]
+    },
+    "UserProfileDoc": {
+      "title": "UserProfileDoc",
+      "description": "Private per-user profile document stored at /users/{userId}.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "fullName": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "companyName": { "type": "string" },
+        "entityType": { "type": "string" },
+        "state": { "type": "string" },
+        "gstin": { "type": "string" },
+        "updatedAtMillis": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["uid", "fullName", "entityType", "updatedAtMillis", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/app_config/content": {
+      "schema": { "$ref": "#/entities/AppContentConfig" },
+      "description": "Singleton document storing Admin-editable home screen & academy copy and banner."
+    },
+    "/app_config/pricing": {
+      "schema": { "$ref": "#/entities/AppPricingConfig" },
+      "description": "Singleton document storing Admin-editable consultation fees and non-secret portal URLs."
+    },
+    "/admin_secrets/integrations": {
+      "schema": { "$ref": "#/entities/AdminSecrets" },
+      "description": "Admin-only private API keys for backend integrations."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Authorized Admin and Co-Admin role registry."
+    },
+    "/managed_services/{serviceId}": {
+      "schema": { "$ref": "#/entities/ManagedService" },
+      "description": "Admin-editable catalog of legal, tax, and compliance services."
+    },
+    "/professionals/{professionalId}": {
+      "schema": { "$ref": "#/entities/ProfessionalProfile" },
+      "description": "Advocate, CA, CS, and IP Attorney directory profiles and verification status."
+    },
+    "/dynamic_resources/{resourceId}": {
+      "schema": { "$ref": "#/entities/DynamicResource" },
+      "description": "Admin-published courses, FIR portals, legal service links, and home banners."
+    },
+    "/client_reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/ClientReview" },
+      "description": "Verified client testimonials."
+    },
+    "/service_applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/ServiceApplication" },
+      "description": "User service applications and legal filing orders isolated by userId with Admin management."
+    },
+    "/expert_consultations/{consultationId}": {
+      "schema": { "$ref": "#/entities/ExpertConsultation" },
+      "description": "User consultation bookings isolated by userId with Admin management."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfileDoc" },
+      "description": "Private user business profile isolated by Firebase Auth UID."
+    }
+  }
+}

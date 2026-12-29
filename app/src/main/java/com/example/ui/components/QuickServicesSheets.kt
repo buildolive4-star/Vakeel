@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -706,9 +707,7 @@ fun CourtMarriageSheet(
                 title = "Official Court Marriage Portals",
                 portals = listOf(
                     OfficialPortalLink("IGRSUP Marriage Reg.", "UP Marriage Registration Portal", "https://igrsup.gov.in"),
-                    OfficialPortalLink("e-District UP", "UP Civil Registration Services", "https://edistrict.up.gov.in"),
-                    OfficialPortalLink("e-District Delhi", "NCT Delhi Marriage Certificate", "https://edistrict.delhigovt.nic.in"),
-                    OfficialPortalLink("India.gov.in", "National Citizen Services Portal", "https://www.india.gov.in")
+                    OfficialPortalLink("e-District Delhi", "NCT Delhi Marriage Certificate", "https://edistrict.delhigovt.nic.in")
                 )
             )
         }
@@ -1046,10 +1045,39 @@ fun RentAgreementSheet(
                     modifier = Modifier.weight(1f)
                 )
             }
-            Text("Notice Period for Vacating", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            val noticeScrollState = rememberScrollState()
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Notice Period for Vacating", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                if (noticeScrollState.maxValue > 0) {
+                    val hintText = when {
+                        noticeScrollState.value == 0 -> "Swipe →"
+                        noticeScrollState.value >= noticeScrollState.maxValue -> "← Swipe"
+                        else -> "← Swipe →"
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color(0xFFEEF5FF),
+                        border = BorderStroke(0.8.dp, LuxuryRoyalBlue.copy(alpha = 0.45f))
+                    ) {
+                        Text(
+                            text = hintText,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            fontWeight = FontWeight.ExtraBold,
+                            color = LuxuryRoyalBlue,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(noticeScrollState),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 listOf("15 Days", "1 Month", "2 Months", "3 Months").forEach { np ->
                     val selected = noticePeriod == np
@@ -1061,19 +1089,16 @@ fun RentAgreementSheet(
                             color = if (selected) LuxuryGold else LuxuryBorderSubtle
                         ),
                         onClick = { noticePeriod = np },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp)
+                        modifier = Modifier.height(48.dp)
                     ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp)) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp)) {
                             Text(
                                 text = np,
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                                style = MaterialTheme.typography.labelMedium,
                                 fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
                                 color = if (selected) LuxuryGoldChampagne else LuxuryNavyPrimary,
                                 maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
+                                softWrap = false
                             )
                         }
                     }
@@ -1087,16 +1112,45 @@ fun RentAgreementSheet(
                 Text("Society Maintenance Included in Rent?", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
                 Switch(checked = maintenanceIncluded, onCheckedChange = { maintenanceIncluded = it })
             }
-            Text("Payment Mode", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            val paymentScrollState = rememberScrollState()
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Payment Mode", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                if (paymentScrollState.maxValue > 0) {
+                    val hintText = when {
+                        paymentScrollState.value == 0 -> "Swipe →"
+                        paymentScrollState.value >= paymentScrollState.maxValue -> "← Swipe"
+                        else -> "← Swipe →"
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = Color(0xFFEEF5FF),
+                        border = BorderStroke(0.8.dp, LuxuryRoyalBlue.copy(alpha = 0.45f))
+                    ) {
+                        Text(
+                            text = hintText,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            fontWeight = FontWeight.ExtraBold,
+                            color = LuxuryRoyalBlue,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(paymentScrollState),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 listOf(
-                    "Bank Transfer / UPI" to "Bank / UPI",
+                    "Bank Transfer / UPI" to "Bank Transfer / UPI",
                     "Account Payee Cheque" to "Payee Cheque",
-                    "ECS / Auto-Debit" to "ECS / Auto"
-                ).forEach { (fullValue, shortLabel) ->
+                    "ECS / Auto-Debit" to "ECS / Auto-Debit"
+                ).forEach { (fullValue, displayLabel) ->
                     val selected = paymentMode == fullValue
                     Surface(
                         shape = RoundedCornerShape(10.dp),
@@ -1106,19 +1160,16 @@ fun RentAgreementSheet(
                             color = if (selected) LuxuryGold else LuxuryBorderSubtle
                         ),
                         onClick = { paymentMode = fullValue },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp)
+                        modifier = Modifier.height(48.dp)
                     ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 4.dp)) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 14.dp)) {
                             Text(
-                                text = shortLabel,
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
+                                text = displayLabel,
+                                style = MaterialTheme.typography.labelMedium,
                                 fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
                                 color = if (selected) LuxuryGoldChampagne else LuxuryNavyPrimary,
                                 maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
+                                softWrap = false
                             )
                         }
                     }

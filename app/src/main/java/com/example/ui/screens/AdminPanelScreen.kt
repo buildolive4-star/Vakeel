@@ -27,6 +27,9 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Save
@@ -66,6 +69,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.data.AppContentConfig
 import com.example.data.AppPricingConfig
+import com.example.data.CloudSyncStatus
 import com.example.data.DynamicResourceEntity
 import com.example.data.ExpertConsultation
 import com.example.data.ExpertRole
@@ -190,7 +194,10 @@ fun AdminPanelScreen(
         onError: (String) -> Unit,
         onSuccess: () -> Unit
     ) -> Unit = { _, _, _, _, _, _ -> },
-    onDeleteCoAdmin: (String) -> Unit = {}
+    onDeleteCoAdmin: (String) -> Unit = {},
+    cloudSyncStatus: CloudSyncStatus = CloudSyncStatus(),
+    onConnectGoogleCloud: () -> Unit = {},
+    onPushAllToCloud: () -> Unit = {}
 ) {
     var activeSegment by remember { mutableIntStateOf(0) }
     var editingService by remember { mutableStateOf<ManagedServiceEntity?>(null) }
@@ -249,6 +256,101 @@ fun AdminPanelScreen(
                 )
             }
         )
+
+        // Live Firebase Cloud Sync Status Banner (Admin APK <-> User APK)
+        val isCloudLive = cloudSyncStatus.isConnected && cloudSyncStatus.isCloudAdmin
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = if (isCloudLive) VakilEmerald.copy(alpha = 0.11f) else Color(0xFFFFF7ED),
+            border = BorderStroke(
+                1.dp,
+                if (isCloudLive) VakilEmerald.copy(alpha = 0.45f) else Color(0xFFF59E0B).copy(alpha = 0.55f)
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .testTag("admin_cloud_sync_banner")
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(
+                    imageVector = if (isCloudLive) Icons.Rounded.CloudDone else Icons.Rounded.CloudOff,
+                    contentDescription = if (isCloudLive) "Live Cloud Sync Active" else "Cloud Sync Disconnected",
+                    tint = if (isCloudLive) VakilEmerald else Color(0xFFD97706),
+                    modifier = Modifier.size(22.dp)
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = if (isCloudLive) {
+                            "LIVE CLOUD SYNC ACTIVE"
+                        } else {
+                            "Connect Google for Live User App Sync"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = if (isCloudLive) Color(0xFF065F46) else Color(0xFF92400E)
+                    )
+                    Text(
+                        text = if (isCloudLive) {
+                            "Connected: ${cloudSyncStatus.firebaseEmail} • Edits update User APK instantly"
+                        } else {
+                            "Sign in with Main Admin Google email so all changes sync live to User APK"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (isCloudLive) Color(0xFF047857) else Color(0xFFB45309)
+                    )
+                }
+                if (isCloudLive) {
+                    OutlinedButton(
+                        onClick = onPushAllToCloud,
+                        enabled = !isBusy,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        border = BorderStroke(1.dp, VakilEmerald.copy(alpha = 0.5f)),
+                        modifier = Modifier
+                            .height(48.dp)
+                            .testTag("admin_push_all_cloud_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.CloudUpload,
+                            contentDescription = "Push all changes to cloud",
+                            tint = Color(0xFF065F46),
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "Sync All",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF065F46)
+                        )
+                    }
+                } else {
+                    Button(
+                        onClick = onConnectGoogleCloud,
+                        enabled = !isBusy,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = LuxuryNavyPrimary,
+                            contentColor = Color.White
+                        ),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier
+                            .height(48.dp)
+                            .testTag("admin_connect_google_cloud_button")
+                    ) {
+                        Text(
+                            text = "Connect Google",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+        }
 
         when (activeSegment.coerceIn(0, tabs.lastIndex)) {
             0 -> AdminPricingAndServicesTab(

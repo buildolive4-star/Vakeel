@@ -1232,9 +1232,50 @@ fun PropertyRegistrationSheet(
             )
 
             Text("Deed / Registration Type *", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = LuxuryNavyObsidian)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("Sale Deed", "Gift Deed", "Flat / Builder Floor", "Plot / Land", "Lease Deed", "Power of Attorney", "Partition / Relinquishment").forEach { type ->
-                    LuxuryFilterChip(selected = deedType == type, onClick = { deedType = type }, label = type)
+            val deedGridOptions = listOf(
+                "Sale Deed",
+                "Gift Deed",
+                "Flat / Builder Floor",
+                "Plot / Land",
+                "Lease Deed",
+                "Power of Attorney",
+                "Partition Deed",
+                "Relinquishment Deed"
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                deedGridOptions.chunked(2).forEach { rowItems ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        rowItems.forEach { type ->
+                            val selected = deedType == type
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (selected) LuxuryNavyPrimary else Color(0xFFF4F7FC),
+                                border = BorderStroke(
+                                    width = if (selected) 1.3.dp else 1.dp,
+                                    color = if (selected) LuxuryGold else LuxuryBorderSubtle
+                                ),
+                                onClick = { deedType = type },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 6.dp)) {
+                                    Text(
+                                        text = type,
+                                        style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
+                                        fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
+                                        color = if (selected) LuxuryGoldChampagne else LuxuryNavyPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
 

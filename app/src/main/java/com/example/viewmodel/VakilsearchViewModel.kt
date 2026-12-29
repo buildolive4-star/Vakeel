@@ -9,6 +9,7 @@ import com.example.data.AppContentConfig
 import com.example.data.AppPricingConfig
 import com.example.data.CaCsServiceItem
 import com.example.data.ClientReview
+import com.example.data.CloudSyncStatus
 import com.example.data.ComplianceTask
 import com.example.data.CourtLevel
 import com.example.data.DirectoryAdvocate
@@ -85,15 +86,51 @@ class VakilsearchViewModel(
     private val _esahayakState = MutableStateFlow(EsahayakStampUiState())
     val esahayakState: StateFlow<EsahayakStampUiState> = _esahayakState.asStateFlow()
 
+    val cloudSyncStatus: StateFlow<CloudSyncStatus> =
+        repository.observeCloudSyncStatus()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                initialValue = CloudSyncStatus()
+            )
+
     init {
         viewModelScope.launch {
             repository.ensureSeeded()
+            repository.startCloudSync()
         }
         viewModelScope.launch {
             _caCsCatalog.value = VakilsearchAssetLoader.loadCaCsCatalog(appContext)
         }
         viewModelScope.launch {
             _directoryAdvocates.value = VakilsearchAssetLoader.loadDirectoryAdvocates(appContext)
+        }
+    }
+
+    override fun onCleared() {
+        repository.stopCloudSync()
+        super.onCleared()
+    }
+
+    fun refreshCloudSyncAndPushCatalog(pushAdminCatalog: Boolean = false) {
+        viewModelScope.launch {
+            _busy.value = true
+            repository.refreshCloudSync()
+            if (pushAdminCatalog) {
+                val res = repository.pushAllLocalAdminCatalogToCloud()
+                _busy.value = false
+                res.fold(
+                    onSuccess = { count ->
+                        _feedback.tryEmit("Live Cloud Sync complete! $count items synced to User App.")
+                    },
+                    onFailure = { err ->
+                        _feedback.tryEmit(err.message ?: "Cloud push requires Main Admin Google Sign-In.")
+                    }
+                )
+            } else {
+                _busy.value = false
+                _feedback.tryEmit("Synced latest live updates from VakeelDesk Cloud.")
+            }
         }
     }
 
@@ -401,10 +438,13 @@ class VakilsearchViewModel(
             _busy.value = false
             result.fold(
                 onSuccess = { session ->
+                    if (verifiedByGoogle) {
+                        repository.refreshCloudSync()
+                    }
                     val roleNote = when (AccountRole.fromKey(session.role)) {
-                        AccountRole.ADMIN -> "Signed in directly as Main Admin (${session.displayName})"
+                        AccountRole.ADMIN -> "Signed in directly as Main Admin (${session.displayName}) • Live Cloud Sync Active"
                         AccountRole.PROFESSIONAL -> "Signed in with Google as ${session.displayName} (Partner)"
-                        else -> "Signed in with Google as ${session.displayName}"
+                        else -> "Signed in with Google as ${session.displayName} • Live Cloud Sync Active"
                     }
                     _feedback.tryEmit(roleNote)
                 },
@@ -486,7 +526,8 @@ class VakilsearchViewModel(
             _busy.value = false
             result.fold(
                 onSuccess = {
-                    _feedback.tryEmit("Service pricing & documents updated live!")
+                    val syncNote = if (repository.isCloudConnected()) " (Synced live to User App!)" else " (Saved locally — Connect Google to sync live)"
+                    _feedback.tryEmit("Service pricing & documents updated!$syncNote")
                     onDone()
                 },
                 onFailure = { err -> _feedback.tryEmit(err.message ?: "Update failed") }
@@ -520,7 +561,8 @@ class VakilsearchViewModel(
             _busy.value = false
             result.fold(
                 onSuccess = {
-                    _feedback.tryEmit("New service published to VakeelDesk!")
+                    val syncNote = if (repository.isCloudConnected()) " (Live in User App!)" else " (Saved locally — Connect Google to sync live)"
+                    _feedback.tryEmit("New service published!$syncNote")
                     onDone()
                 },
                 onFailure = { err -> _feedback.tryEmit(err.message ?: "Could not add service") }
@@ -553,7 +595,8 @@ class VakilsearchViewModel(
             _busy.value = false
             result.fold(
                 onSuccess = {
-                    _feedback.tryEmit("Callback fees, Razorpay, E-Courts v17 & eSahayak Stamp APIs saved!")
+                    val syncNote = if (repository.isCloudConnected()) " (Synced live to User App!)" else " (Saved locally — Connect Google to sync live)"
+                    _feedback.tryEmit("Callback fees & API config saved!$syncNote")
                 },
                 onFailure = { err -> _feedback.tryEmit(err.message ?: "Save failed") }
             )
@@ -704,7 +747,8 @@ class VakilsearchViewModel(
             _busy.value = false
             result.fold(
                 onSuccess = {
-                    _feedback.tryEmit("User app content & banners updated live!")
+                    val syncNote = if (repository.isCloudConnected()) " (Synced live to User App!)" else " (Saved locally — Connect Google to sync live)"
+                    _feedback.tryEmit("User app content & banners updated!$syncNote")
                     onDone()
                 },
                 onFailure = { err -> _feedback.tryEmit(err.message ?: "Save failed") }
@@ -738,7 +782,8 @@ class VakilsearchViewModel(
             _busy.value = false
             result.fold(
                 onSuccess = {
-                    _feedback.tryEmit("Published to User Panel!")
+                    val syncNote = if (repository.isCloudConnected()) " (Synced live to User App!)" else " (Saved locally — Connect Google to sync live)"
+                    _feedback.tryEmit("Published to User Panel!$syncNote")
                     onDone()
                 },
                 onFailure = { err -> _feedback.tryEmit(err.message ?: "Could not publish") }

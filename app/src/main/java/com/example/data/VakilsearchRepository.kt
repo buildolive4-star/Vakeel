@@ -8,8 +8,30 @@ import java.util.UUID
 import kotlin.random.Random
 
 class VakilsearchRepository(
-    private val dao: VakilsearchDao
+    private val dao: VakilsearchDao,
+    private val cloudSync: FirestoreCloudSync? = null
 ) {
+    fun observeCloudSyncStatus(): Flow<CloudSyncStatus> =
+        cloudSync?.status ?: kotlinx.coroutines.flow.flowOf(CloudSyncStatus())
+
+    fun startCloudSync() {
+        cloudSync?.start()
+    }
+
+    fun stopCloudSync() {
+        cloudSync?.stop()
+    }
+
+    suspend fun refreshCloudSync() {
+        cloudSync?.attachListenersForCurrentUser(forceRestart = true)
+    }
+
+    suspend fun pushAllLocalAdminCatalogToCloud(): Result<Int> {
+        val sync = cloudSync ?: return Result.failure(IllegalStateException("Cloud sync not initialized."))
+        return sync.pushAllLocalAdminCatalogToCloud()
+    }
+
+    fun isCloudConnected(): Boolean = cloudSync?.isCloudWriteReady() == true
     suspend fun ensureSeeded() {
         if (dao.getPricingConfig() == null) {
             dao.upsertPricingConfig(
@@ -288,26 +310,28 @@ class VakilsearchRepository(
                 passwordHash = hash
             )
         )
-        dao.upsertProfessional(
-            ProfessionalProfileEntity(
-                id = "pro_${UUID.randomUUID().toString().take(8)}",
-                accountId = accountId,
-                name = formattedProName,
-                role = expertRole.key,
-                credentials = cleanCred.ifEmpty { expertRole.label },
-                licenseNumber = cleanLicense,
-                experienceYears = experienceYears.coerceIn(0, 60),
-                practiceArea = cleanPractice,
-                languagesCsv = languages.trim().ifEmpty { "English,Hindi" },
-                rating = "4.8",
-                consultationsDone = "New",
-                city = cleanCity,
-                phone = cleanPhone,
-                email = cleanEmail,
-                verificationStatus = VerificationStatus.PENDING.key,
-                nextAvailable = "Upon Approval"
-            )
+        val newPro = ProfessionalProfileEntity(
+            id = "pro_${UUID.randomUUID().toString().take(8)}",
+            accountId = cloudSync?.currentFirebaseUid() ?: accountId,
+            name = formattedProName,
+            role = expertRole.key,
+            credentials = cleanCred.ifEmpty { expertRole.label },
+            licenseNumber = cleanLicense,
+            experienceYears = experienceYears.coerceIn(0, 60),
+            practiceArea = cleanPractice,
+            languagesCsv = languages.trim().ifEmpty { "English,Hindi" },
+            rating = "4.8",
+            consultationsDone = "New",
+            city = cleanCity,
+            phone = cleanPhone,
+            email = cleanEmail,
+            verificationStatus = VerificationStatus.PENDING.key,
+            isTicketVerified = false,
+            isRecommended = false,
+            nextAvailable = "Upon Approval"
         )
+        dao.upsertProfessional(newPro)
+        cloudSync?.pushProfessional(newPro)
         val session = ActiveSession(
             id = 1,
             accountId = accountId,
@@ -504,26 +528,28 @@ class VakilsearchRepository(
             val cleanLicense = licenseNumber.trim().uppercase().take(40)
                 .ifEmpty { "BAR-GOOGLE-${Random.nextInt(1000, 9999)}" }
             val cleanCity = city.trim().take(60).ifEmpty { "Delhi NCR" }
-            dao.upsertProfessional(
-                ProfessionalProfileEntity(
-                    id = "pro_${UUID.randomUUID().toString().take(8)}",
-                    accountId = accountId,
-                    name = formattedName,
-                    role = expertRole.key,
-                    credentials = "${expertRole.label} (Google Verified)",
-                    licenseNumber = cleanLicense,
-                    experienceYears = 5,
-                    practiceArea = "Court, Civil & Advisory",
-                    languagesCsv = "English,Hindi",
-                    rating = "4.8",
-                    consultationsDone = "New",
-                    city = cleanCity,
-                    phone = cleanPhone,
-                    email = cleanEmail,
-                    verificationStatus = VerificationStatus.PENDING.key,
-                    nextAvailable = "Upon Approval"
-                )
+            val newGooglePro = ProfessionalProfileEntity(
+                id = "pro_${UUID.randomUUID().toString().take(8)}",
+                accountId = cloudSync?.currentFirebaseUid() ?: accountId,
+                name = formattedName,
+                role = expertRole.key,
+                credentials = "${expertRole.label} (Google Verified)",
+                licenseNumber = cleanLicense,
+                experienceYears = 5,
+                practiceArea = "Court, Civil & Advisory",
+                languagesCsv = "English,Hindi",
+                rating = "4.8",
+                consultationsDone = "New",
+                city = cleanCity,
+                phone = cleanPhone,
+                email = cleanEmail,
+                verificationStatus = VerificationStatus.PENDING.key,
+                isTicketVerified = false,
+                isRecommended = false,
+                nextAvailable = "Upon Approval"
             )
+            dao.upsertProfessional(newGooglePro)
+            cloudSync?.pushProfessional(newGooglePro)
         } else {
             dao.upsertUserProfile(
                 UserProfile(
@@ -685,6 +711,9 @@ class VakilsearchRepository(
             requiredDocsCsv = normalizedDocs,
             updatedAt = System.currentTimeMillis()
         )
+        dao.getManagedServiceById(id)?.let { updated ->
+            cloudSync?.pushManagedService(updated)?.getOrThrow()
+        }
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -729,6 +758,7 @@ class VakilsearchRepository(
             requiredDocsCsv = normalizedDocs
         )
         dao.upsertManagedService(newEntity)
+        cloudSync?.pushManagedService(newEntity)?.getOrThrow()
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -766,20 +796,20 @@ class VakilsearchRepository(
                 "Razorpay Payment Link URL must be a valid public HTTPS URL."
             }
         }
-        dao.upsertPricingConfig(
-            AppPricingConfig(
-                id = 1,
-                audioCallFeeInr = audioCallFeeInr,
-                videoCallFeeInr = videoCallFeeInr,
-                rentAgreementApiBaseUrl = cleanRentUrl,
-                courtsApiBaseUrl = cleanCourtsUrl,
-                courtsApiKey = courtsApiKey.trim().take(240),
-                esahayakStampApiKey = esahayakStampApiKey.trim().take(240),
-                razorpayKeyId = razorpayKeyId.trim().take(80),
-                razorpayPaymentLinkUrl = cleanRzpLink,
-                updatedAtMillis = System.currentTimeMillis()
-            )
+        val updatedPricing = AppPricingConfig(
+            id = 1,
+            audioCallFeeInr = audioCallFeeInr,
+            videoCallFeeInr = videoCallFeeInr,
+            rentAgreementApiBaseUrl = cleanRentUrl,
+            courtsApiBaseUrl = cleanCourtsUrl,
+            courtsApiKey = courtsApiKey.trim().take(240),
+            esahayakStampApiKey = esahayakStampApiKey.trim().take(240),
+            razorpayKeyId = razorpayKeyId.trim().take(80),
+            razorpayPaymentLinkUrl = cleanRzpLink,
+            updatedAtMillis = System.currentTimeMillis()
         )
+        dao.upsertPricingConfig(updatedPricing)
+        cloudSync?.pushPricingConfig(updatedPricing)?.getOrThrow()
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -799,6 +829,9 @@ class VakilsearchRepository(
             reason = rejectionReason?.trim()?.takeIf { it.isNotEmpty() }?.take(200),
             updatedAt = System.currentTimeMillis()
         )
+        dao.getProfessionalById(professionalId)?.let { pro ->
+            cloudSync?.pushProfessional(pro)?.getOrThrow()
+        }
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -816,6 +849,9 @@ class VakilsearchRepository(
             isTicketVerified = isTicketVerified,
             updatedAt = System.currentTimeMillis()
         )
+        dao.getProfessionalById(professionalId)?.let { pro ->
+            cloudSync?.pushProfessional(pro)?.getOrThrow()
+        }
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -833,6 +869,9 @@ class VakilsearchRepository(
             isRecommended = isRecommended,
             updatedAt = System.currentTimeMillis()
         )
+        dao.getProfessionalById(professionalId)?.let { pro ->
+            cloudSync?.pushProfessional(pro)?.getOrThrow()
+        }
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -869,33 +908,33 @@ class VakilsearchRepository(
         }
         val finalId = existing?.takeIf { it.isNotBlank() } ?: "exp_adm_${UUID.randomUUID().toString().take(8)}"
         val now = System.currentTimeMillis()
-        dao.upsertProfessional(
-            ProfessionalProfileEntity(
-                id = finalId,
-                accountId = null,
-                name = cleanName,
-                role = role.key,
-                credentials = credentials.trim().ifEmpty { role.label }.take(120),
-                licenseNumber = cleanLicense,
-                experienceYears = experienceYears.coerceIn(0, 70),
-                practiceArea = practiceArea.trim().ifEmpty { "Legal & Tax Consultation" }.take(160),
-                languagesCsv = languagesCsv.trim().ifEmpty { "English,Hindi" }.take(100),
-                rating = "4.9",
-                consultationsDone = "Verified",
-                city = city.trim().ifEmpty { "Delhi NCR" }.take(60),
-                phone = phone.trim().take(20),
-                email = email.trim().take(150),
-                verificationStatus = VerificationStatus.APPROVED.key,
-                rejectionReason = null,
-                isTicketVerified = isTicketVerified,
-                isRecommended = isRecommended,
-                chargesLabel = chargesLabel.trim().ifEmpty { "Audio ₹99 • Video ₹499" }.take(80),
-                photoPath = photoPath.trim().take(300),
-                nextAvailable = nextAvailable.trim().ifEmpty { "Available Today" }.take(60),
-                createdAtMillis = now,
-                updatedAtMillis = now
-            )
+        val savedPro = ProfessionalProfileEntity(
+            id = finalId,
+            accountId = null,
+            name = cleanName,
+            role = role.key,
+            credentials = credentials.trim().ifEmpty { role.label }.take(120),
+            licenseNumber = cleanLicense,
+            experienceYears = experienceYears.coerceIn(0, 70),
+            practiceArea = practiceArea.trim().ifEmpty { "Legal & Tax Consultation" }.take(160),
+            languagesCsv = languagesCsv.trim().ifEmpty { "English,Hindi" }.take(100),
+            rating = "4.9",
+            consultationsDone = "Verified",
+            city = city.trim().ifEmpty { "Delhi NCR" }.take(60),
+            phone = phone.trim().take(20),
+            email = email.trim().take(150),
+            verificationStatus = VerificationStatus.APPROVED.key,
+            rejectionReason = null,
+            isTicketVerified = isTicketVerified,
+            isRecommended = isRecommended,
+            chargesLabel = chargesLabel.trim().ifEmpty { "Audio ₹99 • Video ₹499" }.take(80),
+            photoPath = photoPath.trim().take(250_000),
+            nextAvailable = nextAvailable.trim().ifEmpty { "Available Today" }.take(60),
+            createdAtMillis = now,
+            updatedAtMillis = now
         )
+        dao.upsertProfessional(savedPro)
+        cloudSync?.pushProfessional(savedPro)?.getOrThrow()
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -906,6 +945,7 @@ class VakilsearchRepository(
     suspend fun adminDeleteExpertProfile(professionalId: String): Result<Unit> = try {
         requireAdminSession()
         dao.deleteProfessionalById(professionalId)
+        cloudSync?.deleteProfessional(professionalId)?.getOrThrow()
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -916,6 +956,7 @@ class VakilsearchRepository(
     suspend fun adminDeleteService(serviceId: String): Result<Unit> = try {
         requireAdminSession()
         dao.deleteManagedServiceById(serviceId)
+        cloudSync?.deleteManagedService(serviceId)?.getOrThrow()
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -925,24 +966,24 @@ class VakilsearchRepository(
 
     suspend fun adminSaveContentConfig(config: AppContentConfig): Result<Unit> = try {
         requireAdminSession()
-        dao.upsertContentConfig(
-            config.copy(
-                id = 1,
-                heroHeadline = config.heroHeadline.trim().ifEmpty { "Your Legal Shield," }.take(80),
-                heroHighlightWord = config.heroHighlightWord.trim().take(40),
-                heroSubtitle = config.heroSubtitle.trim().ifEmpty { "Verified Bar Advocates, CAs & Company Secretaries • 10-Min Connect" }.take(160),
-                priorityTag = config.priorityTag.trim().ifEmpty { "PRIORITY DESK" }.take(32),
-                priorityTitle = config.priorityTitle.trim().ifEmpty { "Instant Legal & Tax Callback" }.take(80),
-                prioritySubtitle = config.prioritySubtitle.trim().ifEmpty { "Free 5-Min Quick Chat • Verified Experts on Call" }.take(120),
-                servicesHubTitle = config.servicesHubTitle.trim().ifEmpty { "What do you need help with?" }.take(80),
-                servicesHubSubtitle = config.servicesHubSubtitle.trim().ifEmpty { "Instant court, property & compliance desk" }.take(120),
-                liveAnnouncement = config.liveAnnouncement.trim().take(200),
-                academyBannerPath = config.academyBannerPath.trim().take(300),
-                academyTitle = config.academyTitle.trim().ifEmpty { "VakeelDesk Academy" }.take(60),
-                academySubtitle = config.academySubtitle.trim().ifEmpty { "DBRAU BA.LL.B • ₹2,000/mo EMI • Free Hostel" }.take(120),
-                updatedAtMillis = System.currentTimeMillis()
-            )
+        val updatedContent = config.copy(
+            id = 1,
+            heroHeadline = config.heroHeadline.trim().ifEmpty { "Your Legal Shield," }.take(80),
+            heroHighlightWord = config.heroHighlightWord.trim().take(40),
+            heroSubtitle = config.heroSubtitle.trim().ifEmpty { "Verified Bar Advocates, CAs & Company Secretaries • 10-Min Connect" }.take(160),
+            priorityTag = config.priorityTag.trim().ifEmpty { "PRIORITY DESK" }.take(32),
+            priorityTitle = config.priorityTitle.trim().ifEmpty { "Instant Legal & Tax Callback" }.take(80),
+            prioritySubtitle = config.prioritySubtitle.trim().ifEmpty { "Free 5-Min Quick Chat • Verified Experts on Call" }.take(120),
+            servicesHubTitle = config.servicesHubTitle.trim().ifEmpty { "What do you need help with?" }.take(80),
+            servicesHubSubtitle = config.servicesHubSubtitle.trim().ifEmpty { "Instant court, property & compliance desk" }.take(120),
+            liveAnnouncement = config.liveAnnouncement.trim().take(200),
+            academyBannerPath = config.academyBannerPath.trim().take(250_000),
+            academyTitle = config.academyTitle.trim().ifEmpty { "VakeelDesk Academy" }.take(60),
+            academySubtitle = config.academySubtitle.trim().ifEmpty { "DBRAU BA.LL.B • ₹2,000/mo EMI • Free Hostel" }.take(120),
+            updatedAtMillis = System.currentTimeMillis()
         )
+        dao.upsertContentConfig(updatedContent)
+        cloudSync?.pushContentConfig(updatedContent)?.getOrThrow()
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -969,19 +1010,19 @@ class VakilsearchRepository(
                 "Enter a valid portal or resource URL (https://...)."
             }
         }
-        dao.upsertDynamicResource(
-            DynamicResourceEntity(
-                id = id?.takeIf { it.isNotBlank() } ?: "res_${UUID.randomUUID().toString().take(8)}",
-                resourceType = resourceType.trim().uppercase().take(24),
-                title = cleanTitle,
-                subtitle = subtitle.trim().take(220),
-                badge = badge.trim().ifEmpty { "OFFICIAL" }.take(32),
-                targetUrl = cleanUrl.take(300),
-                imagePath = imagePath.trim().take(300),
-                highlighted = highlighted,
-                createdAtMillis = System.currentTimeMillis()
-            )
+        val savedResource = DynamicResourceEntity(
+            id = id?.takeIf { it.isNotBlank() } ?: "res_${UUID.randomUUID().toString().take(8)}",
+            resourceType = resourceType.trim().uppercase().take(24),
+            title = cleanTitle,
+            subtitle = subtitle.trim().take(220),
+            badge = badge.trim().ifEmpty { "OFFICIAL" }.take(32),
+            targetUrl = cleanUrl.take(300),
+            imagePath = imagePath.trim().take(250_000),
+            highlighted = highlighted,
+            createdAtMillis = System.currentTimeMillis()
         )
+        dao.upsertDynamicResource(savedResource)
+        cloudSync?.pushDynamicResource(savedResource)?.getOrThrow()
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -992,6 +1033,7 @@ class VakilsearchRepository(
     suspend fun adminDeleteDynamicResource(resourceId: String): Result<Unit> = try {
         requireAdminSession()
         dao.deleteDynamicResourceById(resourceId)
+        cloudSync?.deleteDynamicResource(resourceId)?.getOrThrow()
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -1023,25 +1065,25 @@ class VakilsearchRepository(
             append("Type: $marriageType • Date: $preferredDate • City: ${city.trim().ifEmpty { state }}")
             if (!notes.isNullOrBlank()) append(" • ${notes.trim()}")
         }
-        dao.insertApplication(
-            ServiceApplication(
-                id = UUID.randomUUID().toString(),
-                serviceId = "court_marriage",
-                serviceTitle = "Court Marriage Registration",
-                category = ServiceCategory.COURT_PERSONAL.key,
-                planName = marriageType,
-                amountInr = feeInr,
-                businessName = "$cleanGroom & $cleanBride",
-                applicantName = cleanGroom,
-                phone = cleanPhone,
-                state = state,
-                notes = summary.take(500),
-                status = ApplicationStage.SUBMITTED.key,
-                referenceCode = srn,
-                createdAtMillis = now,
-                updatedAtMillis = now
-            )
+        val cmApp = ServiceApplication(
+            id = UUID.randomUUID().toString(),
+            serviceId = "court_marriage",
+            serviceTitle = "Court Marriage Registration",
+            category = ServiceCategory.COURT_PERSONAL.key,
+            planName = marriageType,
+            amountInr = feeInr,
+            businessName = "$cleanGroom & $cleanBride",
+            applicantName = cleanGroom,
+            phone = cleanPhone,
+            state = state,
+            notes = summary.take(500),
+            status = ApplicationStage.SUBMITTED.key,
+            referenceCode = srn,
+            createdAtMillis = now,
+            updatedAtMillis = now
         )
+        dao.insertApplication(cmApp)
+        cloudSync?.pushServiceApplication(cmApp)
         Result.success(srn)
     } catch (e: CancellationException) {
         throw e
@@ -1121,25 +1163,25 @@ class VakilsearchRepository(
                 append(" • API ID: ${syncResult.remoteAgreementId}")
             }
         }
-        dao.insertApplication(
-            ServiceApplication(
-                id = UUID.randomUUID().toString(),
-                serviceId = "rent_agreement",
-                serviceTitle = "Online Rent Agreement (E-Stamp)",
-                category = ServiceCategory.LEGAL_DOCS.key,
-                planName = if (syncResult.syncedWithApi) "API Synced (${payload.agreementType})" else "Digital Draft (${payload.agreementType})",
-                amountInr = serviceFeeInr + stampDutyInr,
-                businessName = "$cleanLandlord ↔ $cleanTenant",
-                applicantName = cleanTenant,
-                phone = cleanPhone,
-                state = state,
-                notes = details.take(650),
-                status = ApplicationStage.SUBMITTED.key,
-                referenceCode = srn,
-                createdAtMillis = now,
-                updatedAtMillis = now
-            )
+        val rentApp = ServiceApplication(
+            id = UUID.randomUUID().toString(),
+            serviceId = "rent_agreement",
+            serviceTitle = "Online Rent Agreement (E-Stamp)",
+            category = ServiceCategory.LEGAL_DOCS.key,
+            planName = if (syncResult.syncedWithApi) "API Synced (${payload.agreementType})" else "Digital Draft (${payload.agreementType})",
+            amountInr = serviceFeeInr + stampDutyInr,
+            businessName = "$cleanLandlord ↔ $cleanTenant",
+            applicantName = cleanTenant,
+            phone = cleanPhone,
+            state = state,
+            notes = details.take(650),
+            status = ApplicationStage.SUBMITTED.key,
+            referenceCode = srn,
+            createdAtMillis = now,
+            updatedAtMillis = now
         )
+        dao.insertApplication(rentApp)
+        cloudSync?.pushServiceApplication(rentApp)
         Result.success(srn to syncResult)
     } catch (e: CancellationException) {
         throw e
@@ -1173,25 +1215,25 @@ class VakilsearchRepository(
             if (estimatedFineInr > 0L) append(" • Est. Fine: ₹$estimatedFineInr")
             if (!notes.isNullOrBlank()) append(" • ${notes.trim()}")
         }
-        dao.insertApplication(
-            ServiceApplication(
-                id = UUID.randomUUID().toString(),
-                serviceId = "vehicle_challan",
-                serviceTitle = "Vehicle & Court Challan Settlement",
-                category = ServiceCategory.COURT_PERSONAL.key,
-                planName = challanType,
-                amountInr = serviceFeeInr,
-                businessName = cleanVehicle,
-                applicantName = cleanApplicant,
-                phone = cleanPhone,
-                state = state,
-                notes = summary.take(500),
-                status = ApplicationStage.SUBMITTED.key,
-                referenceCode = srn,
-                createdAtMillis = now,
-                updatedAtMillis = now
-            )
+        val challanApp = ServiceApplication(
+            id = UUID.randomUUID().toString(),
+            serviceId = "vehicle_challan",
+            serviceTitle = "Vehicle & Court Challan Settlement",
+            category = ServiceCategory.COURT_PERSONAL.key,
+            planName = challanType,
+            amountInr = serviceFeeInr,
+            businessName = cleanVehicle,
+            applicantName = cleanApplicant,
+            phone = cleanPhone,
+            state = state,
+            notes = summary.take(500),
+            status = ApplicationStage.SUBMITTED.key,
+            referenceCode = srn,
+            createdAtMillis = now,
+            updatedAtMillis = now
         )
+        dao.insertApplication(challanApp)
+        cloudSync?.pushServiceApplication(challanApp)
         Result.success(srn)
     } catch (e: CancellationException) {
         throw e
@@ -1223,6 +1265,7 @@ class VakilsearchRepository(
             updatedAtMillis = System.currentTimeMillis()
         )
         dao.upsertUserProfile(profile)
+        cloudSync?.pushUserProfile(profile)
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -1268,6 +1311,7 @@ class VakilsearchRepository(
             updatedAtMillis = now
         )
         dao.insertApplication(application)
+        cloudSync?.pushServiceApplication(application)
         Result.success(srn)
     } catch (e: CancellationException) {
         throw e
@@ -1279,6 +1323,9 @@ class VakilsearchRepository(
         require(applicationId.isNotBlank()) { "Application ID is required." }
         val validatedStatus = ApplicationStage.fromKey(newStatus).key
         dao.updateApplicationStatus(applicationId, validatedStatus, System.currentTimeMillis())
+        dao.getApplicationById(applicationId)?.let { updated ->
+            cloudSync?.pushServiceApplication(updated, preserveExistingOwner = true)
+        }
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -1288,6 +1335,7 @@ class VakilsearchRepository(
 
     suspend fun deleteApplication(applicationId: String): Result<Unit> = try {
         dao.deleteApplicationById(applicationId)
+        cloudSync?.deleteServiceApplication(applicationId)
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -1324,6 +1372,7 @@ class VakilsearchRepository(
             updatedAtMillis = now
         )
         dao.insertConsultation(consultation)
+        cloudSync?.pushExpertConsultation(consultation)
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -1337,6 +1386,9 @@ class VakilsearchRepository(
             else -> "SCHEDULED"
         }
         dao.updateConsultationStatus(consultationId, safeStatus, System.currentTimeMillis())
+        dao.getConsultationById(consultationId)?.let { updated ->
+            cloudSync?.pushExpertConsultation(updated, preserveExistingOwner = true)
+        }
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -1355,6 +1407,9 @@ class VakilsearchRepository(
             slot = newSlot.trim().take(40),
             updatedAt = System.currentTimeMillis()
         )
+        dao.getConsultationById(consultationId)?.let { updated ->
+            cloudSync?.pushExpertConsultation(updated, preserveExistingOwner = true)
+        }
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -1433,6 +1488,9 @@ class VakilsearchRepository(
             status = ApplicationStage.DOCS_VERIFICATION.key,
             updatedAt = System.currentTimeMillis()
         )
+        dao.getApplicationById(applicationId)?.let { updated ->
+            cloudSync?.pushServiceApplication(updated, preserveExistingOwner = true)
+        }
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -1465,25 +1523,25 @@ class VakilsearchRepository(
                 append(" • Payment: $paymentRef")
             }
         }
-        dao.insertApplication(
-            ServiceApplication(
-                id = UUID.randomUUID().toString(),
-                serviceId = "cacs_${service.sr}",
-                serviceTitle = service.name,
-                category = ServiceCategory.TAX_GST.key,
-                planName = "${service.category} (Govt ₹${service.govtFeeInr} + Fee ₹${service.serviceFeeInr})",
-                amountInr = service.totalFeeInr,
-                businessName = cleanClient,
-                applicantName = cleanClient,
-                phone = cleanPhone,
-                state = cleanCity,
-                notes = notesSummary.take(650),
-                status = ApplicationStage.SUBMITTED.key,
-                referenceCode = srn,
-                createdAtMillis = now,
-                updatedAtMillis = now
-            )
+        val caApp = ServiceApplication(
+            id = UUID.randomUUID().toString(),
+            serviceId = "cacs_${service.sr}",
+            serviceTitle = service.name,
+            category = ServiceCategory.TAX_GST.key,
+            planName = "${service.category} (Govt ₹${service.govtFeeInr} + Fee ₹${service.serviceFeeInr})",
+            amountInr = service.totalFeeInr,
+            businessName = cleanClient,
+            applicantName = cleanClient,
+            phone = cleanPhone,
+            state = cleanCity,
+            notes = notesSummary.take(650),
+            status = ApplicationStage.SUBMITTED.key,
+            referenceCode = srn,
+            createdAtMillis = now,
+            updatedAtMillis = now
         )
+        dao.insertApplication(caApp)
+        cloudSync?.pushServiceApplication(caApp)
         Result.success(srn)
     } catch (e: CancellationException) {
         throw e
@@ -1521,25 +1579,25 @@ class VakilsearchRepository(
             if (attachedDocs.isNotEmpty()) append(" • Uploaded Docs: ${attachedDocs.joinToString(", ")}")
             if (paymentRef.isNotBlank()) append(" • Payment: $paymentRef")
         }
-        dao.insertApplication(
-            ServiceApplication(
-                id = UUID.randomUUID().toString(),
-                serviceId = "law_course_admission",
-                serviceTitle = "Law Admission — $courseName",
-                category = ServiceCategory.COURT_PERSONAL.key,
-                planName = "Dr. Bhimrao Ambedkar Univ. (Reg. ₹$registrationFeeInr)",
-                amountInr = registrationFeeInr,
-                businessName = "$cleanStudent ($courseName)",
-                applicantName = cleanStudent,
-                phone = cleanPhone,
-                state = cityState.trim().ifEmpty { "Uttar Pradesh" },
-                notes = summary.take(700),
-                status = ApplicationStage.SUBMITTED.key,
-                referenceCode = srn,
-                createdAtMillis = now,
-                updatedAtMillis = now
-            )
+        val lawApp = ServiceApplication(
+            id = UUID.randomUUID().toString(),
+            serviceId = "law_course_admission",
+            serviceTitle = "Law Admission — $courseName",
+            category = ServiceCategory.COURT_PERSONAL.key,
+            planName = "Dr. Bhimrao Ambedkar Univ. (Reg. ₹$registrationFeeInr)",
+            amountInr = registrationFeeInr,
+            businessName = "$cleanStudent ($courseName)",
+            applicantName = cleanStudent,
+            phone = cleanPhone,
+            state = cityState.trim().ifEmpty { "Uttar Pradesh" },
+            notes = summary.take(700),
+            status = ApplicationStage.SUBMITTED.key,
+            referenceCode = srn,
+            createdAtMillis = now,
+            updatedAtMillis = now
         )
+        dao.insertApplication(lawApp)
+        cloudSync?.pushServiceApplication(lawApp)
         Result.success(srn)
     } catch (e: CancellationException) {
         throw e
@@ -1695,25 +1753,25 @@ class VakilsearchRepository(
         val config = dao.getPricingConfig() ?: AppPricingConfig()
         val estFee = if (mode.contains("Video", ignoreCase = true)) config.videoCallFeeInr else config.audioCallFeeInr
         val now = System.currentTimeMillis()
-        dao.insertApplication(
-            ServiceApplication(
-                id = UUID.randomUUID().toString(),
-                serviceId = "match_enquiry",
-                serviceTitle = category,
-                category = ServiceCategory.COURT_PERSONAL.key,
-                planName = "$mode • $urgency",
-                amountInr = estFee,
-                businessName = "$cleanName ($mode)",
-                applicantName = cleanName,
-                phone = cleanPhone,
-                state = cleanCity,
-                notes = "10-Min Match • $cleanDesc".take(500),
-                status = ApplicationStage.SUBMITTED.key,
-                referenceCode = srn,
-                createdAtMillis = now,
-                updatedAtMillis = now
-            )
+        val matchApp = ServiceApplication(
+            id = UUID.randomUUID().toString(),
+            serviceId = "match_enquiry",
+            serviceTitle = category,
+            category = ServiceCategory.COURT_PERSONAL.key,
+            planName = "$mode • $urgency",
+            amountInr = estFee,
+            businessName = "$cleanName ($mode)",
+            applicantName = cleanName,
+            phone = cleanPhone,
+            state = cleanCity,
+            notes = "10-Min Match • $cleanDesc".take(500),
+            status = ApplicationStage.SUBMITTED.key,
+            referenceCode = srn,
+            createdAtMillis = now,
+            updatedAtMillis = now
         )
+        dao.insertApplication(matchApp)
+        cloudSync?.pushServiceApplication(matchApp)
         Result.success(srn)
     } catch (e: CancellationException) {
         throw e
@@ -1739,23 +1797,23 @@ class VakilsearchRepository(
         val normalizedMode = if (mode == "VIDEO") "VIDEO" else "AUDIO"
         val feeInr = if (normalizedMode == "AUDIO") config.audioCallFeeInr else config.videoCallFeeInr
         val now = System.currentTimeMillis()
-        dao.insertConsultation(
-            ExpertConsultation(
-                id = UUID.randomUUID().toString(),
-                expertType = ExpertRole.LAWYER.key,
-                expertName = advocate.name,
-                practiceArea = "${advocate.practiceArea} • ${advocate.barCouncil}",
-                consultationMode = normalizedMode,
-                scheduledDate = "Today",
-                scheduledSlot = "Callback in 15 Mins",
-                feeInr = feeInr,
-                topicSummary = "[$cleanClient • $cleanPhone] $cleanSummary (Enroll: ${advocate.enrollmentNo})".take(500),
-                language = "Hindi / English",
-                status = "SCHEDULED",
-                createdAtMillis = now,
-                updatedAtMillis = now
-            )
+        val dirConsult = ExpertConsultation(
+            id = UUID.randomUUID().toString(),
+            expertType = ExpertRole.LAWYER.key,
+            expertName = advocate.name,
+            practiceArea = "${advocate.practiceArea} • ${advocate.barCouncil}",
+            consultationMode = normalizedMode,
+            scheduledDate = "Today",
+            scheduledSlot = "Callback in 15 Mins",
+            feeInr = feeInr,
+            topicSummary = "[$cleanClient • $cleanPhone] $cleanSummary (Enroll: ${advocate.enrollmentNo})".take(500),
+            language = "Hindi / English",
+            status = "SCHEDULED",
+            createdAtMillis = now,
+            updatedAtMillis = now
         )
+        dao.insertConsultation(dirConsult)
+        cloudSync?.pushExpertConsultation(dirConsult)
         Result.success("Callback requested with ${advocate.name}")
     } catch (e: CancellationException) {
         throw e
@@ -1774,16 +1832,16 @@ class VakilsearchRepository(
         val cleanText = reviewText.trim().take(400)
         require(cleanName.isNotEmpty()) { "Please enter your name." }
         require(cleanText.isNotEmpty()) { "Please write a brief review." }
-        dao.insertReview(
-            ClientReview(
-                id = UUID.randomUUID().toString(),
-                reviewerName = cleanName,
-                city = cleanCity,
-                stars = stars.coerceIn(1, 5),
-                reviewText = cleanText,
-                createdAtMillis = System.currentTimeMillis()
-            )
+        val newReview = ClientReview(
+            id = UUID.randomUUID().toString(),
+            reviewerName = cleanName,
+            city = cleanCity,
+            stars = stars.coerceIn(1, 5),
+            reviewText = cleanText,
+            createdAtMillis = System.currentTimeMillis()
         )
+        dao.insertReview(newReview)
+        cloudSync?.pushClientReview(newReview)
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -1896,42 +1954,42 @@ class VakilsearchRepository(
 
         val srn = "VD-SOS-${Random.nextInt(1000, 9999)}"
         val now = System.currentTimeMillis()
-        dao.insertApplication(
-            ServiceApplication(
-                id = UUID.randomUUID().toString(),
-                serviceId = "emergency_sos",
-                serviceTitle = "SOS Emergency: $emergencyType",
-                category = ServiceCategory.COURT_PERSONAL.key,
-                planName = "Priority Emergency Response",
-                amountInr = 0L,
-                businessName = "$cleanName ($cleanCity)",
-                applicantName = cleanName,
-                phone = cleanPhone,
-                state = cleanCity,
-                notes = "URGENT SOS • $cleanDetails".take(500),
-                status = ApplicationStage.SUBMITTED.key,
-                referenceCode = srn,
-                createdAtMillis = now,
-                updatedAtMillis = now
-            )
+        val sosApp = ServiceApplication(
+            id = UUID.randomUUID().toString(),
+            serviceId = "emergency_sos",
+            serviceTitle = "SOS Emergency: $emergencyType",
+            category = ServiceCategory.COURT_PERSONAL.key,
+            planName = "Priority Emergency Response",
+            amountInr = 0L,
+            businessName = "$cleanName ($cleanCity)",
+            applicantName = cleanName,
+            phone = cleanPhone,
+            state = cleanCity,
+            notes = "URGENT SOS • $cleanDetails".take(500),
+            status = ApplicationStage.SUBMITTED.key,
+            referenceCode = srn,
+            createdAtMillis = now,
+            updatedAtMillis = now
         )
-        dao.insertConsultation(
-            ExpertConsultation(
-                id = UUID.randomUUID().toString(),
-                expertType = ExpertRole.LAWYER.key,
-                expertName = "On-Duty Emergency Advocate",
-                practiceArea = emergencyType,
-                consultationMode = "AUDIO",
-                scheduledDate = "IMMEDIATE SOS",
-                scheduledSlot = "Priority Callback (< 5 Mins)",
-                feeInr = 99L,
-                topicSummary = "[$srn • $cleanCity • $cleanPhone] $cleanDetails".take(500),
-                language = "Hindi / English",
-                status = "SCHEDULED",
-                createdAtMillis = now,
-                updatedAtMillis = now
-            )
+        dao.insertApplication(sosApp)
+        cloudSync?.pushServiceApplication(sosApp)
+        val sosConsult = ExpertConsultation(
+            id = UUID.randomUUID().toString(),
+            expertType = ExpertRole.LAWYER.key,
+            expertName = "On-Duty Emergency Advocate",
+            practiceArea = emergencyType,
+            consultationMode = "AUDIO",
+            scheduledDate = "IMMEDIATE SOS",
+            scheduledSlot = "Priority Callback (< 5 Mins)",
+            feeInr = 99L,
+            topicSummary = "[$srn • $cleanCity • $cleanPhone] $cleanDetails".take(500),
+            language = "Hindi / English",
+            status = "SCHEDULED",
+            createdAtMillis = now,
+            updatedAtMillis = now
         )
+        dao.insertConsultation(sosConsult)
+        cloudSync?.pushExpertConsultation(sosConsult)
         Result.success(srn)
     } catch (e: CancellationException) {
         throw e
