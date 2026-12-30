@@ -89,10 +89,26 @@ fun configureAppCheck(context: Context, intent: Intent? = null) {
 }
 
 private fun resolveRecaptchaSiteKey(context: Context): String {
-    val resId = context.resources.getIdentifier(
+    val preferredResName = if (context.packageName.endsWith(".admin")) {
+        "admin_recaptcha_site_key"
+    } else {
+        RECAPTCHA_SITE_KEY_RES
+    }
+    val preferredId = context.resources.getIdentifier(
+        preferredResName,
+        "string",
+        context.packageName
+    )
+    if (preferredId != 0) {
+        val preferred = context.getString(preferredId).trim()
+        if (preferred.isNotBlank() && !preferred.equals(RECAPTCHA_PENDING_PLACEHOLDER, ignoreCase = true)) {
+            return preferred
+        }
+    }
+    val fallbackId = context.resources.getIdentifier(
         RECAPTCHA_SITE_KEY_RES,
         "string",
         context.packageName
     )
-    return if (resId != 0) context.getString(resId).trim() else ""
+    return if (fallbackId != 0) context.getString(fallbackId).trim() else ""
 }

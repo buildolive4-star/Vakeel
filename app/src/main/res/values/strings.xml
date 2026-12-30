@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">VakeelDesk</string>
+    <string name="admin_recaptcha_site_key" translatable="false">6LcXvVMuAAAAAI4Yh42tcrBzU-lLE5OV-YssJcYo</string>
 </resources>
