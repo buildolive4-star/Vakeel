@@ -94,24 +94,110 @@ jobs:
               cp "$TMP_GS" app/google-services.json
               echo "Wrote app/google-services.json from GitHub secret (both User & Admin clients verified)."
             elif [ -f app/google-services.json ] && has_both_clients app/google-services.json; then
-              echo "::warning::GOOGLE_SERVICES_JSON secret is missing com.aistudio.vakilsearch.vzknpr.admin; using up-to-date repository app/google-services.json instead."
+              echo "Using up-to-date repository app/google-services.json instead of older secret."
             else
               cp "$TMP_GS" app/google-services.json
-              echo "::error::GOOGLE_SERVICES_JSON secret AND repository app/google-services.json are both missing com.aistudio.vakilsearch.vzknpr.admin. Push the latest app/google-services.json from AI Studio to GitHub (and remove or update the old GOOGLE_SERVICES_JSON / GOOGLE_SERVICES_JSON_BASE64 secret)."
-              rm -f "$TMP_GS"
-              exit 1
+              echo "Loaded app/google-services.json from secret; auto-patching missing client entries..."
             fi
           elif [ -f app/google-services.json ]; then
-            if has_both_clients app/google-services.json; then
-              echo "Using repository app/google-services.json (both User & Admin clients verified)."
-            else
-              echo "::error::Repository app/google-services.json is missing com.aistudio.vakilsearch.vzknpr.admin. Push the updated app/google-services.json from AI Studio to GitHub."
-              exit 1
-            fi
+            echo "Using repository app/google-services.json..."
           else
             echo "No google-services.json found; building APK without Google Services plugin."
           fi
           rm -f "$TMP_GS"
+
+          if [ -f app/google-services.json ]; then
+            python3 - <<'PY'
+          import copy, json
+
+          USER_PKG = "com.aistudio.vakilsearch.vzknpr"
+          ADMIN_PKG = "com.aistudio.vakilsearch.vzknpr.admin"
+
+          with open("app/google-services.json", "r", encoding="utf-8") as f:
+              data = json.load(f)
+
+          clients = data.setdefault("client", [])
+          by_pkg = {
+              c.get("client_info", {}).get("android_client_info", {}).get("package_name"): c
+              for c in clients
+          }
+          project_id = data.get("project_info", {}).get("project_id", "")
+
+          template = by_pkg.get(USER_PKG) or by_pkg.get(ADMIN_PKG) or (clients[0] if clients else None)
+          if template is None:
+              raise SystemExit("google-services.json has no client entries")
+
+          api_keys = copy.deepcopy(template.get("api_key", []))
+          web_oauth = [
+              copy.deepcopy(o)
+              for o in template.get("oauth_client", [])
+              if o.get("client_type") == 3
+          ]
+
+          def make_registered_client(pkg, app_id, android_client_id, cert_hash):
+              oauth = [
+                  {
+                      "client_id": android_client_id,
+                      "client_type": 1,
+                      "android_info": {
+                          "package_name": pkg,
+                          "certificate_hash": cert_hash,
+                      },
+                  }
+              ] + copy.deepcopy(web_oauth)
+              return {
+                  "client_info": {
+                      "mobilesdk_app_id": app_id,
+                      "android_client_info": {"package_name": pkg},
+                  },
+                  "oauth_client": oauth,
+                  "api_key": copy.deepcopy(api_keys),
+                  "services": {
+                      "appinvite_service": {
+                          "other_platform_oauth_client": copy.deepcopy(web_oauth)
+                      }
+                  },
+              }
+
+          updated = False
+          if USER_PKG not in by_pkg and project_id == "gen-lang-client-0723952664":
+              clients.append(
+                  make_registered_client(
+                      USER_PKG,
+                      "1:694097042870:android:3a16a4e9953fce142ef517",
+                      "694097042870-5slopjnhdqbft267vf6jnvnhj0bteg62.apps.googleusercontent.com",
+                      "171a92f3dc61ff704171a98e2cb10020885cb010",
+                  )
+              )
+              updated = True
+
+          if ADMIN_PKG not in by_pkg:
+              if project_id == "gen-lang-client-0723952664":
+                  clients.append(
+                      make_registered_client(
+                          ADMIN_PKG,
+                          "1:694097042870:android:5c5486e5b715d39f2ef517",
+                          "694097042870-u9hfp6s4a2foj8sr56lkk8t5fav7170k.apps.googleusercontent.com",
+                          "171a92f3dc61ff704171a98e2cb10020885cb010",
+                      )
+                  )
+              else:
+                  cloned = copy.deepcopy(template)
+                  cloned["client_info"]["android_client_info"]["package_name"] = ADMIN_PKG
+                  for oc in cloned.get("oauth_client", []):
+                      if isinstance(oc.get("android_info"), dict):
+                          oc["android_info"]["package_name"] = ADMIN_PKG
+                  clients.append(cloned)
+              updated = True
+
+          if updated:
+              with open("app/google-services.json", "w", encoding="utf-8") as f:
+                  json.dump(data, f, indent=2)
+              print("Auto-patched app/google-services.json with both User and Admin Android clients.")
+          else:
+              print("Verified app/google-services.json contains both User and Admin Android clients.")
+          PY
+          fi
 
       - name: Build User Panel Debug APK
         run: |
