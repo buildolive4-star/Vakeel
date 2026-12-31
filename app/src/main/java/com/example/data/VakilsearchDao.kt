@@ -144,6 +144,22 @@ interface VakilsearchDao {
     @Query("DELETE FROM dynamic_resources WHERE id = :id")
     suspend fun deleteDynamicResourceById(id: String)
 
+    // --- PARTNER DIGITAL VISITING CARDS ---
+    @Query("SELECT * FROM visiting_cards ORDER BY isVerified DESC, updatedAtMillis DESC")
+    fun observeVisitingCards(): Flow<List<VisitingCardEntity>>
+
+    @Query("SELECT * FROM visiting_cards")
+    suspend fun getAllVisitingCardsOnce(): List<VisitingCardEntity>
+
+    @Query("SELECT id FROM visiting_cards")
+    suspend fun getAllVisitingCardIds(): List<String>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertVisitingCard(card: VisitingCardEntity)
+
+    @Query("DELETE FROM visiting_cards WHERE id = :id")
+    suspend fun deleteVisitingCardById(id: String)
+
     // --- REGISTERED & VERIFIED PROFESSIONALS (ADV / CA / CS) ---
     @Query("SELECT * FROM professionals ORDER BY CASE verificationStatus WHEN 'PENDING' THEN 0 WHEN 'APPROVED' THEN 1 ELSE 2 END, updatedAtMillis DESC")
     fun observeAllProfessionals(): Flow<List<ProfessionalProfileEntity>>
@@ -263,6 +279,9 @@ interface VakilsearchDao {
 
     @Query("UPDATE expert_consultations SET scheduledDate = :date, scheduledSlot = :slot, updatedAtMillis = :updatedAt WHERE id = :id")
     suspend fun rescheduleConsultation(id: String, date: String, slot: String, updatedAt: Long)
+
+    @Query("DELETE FROM expert_consultations WHERE id = :id")
+    suspend fun deleteConsultationById(id: String)
 
     // --- COMPLIANCE TASKS ---
     @Query("SELECT * FROM compliance_tasks ORDER BY completed ASC, createdAtMillis DESC")

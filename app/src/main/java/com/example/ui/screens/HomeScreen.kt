@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -25,7 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.Balance
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.Campaign
@@ -36,10 +37,11 @@ import androidx.compose.material.icons.rounded.LocalPolice
 import androidx.compose.material.icons.rounded.LocalShipping
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Quiz
-import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.TrackChanges
 import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -79,6 +81,8 @@ import com.example.data.ProfessionalProfileEntity
 import com.example.data.ServiceApplication
 import com.example.data.ServiceCategory
 import com.example.data.VakeelDeskAcademyData
+import com.example.data.VisitingCardEntity
+import com.example.data.parsedButtonControl
 import com.example.ui.components.AdvocateVisitingCardData
 import com.example.ui.components.AdvocateVisitingCardSheet
 import com.example.ui.components.CompactActivityStrip
@@ -126,6 +130,7 @@ fun HomeScreen(
     compliances: List<ComplianceTask>,
     reviews: List<ClientReview>,
     verifiedTicketAdvocates: List<ProfessionalProfileEntity> = emptyList(),
+    visitingCards: List<VisitingCardEntity> = emptyList(),
     onOpenCourtMarriage: () -> Unit,
     onOpenRentAgreement: () -> Unit,
     onOpenVehicleChallan: () -> Unit,
@@ -154,6 +159,7 @@ fun HomeScreen(
     onOpenLawCourses: () -> Unit = {},
     onOpenAcademyTab: (Int) -> Unit = { onOpenLawCourses() },
     onOpenEsahayakStamp: () -> Unit = {},
+    onOpenVisitingCard: () -> Unit = {},
     onOpenFirDirectory: () -> Unit = {},
     onOpenNationalLegalServices: () -> Unit = {},
     onShowMessage: (String) -> Unit = {}
@@ -161,6 +167,9 @@ fun HomeScreen(
     val reducedMotion = rememberReducedMotion()
     val motionPhase by rememberLuxuryMotionPhase(reducedMotion)
     val glowPulse by rememberGlowPulse(reducedMotion)
+    val buttonControl = remember(contentConfig.buttonConfigJson) {
+        contentConfig.parsedButtonControl()
+    }
 
     var showNotificationsSheet by remember { mutableStateOf(false) }
     var showSearchSheet by remember { mutableStateOf(false) }
@@ -221,6 +230,7 @@ fun HomeScreen(
             onOpenMatchEnquiry = { onOpenMatchEnquiry("General Legal Consultation") },
             onOpenTrackRequest = onOpenTrackRequest,
             onOpenEmergencyHelp = onOpenEmergencyHelp,
+            onOpenAiAssistant = onOpenAiAssistant,
             contentConfig = contentConfig
         )
 
@@ -418,57 +428,52 @@ fun HomeScreen(
             onOpenMatchEnquiry = onOpenMatchEnquiry,
             onOpenNameChecker = onOpenNameChecker,
             onOpenCalculator = onOpenCalculator,
-            onOpenAiAssistant = onOpenAiAssistant,
-            onOpenDocGenerator = onOpenDocGenerator,
-            onOpenCaseTracker = onOpenCaseTracker,
-            onOpenEmergencyHelp = onOpenEmergencyHelp,
-            onOpenFirDirectory = onOpenFirDirectory,
-            onOpenNationalLegalServices = onOpenNationalLegalServices,
+            onOpenEsahayakStamp = onOpenEsahayakStamp,
+            onOpenVisitingCard = onOpenVisitingCard,
             onOpenPartnerLeads = onOpenPartnerLeads,
             onOpenAuthSwitch = onOpenAuthSwitch,
             onOpenWriteReview = onOpenWriteReview
         )
 
-        // 4. QUICK ACCESS (Compact 4-button row matching structured category layout)
-        HomeSectionLabel(title = "QUICK ACCESS", modifier = Modifier.padding(horizontal = 14.dp))
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            QuickAccessMiniButton(
-                label = "Advocates",
-                icon = Icons.Rounded.Gavel,
-                tint = LuxuryNavyPrimary,
-                onClick = onGoToDirectory,
-                testTag = "quick_access_advocates",
-                modifier = Modifier.weight(1f)
-            )
-            QuickAccessMiniButton(
-                label = "CA / CS",
-                icon = Icons.Rounded.Calculate,
-                tint = LuxuryViolet,
-                onClick = onGoToCaCsExperts,
-                testTag = "quick_access_cacs",
-                modifier = Modifier.weight(1f)
-            )
-            QuickAccessMiniButton(
-                label = "Drafts",
-                icon = Icons.Rounded.Description,
-                tint = Color(0xFF047857),
-                onClick = onOpenDocGenerator,
-                testTag = "quick_access_drafts",
-                modifier = Modifier.weight(1f)
-            )
-            QuickAccessMiniButton(
-                label = "Case Track",
-                icon = Icons.Rounded.TrackChanges,
-                tint = LuxuryRoyalBlue,
-                onClick = onOpenCaseTracker,
-                testTag = "quick_access_case_track",
-                modifier = Modifier.weight(1f)
-            )
+        // 4. QUICK ACCESS (4-per-row 1:1 square icon grid)
+        val quickAccessItems = listOfNotNull(
+            if (buttonControl.isVisible("qa_advocates")) {
+                Triple(buttonControl.labelFor("qa_advocates", "Advocates"), Icons.Rounded.Gavel, LuxuryNavyPrimary) to ("quick_access_advocates" to onGoToDirectory)
+            } else null,
+            if (buttonControl.isVisible("qa_cacs")) {
+                Triple(buttonControl.labelFor("qa_cacs", "CA / CS"), Icons.Rounded.Calculate, LuxuryViolet) to ("quick_access_cacs" to onGoToCaCsExperts)
+            } else null,
+            if (buttonControl.isVisible("qa_drafts")) {
+                Triple(buttonControl.labelFor("qa_drafts", "Drafts"), Icons.Rounded.Description, Color(0xFF047857)) to ("quick_access_drafts" to onOpenDocGenerator)
+            } else null,
+            if (buttonControl.isVisible("qa_case_track")) {
+                Triple(buttonControl.labelFor("qa_case_track", "Case Track"), Icons.Rounded.TrackChanges, LuxuryRoyalBlue) to ("quick_access_case_track" to onOpenCaseTracker)
+            } else null
+        )
+        if (quickAccessItems.isNotEmpty()) {
+            HomeSectionLabel(title = "QUICK ACCESS", modifier = Modifier.padding(horizontal = 14.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                quickAccessItems.forEach { (meta, action) ->
+                    QuickAccessMiniButton(
+                        label = meta.first,
+                        icon = meta.second,
+                        tint = meta.third,
+                        onClick = action.second,
+                        testTag = action.first,
+                        modifier = Modifier
+                            .weight(1f)
+                            .aspectRatio(1f)
+                    )
+                }
+                repeat(4 - quickAccessItems.size) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+            }
         }
 
         // 5. LEGAL SERVICES (Flagship Services Deck)
@@ -487,7 +492,6 @@ fun HomeScreen(
             onOpenRentAgreement = onOpenRentAgreement,
             onOpenVehicleChallan = onOpenVehicleChallan,
             onOpenPropertyRegistration = onOpenPropertyRegistration,
-            onOpenPropertyVerification = onOpenPropertyVerification,
             onOpenCaCsCatalog = onOpenCaCsCatalog,
             onGoToDirectory = onGoToDirectory,
             contentConfig = contentConfig
@@ -654,146 +658,143 @@ fun HomeScreen(
             }
         }
 
-        // 6. AI & CASE TOOLS (Ask Legal AI + eNotary + Case Status matching user Home sample)
-        HomeSectionLabel(title = "AI & CASE TOOLS", modifier = Modifier.padding(horizontal = 14.dp))
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = Color.Transparent,
-                border = BorderStroke(1.2.dp, LuxuryGold.copy(alpha = 0.80f)),
-                shadowElevation = 5.dp,
-                modifier = Modifier
-                    .weight(1.18f)
-                    .height(62.dp)
-                    .luxuryBounceClick { onOpenAiAssistant() }
-                    .testTag("home_ai_legal_assistant_btn")
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.horizontalGradient(
-                                colors = listOf(LuxuryNavyObsidian, LuxuryNavyPrimary, LuxuryNavyRoyal)
-                            )
-                        )
-                        .luxurySheenSweep(
-                            phase = motionPhase,
-                            reducedMotion = reducedMotion,
-                            sheenColor = LuxuryGoldChampagne,
-                            alpha = 0.24f
-                        )
-                        .padding(horizontal = 10.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.AutoAwesome,
-                        contentDescription = "Ask Legal AI",
-                        tint = LuxuryGold,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Ask Legal AI",
-                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 11.5.sp),
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "हिंदी / English",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-                            color = LuxuryGoldChampagne,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+        // 6. LEGAL & PROPERTY TOOLS (4-per-row 1:1 square grid; zero duplicate Ask AI / Case Status)
+        val legalToolsItems = listOfNotNull(
+            if (buttonControl.isVisible("tool_property_verify")) {
+                Triple(buttonControl.labelFor("tool_property_verify", "Property Verify"), Icons.Rounded.VerifiedUser, LuxuryRoyalBlue) to (
+                    "home_property_verification_btn" to {
+                        val customUrl = buttonControl.propertyVerifyUrl
+                        if (customUrl.isNotBlank()) {
+                            runCatching {
+                                homeContext.startActivity(
+                                    android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(customUrl))
+                                )
+                            }
+                        } else {
+                            onOpenPropertyVerification()
+                        }
+                        Unit
                     }
+                )
+            } else null,
+            if (buttonControl.isVisible("tool_enotary")) {
+                Triple(buttonControl.labelFor("tool_enotary", "eNotary"), Icons.Rounded.Gavel, Color(0xFFB45309)) to (
+                    "home_enotary_btn" to onOpenEnotary
+                )
+            } else null,
+            if (buttonControl.isVisible("tool_estamp")) {
+                Triple(buttonControl.labelFor("tool_estamp", "e-Stamp"), Icons.Rounded.ReceiptLong, Color(0xFF047857)) to (
+                    "home_estamp_btn" to onOpenEsahayakStamp
+                )
+            } else null,
+            if (buttonControl.isVisible("tool_visiting_card")) {
+                Triple(buttonControl.labelFor("tool_visiting_card", "Digital Card"), Icons.Rounded.Badge, LuxuryNavyPrimary) to (
+                    "home_visiting_card_btn" to onOpenVisitingCard
+                )
+            } else null
+        )
+        if (legalToolsItems.isNotEmpty()) {
+            HomeSectionLabel(title = "LEGAL & PROPERTY TOOLS", modifier = Modifier.padding(horizontal = 14.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                legalToolsItems.forEach { (meta, action) ->
+                    QuickAccessMiniButton(
+                        label = meta.first,
+                        icon = meta.second,
+                        tint = meta.third,
+                        onClick = action.second,
+                        testTag = action.first,
+                        modifier = Modifier
+                            .weight(1f)
+                            .aspectRatio(1f)
+                    )
+                }
+                repeat(4 - legalToolsItems.size) {
+                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
+        }
 
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = Color(0xFFFFFBF0),
-                border = BorderStroke(1.2.dp, LuxuryGold.copy(alpha = 0.85f)),
-                shadowElevation = 3.dp,
+        if (visitingCards.isNotEmpty()) {
+            Row(
                 modifier = Modifier
-                    .weight(0.76f)
-                    .height(62.dp)
-                    .luxuryBounceClick { onOpenEnotary() }
-                    .testTag("home_enotary_btn")
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(
+                HomeSectionLabel(
+                    title = "PARTNER DIGITAL VISITING CARDS",
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = "Create / Share >",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = LuxuryRoyalBlue,
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 4.dp, vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_sticker_advocate_gavel),
-                        contentDescription = "eNotary",
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(26.dp)
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "eNotary",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                        fontWeight = FontWeight.ExtraBold,
-                        color = LuxuryNavyObsidian,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                        .minimumInteractiveComponentSize()
+                        .clickable { onOpenVisitingCard() }
+                        .padding(horizontal = 4.dp, vertical = 2.dp)
+                )
             }
-
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = LuxuryGlassSurface,
-                border = BorderStroke(1.dp, LuxuryRoyalBlue.copy(alpha = 0.34f)),
-                shadowElevation = 3.dp,
-                modifier = Modifier
-                    .weight(1.06f)
-                    .height(62.dp)
-                    .luxuryBounceClick { onOpenCaseTracker() }
-                    .testTag("home_case_tracker_btn")
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 10.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.TrackChanges,
-                        contentDescription = "Case Status",
-                        tint = LuxuryRoyalBlue,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Case Status",
-                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 11.5.sp),
-                            fontWeight = FontWeight.ExtraBold,
-                            color = LuxuryNavyObsidian,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "All Courts",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-                            color = LuxuryRoyalBlue,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                items(visitingCards, key = { it.id }) { card ->
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = LuxuryNavyPrimary,
+                        border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.7f)),
+                        shadowElevation = 3.dp,
+                        modifier = Modifier
+                            .width(232.dp)
+                            .luxuryBounceClick { selectedVisitingCard = card.toVisitingCardData() }
+                            .testTag("home_visiting_card_${card.id}")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(11.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(9.dp)
+                        ) {
+                            UploadedPhotoAvatar(
+                                photoPath = card.photoPath,
+                                fallbackMonogram = card.fullName.trim().take(2).uppercase().ifBlank { "VD" },
+                                contentDescription = card.fullName,
+                                size = 40.dp,
+                                cornerRadius = 11.dp
+                            )
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = card.fullName,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = Color.White,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = card.designation,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
+                                    color = LuxuryGoldChampagne,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = card.cityCourt.ifBlank { card.practiceAreas },
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                    color = Color.White.copy(alpha = 0.78f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -1022,7 +1023,7 @@ fun HomeScreen(
                     accent = Color(0xFF065F46),
                     onClick = { onOpenAcademyTab(1) },
                     testTag = "home_free_courses_btn",
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f).aspectRatio(1f)
                 )
                 AcademyCategoryCard(
                     title = "AIBE Prep",
@@ -1030,7 +1031,7 @@ fun HomeScreen(
                     accent = LuxuryNavyPrimary,
                     onClick = { onOpenAcademyTab(2) },
                     testTag = "home_aibe_prep_btn",
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f).aspectRatio(1f)
                 )
                 AcademyCategoryCard(
                     title = "AOR Prep",
@@ -1038,7 +1039,7 @@ fun HomeScreen(
                     accent = Color(0xFF7C3AED),
                     onClick = { onOpenAcademyTab(3) },
                     testTag = "home_aor_prep_btn",
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f).aspectRatio(1f)
                 )
                 AcademyCategoryCard(
                     title = "Judiciary",
@@ -1046,46 +1047,56 @@ fun HomeScreen(
                     accent = Color(0xFF9A3412),
                     onClick = { onOpenAcademyTab(4) },
                     testTag = "home_judiciary_btn",
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f).aspectRatio(1f)
                 )
             }
         }
 
-        // 9. VAKEELDESK ECOSYSTEM (Single-row clean square icon tiles matching Quick Access)
-        HomeSectionLabel(title = "VAKEELDESK ECOSYSTEM", modifier = Modifier.padding(horizontal = 14.dp))
-        val ecoList = remember {
-            VakeelDeskAcademyData.ecosystemLinks.filterNot { it.id == "health_wellness" }
+        // 9. VAKEELDESK ECOSYSTEM (All 4 cards in 4-per-row 1:1 square grid with live Admin URLs)
+        val visibleEcoLinks = remember(buttonControl) {
+            VakeelDeskAcademyData.ecosystemLinks.filter { eco ->
+                buttonControl.isVisible("eco_${eco.id}")
+            }
         }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            ecoList.forEach { eco ->
-                val (iconVec, accentCol) = when (eco.id) {
-                    "lawyers_loan" -> Icons.Rounded.AccountBalanceWallet to LuxuryNavyPrimary
-                    "doc_dispatch" -> Icons.Rounded.LocalShipping to Color(0xFFB45309)
-                    "health_wellness" -> Icons.Rounded.HealthAndSafety to Color(0xFF047857)
-                    else -> Icons.Rounded.Storefront to LuxuryViolet
-                }
-                EcosystemHomeCard(
-                    title = eco.title,
-                    icon = iconVec,
-                    accent = accentCol,
-                    onClick = {
-                        runCatching {
-                            homeContext.startActivity(
-                                android.content.Intent(
-                                    android.content.Intent.ACTION_VIEW,
-                                    android.net.Uri.parse(eco.url)
+        if (visibleEcoLinks.isNotEmpty()) {
+            HomeSectionLabel(title = "VAKEELDESK ECOSYSTEM", modifier = Modifier.padding(horizontal = 14.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                visibleEcoLinks.forEach { eco ->
+                    val (iconVec, accentCol, resolvedUrl) = when (eco.id) {
+                        "lawyers_loan" -> Triple(Icons.Rounded.AccountBalanceWallet, LuxuryNavyPrimary, buttonControl.lawyersLoanUrl)
+                        "doc_dispatch" -> Triple(Icons.Rounded.LocalShipping, Color(0xFFB45309), buttonControl.docDispatchUrl)
+                        "health_wellness" -> Triple(Icons.Rounded.HealthAndSafety, Color(0xFF047857), buttonControl.healthWellnessUrl)
+                        else -> Triple(Icons.Rounded.Storefront, LuxuryViolet, buttonControl.lawMartUrl)
+                    }
+                    val displayLabel = buttonControl.labelFor("eco_${eco.id}", eco.title)
+                    EcosystemHomeCard(
+                        title = displayLabel,
+                        icon = iconVec,
+                        accent = accentCol,
+                        onClick = {
+                            runCatching {
+                                homeContext.startActivity(
+                                    android.content.Intent(
+                                        android.content.Intent.ACTION_VIEW,
+                                        android.net.Uri.parse(resolvedUrl.ifBlank { eco.url })
+                                    )
                                 )
-                            )
-                        }
-                    },
-                    testTag = "home_eco_${eco.id}",
-                    modifier = Modifier.weight(1f)
-                )
+                            }
+                        },
+                        testTag = "home_eco_${eco.id}",
+                        modifier = Modifier
+                            .weight(1f)
+                            .aspectRatio(1f)
+                    )
+                }
+                repeat(4 - visibleEcoLinks.size) {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
             }
         }
 
@@ -1176,14 +1187,14 @@ private fun QuickAccessMiniButton(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 9.dp),
+                .fillMaxSize()
+                .padding(horizontal = 4.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+            verticalArrangement = Arrangement.Center
         ) {
             androidx.compose.foundation.layout.Box(
                 modifier = Modifier
-                    .size(34.dp)
+                    .size(32.dp)
                     .clip(RoundedCornerShape(10.dp))
                     .background(tint.copy(alpha = 0.11f)),
                 contentAlignment = Alignment.Center
@@ -1192,15 +1203,16 @@ private fun QuickAccessMiniButton(
                     imageVector = icon,
                     contentDescription = label,
                     tint = tint,
-                    modifier = Modifier.size(19.dp)
+                    modifier = Modifier.size(18.dp)
                 )
             }
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, lineHeight = 11.sp),
                 fontWeight = FontWeight.ExtraBold,
                 color = LuxuryNavyObsidian,
-                maxLines = 1,
+                maxLines = 2,
                 textAlign = TextAlign.Center,
                 overflow = TextOverflow.Ellipsis
             )
@@ -1228,14 +1240,14 @@ private fun AcademyCategoryCard(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 9.dp),
+                .fillMaxSize()
+                .padding(horizontal = 4.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+            verticalArrangement = Arrangement.Center
         ) {
             androidx.compose.foundation.layout.Box(
                 modifier = Modifier
-                    .size(34.dp)
+                    .size(32.dp)
                     .clip(RoundedCornerShape(10.dp))
                     .background(accent.copy(alpha = 0.11f)),
                 contentAlignment = Alignment.Center
@@ -1244,15 +1256,16 @@ private fun AcademyCategoryCard(
                     imageVector = icon,
                     contentDescription = title,
                     tint = accent,
-                    modifier = Modifier.size(19.dp)
+                    modifier = Modifier.size(18.dp)
                 )
             }
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = title,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, lineHeight = 12.sp),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, lineHeight = 11.sp),
                 fontWeight = FontWeight.ExtraBold,
                 color = LuxuryNavyObsidian,
-                maxLines = 1,
+                maxLines = 2,
                 textAlign = TextAlign.Center,
                 overflow = TextOverflow.Ellipsis
             )
@@ -1280,14 +1293,14 @@ private fun EcosystemHomeCard(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 10.dp),
+                .fillMaxSize()
+                .padding(horizontal = 4.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+            verticalArrangement = Arrangement.Center
         ) {
             androidx.compose.foundation.layout.Box(
                 modifier = Modifier
-                    .size(34.dp)
+                    .size(32.dp)
                     .clip(RoundedCornerShape(10.dp))
                     .background(accent.copy(alpha = 0.11f)),
                 contentAlignment = Alignment.Center
@@ -1296,15 +1309,16 @@ private fun EcosystemHomeCard(
                     imageVector = icon,
                     contentDescription = title,
                     tint = accent,
-                    modifier = Modifier.size(19.dp)
+                    modifier = Modifier.size(18.dp)
                 )
             }
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = title,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, lineHeight = 11.sp),
                 fontWeight = FontWeight.ExtraBold,
                 color = LuxuryNavyObsidian,
-                maxLines = 1,
+                maxLines = 2,
                 textAlign = TextAlign.Center,
                 overflow = TextOverflow.Ellipsis
             )

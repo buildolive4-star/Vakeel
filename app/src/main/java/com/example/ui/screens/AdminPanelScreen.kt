@@ -79,9 +79,12 @@ import com.example.data.ServiceApplication
 import com.example.data.ServiceCategory
 import com.example.data.UserAccount
 import com.example.data.VerificationStatus
+import com.example.data.VisitingCardEntity
 import com.example.ui.components.AdminContentUploadTab
 import com.example.ui.components.AdminExpertEditorDialog
 import com.example.ui.components.AdminTeamManagementTab
+import com.example.ui.components.shareVisitingCardToWhatsApp
+import com.example.ui.components.toVisitingCardData
 import com.example.ui.components.Home3DIconKind
 import com.example.ui.components.LuxuryDarkSummaryBanner
 import com.example.ui.components.LuxuryFilterChip
@@ -114,6 +117,7 @@ fun AdminPanelScreen(
     professionals: List<ProfessionalProfileEntity>,
     applications: List<ServiceApplication>,
     consultations: List<ExpertConsultation>,
+    visitingCards: List<VisitingCardEntity> = emptyList(),
     isBusy: Boolean,
     onUpdatePricingConfig: (
         audioFee: Long,
@@ -183,6 +187,13 @@ fun AdminPanelScreen(
     ) -> Unit = { _, _, _, _, _, _, _, _, _ -> },
     onDeleteDynamicResource: (String) -> Unit = {},
     onAdvanceApplication: (ServiceApplication) -> Unit,
+    onCancelApplication: (String) -> Unit = {},
+    onDeleteApplication: (String) -> Unit = {},
+    onCompleteConsultation: (String) -> Unit = {},
+    onCancelConsultation: (String) -> Unit = {},
+    onDeleteConsultation: (String) -> Unit = {},
+    onOpenVisitingCardCreator: () -> Unit = {},
+    onDeleteVisitingCard: (String) -> Unit = {},
     onLogout: (() -> Unit)? = null,
     isMainAdmin: Boolean = false,
     adminAccounts: List<UserAccount> = emptyList(),
@@ -396,7 +407,15 @@ fun AdminPanelScreen(
             3 -> AdminOrdersOverviewTab(
                 applications = applications,
                 consultations = consultations,
-                onAdvanceApplication = onAdvanceApplication
+                visitingCards = visitingCards,
+                onAdvanceApplication = onAdvanceApplication,
+                onCancelApplication = onCancelApplication,
+                onDeleteApplication = onDeleteApplication,
+                onCompleteConsultation = onCompleteConsultation,
+                onCancelConsultation = onCancelConsultation,
+                onDeleteConsultation = onDeleteConsultation,
+                onOpenVisitingCardCreator = onOpenVisitingCardCreator,
+                onDeleteVisitingCard = onDeleteVisitingCard
             )
 
             else -> if (isMainAdmin) {
@@ -1269,8 +1288,18 @@ private fun AdminVerifyProfessionalsTab(
 private fun AdminOrdersOverviewTab(
     applications: List<ServiceApplication>,
     consultations: List<ExpertConsultation>,
-    onAdvanceApplication: (ServiceApplication) -> Unit
+    visitingCards: List<VisitingCardEntity>,
+    onAdvanceApplication: (ServiceApplication) -> Unit,
+    onCancelApplication: (String) -> Unit,
+    onDeleteApplication: (String) -> Unit,
+    onCompleteConsultation: (String) -> Unit,
+    onCancelConsultation: (String) -> Unit,
+    onDeleteConsultation: (String) -> Unit,
+    onOpenVisitingCardCreator: () -> Unit,
+    onDeleteVisitingCard: (String) -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+
     LazyColumn(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1382,21 +1411,198 @@ private fun AdminOrdersOverviewTab(
                                 )
                             }
                         }
-                        if (app.status != "COMPLETED" && app.status != "CANCELLED") {
-                            HorizontalDivider(color = Color(0xFFE5ECF6), modifier = Modifier.padding(vertical = 2.dp))
-                            Button(
-                                onClick = { onAdvanceApplication(app) },
-                                colors = ButtonDefaults.buttonColors(containerColor = LuxuryNavyPrimary, contentColor = LuxuryGold),
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth()
+                        HorizontalDivider(color = Color(0xFFE5ECF6), modifier = Modifier.padding(vertical = 2.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            if (app.status != "COMPLETED" && app.status != "CANCELLED") {
+                                Button(
+                                    onClick = { onAdvanceApplication(app) },
+                                    colors = ButtonDefaults.buttonColors(containerColor = LuxuryNavyPrimary, contentColor = LuxuryGold),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                ) {
+                                    Text("Advance", fontWeight = FontWeight.ExtraBold)
+                                }
+                                OutlinedButton(
+                                    onClick = { onCancelApplication(app.id) },
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(1.dp, VakilCrimson.copy(alpha = 0.55f)),
+                                    modifier = Modifier.height(48.dp)
+                                ) {
+                                    Text("Cancel", color = VakilCrimson, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                            IconButton(
+                                onClick = { onDeleteApplication(app.id) },
+                                modifier = Modifier.size(48.dp)
                             ) {
-                                Text("Advance Order Stage", fontWeight = FontWeight.ExtraBold)
+                                Icon(Icons.Rounded.Delete, contentDescription = "Delete order ${app.referenceCode}", tint = VakilCrimson)
                             }
                         }
                     }
                 }
             }
         }
+
+        // Booked Consultations Control
+        item {
+            Text(
+                text = "Booked Consultations (${consultations.size})",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.ExtraBold,
+                color = LuxuryNavyPrimary,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+        }
+        if (consultations.isEmpty()) {
+            item {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color.White,
+                    border = BorderStroke(1.dp, Color(0xFFDCE6F5)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "No booked audio/video calls yet.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LuxuryNavySecondary.copy(alpha = 0.72f),
+                        modifier = Modifier.padding(14.dp)
+                    )
+                }
+            }
+        } else {
+            items(consultations, key = { "c_${it.id}" }) { c ->
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color.White,
+                    border = BorderStroke(1.dp, Color(0xFFDCE6F5)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "${c.expertName} • ${c.consultationMode}",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = LuxuryNavyPrimary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            StatusPill(label = c.status, statusKey = c.status)
+                        }
+                        Text(
+                            text = "${c.scheduledDate} • ${c.scheduledSlot} • ${formatInr(c.feeInr)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LuxuryNavySecondary
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            if (c.status == "SCHEDULED") {
+                                Button(
+                                    onClick = { onCompleteConsultation(c.id) },
+                                    colors = ButtonDefaults.buttonColors(containerColor = VakilEmerald, contentColor = Color.White),
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.weight(1f).height(48.dp)
+                                ) {
+                                    Text("Complete", fontWeight = FontWeight.Bold)
+                                }
+                                OutlinedButton(
+                                    onClick = { onCancelConsultation(c.id) },
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.height(48.dp)
+                                ) {
+                                    Text("Cancel", color = VakilCrimson, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                            IconButton(
+                                onClick = { onDeleteConsultation(c.id) },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(Icons.Rounded.Delete, contentDescription = "Delete consultation ${c.expertName}", tint = VakilCrimson)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Partner Digital Visiting Cards Management
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Partner Visiting Cards (${visitingCards.size})",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = LuxuryNavyPrimary,
+                    modifier = Modifier.weight(1f)
+                )
+                Button(
+                    onClick = onOpenVisitingCardCreator,
+                    colors = ButtonDefaults.buttonColors(containerColor = LuxuryNavyPrimary, contentColor = LuxuryGold),
+                    modifier = Modifier
+                        .height(48.dp)
+                        .testTag("admin_open_visiting_cards_btn")
+                ) {
+                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("Create Card", fontWeight = FontWeight.ExtraBold)
+                }
+            }
+        }
+        items(visitingCards, key = { "vc_${it.id}" }) { card ->
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = Color.White,
+                border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.55f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    UploadedPhotoAvatar(
+                        photoPath = card.photoPath,
+                        fallbackMonogram = card.fullName.take(2).uppercase().ifBlank { "VD" },
+                        contentDescription = card.fullName,
+                        size = 44.dp,
+                        cornerRadius = 12.dp
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(card.fullName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = LuxuryNavyPrimary)
+                        Text("${card.designation} • ${card.cityCourt}", style = MaterialTheme.typography.labelSmall, color = LuxuryNavySecondary.copy(alpha = 0.78f))
+                    }
+                    TextButton(
+                        onClick = { shareVisitingCardToWhatsApp(context, card.toVisitingCardData()) },
+                        modifier = Modifier.height(48.dp)
+                    ) {
+                        Text("WhatsApp", fontWeight = FontWeight.Bold, color = VakilEmerald)
+                    }
+                    IconButton(
+                        onClick = { onDeleteVisitingCard(card.id) },
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(Icons.Rounded.Delete, contentDescription = "Delete card ${card.fullName}", tint = VakilCrimson)
+                    }
+                }
+            }
+        }
+
         item { Spacer(modifier = Modifier.height(22.dp)) }
     }
 }

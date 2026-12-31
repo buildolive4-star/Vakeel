@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -37,6 +38,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -58,6 +60,7 @@ import androidx.compose.ui.unit.sp
 import com.example.data.DirectoryAdvocate
 import com.example.data.ExpertSpecialist
 import com.example.data.ProfessionalProfileEntity
+import com.example.data.VisitingCardEntity
 import com.example.ui.theme.FrauncesFontFamily
 import com.example.ui.theme.LuxuryBorderSubtle
 import com.example.ui.theme.LuxuryGold
@@ -140,6 +143,84 @@ fun DirectoryAdvocate.toVisitingCardData(): AdvocateVisitingCardData = AdvocateV
     practiceArea = practiceArea,
     isVerified = true
 )
+
+fun VisitingCardEntity.toVisitingCardData(): AdvocateVisitingCardData {
+    val exp = if (experienceYears > 0) "$experienceYears+ yrs experience" else ""
+    val chamber = listOfNotNull(
+        chamberAddress.takeIf { it.isNotBlank() },
+        practiceAreas.takeIf { it.isNotBlank() },
+        barCouncilOrFirm.takeIf { it.isNotBlank() }
+    ).joinToString(" • ").ifBlank { "Registered Chamber • VakeelDesk Network" }
+    return AdvocateVisitingCardData(
+        name = fullName,
+        titleSubtitle = designation.ifBlank { "ADVOCATE & LEGAL CONSULTANT" }.uppercase(),
+        courtLocation = cityCourt.ifBlank { "India" },
+        enrollmentNumber = enrollmentNumber.ifBlank { barCouncilOrFirm.ifBlank { "Verified Partner" } },
+        chamberAddress = chamber,
+        phone = phone.ifBlank { whatsapp },
+        email = email,
+        practiceArea = practiceAreas,
+        experienceLabel = exp,
+        isVerified = isVerified,
+        photoPath = photoPath
+    )
+}
+
+fun buildVisitingCardShareText(card: AdvocateVisitingCardData): String = buildString {
+    appendLine("━━━━━━━━━━━━━━━━━━━━━━")
+    appendLine("⚖️ *${card.name}*")
+    appendLine(card.titleSubtitle)
+    if (card.enrollmentNumber.isNotBlank()) {
+        appendLine("Enrolment / Reg: ${card.enrollmentNumber}")
+    }
+    if (card.courtLocation.isNotBlank()) {
+        appendLine("Court / City: ${card.courtLocation}")
+    }
+    if (card.practiceArea.isNotBlank()) {
+        appendLine("Practice Areas: ${card.practiceArea}")
+    }
+    if (card.experienceLabel.isNotBlank()) {
+        appendLine("Experience: ${card.experienceLabel}")
+    }
+    if (card.chamberAddress.isNotBlank()) {
+        appendLine("Chamber: ${card.chamberAddress}")
+    }
+    if (card.phone.isNotBlank()) {
+        appendLine("Phone / WhatsApp: ${card.phone}")
+    }
+    if (card.email.isNotBlank()) {
+        appendLine("Email: ${card.email}")
+    }
+    appendLine("━━━━━━━━━━━━━━━━━━━━━━")
+    append("Shared via VakeelDesk Digital Visiting Card")
+}
+
+fun shareVisitingCardChooser(context: android.content.Context, card: AdvocateVisitingCardData) {
+    val shareText = buildVisitingCardShareText(card)
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_SUBJECT, "${card.name} - Digital Visiting Card")
+        putExtra(Intent.EXTRA_TEXT, shareText)
+    }
+    runCatching {
+        context.startActivity(Intent.createChooser(intent, "Share Visiting Card with Client"))
+    }.onFailure {
+        Toast.makeText(context, "No share app available on this device.", Toast.LENGTH_SHORT).show()
+    }
+}
+
+fun shareVisitingCardToWhatsApp(context: android.content.Context, card: AdvocateVisitingCardData) {
+    val shareText = buildVisitingCardShareText(card)
+    val waIntent = Intent(
+        Intent.ACTION_VIEW,
+        Uri.parse("https://wa.me/?text=${Uri.encode(shareText)}")
+    )
+    runCatching {
+        context.startActivity(waIntent)
+    }.onFailure {
+        shareVisitingCardChooser(context, card)
+    }
+}
 
 private fun buildMonogram(fullName: String): String {
     val ignored = setOf("adv", "adv.", "ca", "cs", "dr", "dr.", "mr", "mr.", "ms", "ms.", "smt", "shri")
@@ -467,6 +548,61 @@ fun AdvocateVisitingCardSheet(
                     }
                 }
 
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { shareVisitingCardChooser(context, card) },
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.2.dp, LuxuryNavyPrimary.copy(alpha = 0.45f)),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("visiting_card_share_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Share,
+                            contentDescription = "Share Card to Client",
+                            tint = LuxuryNavyPrimary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Share Card",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = LuxuryNavyPrimary,
+                            maxLines = 1
+                        )
+                    }
+                    Button(
+                        onClick = { shareVisitingCardToWhatsApp(context, card) },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFF15803D),
+                            contentColor = Color.White
+                        ),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .testTag("visiting_card_share_whatsapp_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Chat,
+                            contentDescription = "Send Card on WhatsApp",
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "WhatsApp Client",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1
+                        )
+                    }
+                }
+
                 if (onBookCallback != null) {
                     Button(
                         onClick = {
@@ -498,7 +634,7 @@ fun AdvocateVisitingCardSheet(
                 }
 
                 Text(
-                    text = "Tap any action above to connect directly or schedule a callback.",
+                    text = "Tap Call / WhatsApp / Email to connect directly, or share this card with any client.",
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                     color = LuxuryNavySecondary.copy(alpha = 0.62f),
                     textAlign = TextAlign.Center

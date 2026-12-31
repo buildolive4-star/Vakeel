@@ -76,6 +76,15 @@ data class EcosystemLinkEntry(
     val url: String
 )
 
+data class CourtPortalLink(
+    val id: String,
+    val shortTitle: String,
+    val title: String,
+    val subtitle: String,
+    val url: String,
+    val accentHex: Long
+)
+
 object VakeelDeskAcademyData {
 
     const val DBRAU_SHARED_URL = "https://share.google/ESrHKhDhp6HeLrzxt"
@@ -92,8 +101,8 @@ object VakeelDeskAcademyData {
         EcosystemLinkEntry(
             id = "doc_dispatch",
             title = "Doc. Dispatch",
-            subtitle = "Legal Courier Tracking",
-            url = "https://web.mydtdc.in/home"
+            subtitle = "India Post Speed Post Portal",
+            url = "https://app.indiapost.gov.in/customer-selfservice/login"
         ),
         EcosystemLinkEntry(
             id = "health_wellness",
@@ -106,6 +115,73 @@ object VakeelDeskAcademyData {
             title = "LawMart Store",
             subtitle = "Bare Acts, Robes & Gear",
             url = "https://www.lawmart.in/"
+        )
+    )
+
+    val defaultCourtPortals: List<CourtPortalLink> = listOf(
+        CourtPortalLink(
+            id = "supreme_court",
+            shortTitle = "Supreme Court",
+            title = "Supreme Court of India",
+            subtitle = "sci.gov.in",
+            url = "https://www.sci.gov.in/",
+            accentHex = 0xFF1E3A8A
+        ),
+        CourtPortalLink(
+            id = "ecourts_district",
+            shortTitle = "District Courts",
+            title = "eCourts District Portal",
+            subtitle = "services.ecourts.gov.in",
+            url = "https://services.ecourts.gov.in/",
+            accentHex = 0xFF047857
+        ),
+        CourtPortalLink(
+            id = "high_courts",
+            shortTitle = "High Courts",
+            title = "All High Courts India",
+            subtitle = "hcservices.ecourts.gov.in",
+            url = "https://hcservices.ecourts.gov.in/hcservices/",
+            accentHex = 0xFF7C3AED
+        ),
+        CourtPortalLink(
+            id = "judgments",
+            shortTitle = "Judgments",
+            title = "eCourts Judgments",
+            subtitle = "judgments.ecourts.gov.in",
+            url = "https://judgments.ecourts.gov.in/",
+            accentHex = 0xFFB45309
+        ),
+        CourtPortalLink(
+            id = "nclt_nclat",
+            shortTitle = "NCLT / NCLAT",
+            title = "Company Law Tribunal",
+            subtitle = "nclt.gov.in",
+            url = "https://nclt.gov.in/case-status",
+            accentHex = 0xFF0F766E
+        ),
+        CourtPortalLink(
+            id = "ncdrc",
+            shortTitle = "Consumer Court",
+            title = "NCDRC / E-Daakhil",
+            subtitle = "confonet.nic.in",
+            url = "https://confonet.nic.in/",
+            accentHex = 0xFF9F1239
+        ),
+        CourtPortalLink(
+            id = "virtual_traffic",
+            shortTitle = "Virtual Courts",
+            title = "Challan & Virtual Court",
+            subtitle = "vcourts.gov.in",
+            url = "https://vcourts.gov.in/virtualcourt/",
+            accentHex = 0xFF1D4ED8
+        ),
+        CourtPortalLink(
+            id = "tribunals_cat",
+            shortTitle = "CAT / Tribunals",
+            title = "Central Admin Tribunal",
+            subtitle = "cgat.gov.in",
+            url = "https://cgat.gov.in/",
+            accentHex = 0xFF4338CA
         )
     )
 

@@ -33,6 +33,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Close
@@ -45,6 +46,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.TrackChanges
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -135,6 +137,7 @@ fun LuxuryHomeHeader(
     onOpenMatchEnquiry: () -> Unit,
     onOpenTrackRequest: () -> Unit,
     onOpenEmergencyHelp: () -> Unit = {},
+    onOpenAiAssistant: () -> Unit = {},
     contentConfig: AppContentConfig = AppContentConfig()
 ) {
     val rad = phase * 2f * PI.toFloat()
@@ -658,34 +661,36 @@ fun LuxuryHomeHeader(
 
             Surface(
                 shape = RoundedCornerShape(50),
-                color = LuxuryGlassSurface,
-                border = BorderStroke(1.dp, LuxuryRoyalBlue.copy(alpha = 0.30f)),
+                color = LuxuryNavyPrimary,
+                border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.72f)),
                 shadowElevation = 3.dp,
                 modifier = Modifier
-                    .weight(0.90f)
+                    .weight(0.95f)
+                    .minimumInteractiveComponentSize()
                     .height(38.dp)
-                    .luxuryBounceClick { onOpenTrackRequest() }
-                    .testTag("home_track_request_chip")
+                    .luxuryBounceClick { onOpenAiAssistant() }
+                    .testTag("home_header_ai_chip")
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .background(Brush.horizontalGradient(listOf(LuxuryNavyObsidian, LuxuryNavyPrimary)))
                         .padding(horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.TrackChanges,
-                        contentDescription = "Track request",
-                        tint = LuxuryRoyalBlue,
+                        imageVector = Icons.Rounded.AutoAwesome,
+                        contentDescription = "Ask Legal AI",
+                        tint = LuxuryGold,
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "Track SRN",
+                        text = "Ask Legal AI",
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                        fontWeight = FontWeight.Bold,
-                        color = LuxuryNavyPrimary,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = LuxuryGoldChampagne,
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis
@@ -711,7 +716,6 @@ fun QuickLegalActionsSection(
     onOpenRentAgreement: () -> Unit,
     onOpenVehicleChallan: () -> Unit,
     onOpenPropertyRegistration: () -> Unit = {},
-    onOpenPropertyVerification: () -> Unit = {},
     onOpenCaCsCatalog: () -> Unit,
     onGoToDirectory: () -> Unit,
     contentConfig: AppContentConfig = AppContentConfig()
@@ -1002,73 +1006,6 @@ fun QuickLegalActionsSection(
                 }
             }
 
-            // Bottom PAN INDIA Property Verification Highlighted Action Bar
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = Color.Transparent,
-                border = BorderStroke(1.4.dp, LuxuryGold),
-                shadowElevation = 4.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .luxuryBounceClick { onOpenPropertyVerification() }
-                    .testTag("home_property_verification_btn")
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Brush.horizontalGradient(listOf(Color(0xFF0A2E73), Color(0xFF1D4ED8), Color(0xFF0F4C81))))
-                        .padding(horizontal = 12.dp, vertical = 11.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(LuxuryGold),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.VerifiedUser,
-                            contentDescription = "PAN INDIA Property Verification",
-                            tint = VakilOnGold,
-                            modifier = Modifier.size(19.dp)
-                        )
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "PAN INDIA Property Verification",
-                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.5.sp),
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color.White,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "83 Official Portals • Land Records, Registry & RERA",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-                            fontWeight = FontWeight.SemiBold,
-                            color = LuxuryGoldChampagne,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(24.dp)
-                            .clip(CircleShape)
-                            .background(LuxuryGold),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = VakilOnGold,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
-            }
         }
     }
 }

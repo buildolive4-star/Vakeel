@@ -17,6 +17,7 @@
         "academyBannerPath": { "type": "string", "description": "Optional Base64 JPEG data URI or path for Academy banner." },
         "academyTitle": { "type": "string", "description": "Academy section title." },
         "academySubtitle": { "type": "string", "description": "Academy section subtitle." },
+        "buttonConfigJson": { "type": "string", "description": "Optional JSON defining Home button labels, portal URLs, and visibility toggles." },
         "updatedAtMillis": { "type": "number", "description": "Client millisecond timestamp for local sync." },
         "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
       },
@@ -185,11 +186,11 @@
     },
     "DynamicResource": {
       "title": "DynamicResource",
-      "description": "Admin-published dynamic resource (Course, FIR Portal, Legal Service, or Home Banner).",
+      "description": "Admin-published dynamic resource (Course, FIR Portal, Legal Service, Home Banner, or Court Portal).",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
-        "resourceType": { "type": "string", "enum": ["COURSE", "FIR_PORTAL", "LEGAL_SERVICE", "HOME_BANNER"] },
+        "resourceType": { "type": "string", "enum": ["COURSE", "FIR_PORTAL", "LEGAL_SERVICE", "HOME_BANNER", "COURT_PORTAL"] },
         "title": { "type": "string" },
         "subtitle": { "type": "string" },
         "badge": { "type": "string" },
@@ -327,6 +328,37 @@
         "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
       },
       "required": ["uid", "fullName", "entityType", "updatedAtMillis", "updatedAt"]
+    },
+    "VisitingCard": {
+      "title": "VisitingCard",
+      "description": "Partner Digital Visiting Card created and shared by advocates, CAs, CSs, or Admins.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "fullName": { "type": "string" },
+        "designation": { "type": "string" },
+        "enrollmentNumber": { "type": "string" },
+        "barCouncilOrFirm": { "type": "string" },
+        "practiceAreas": { "type": "string" },
+        "experienceYears": { "type": "number" },
+        "cityCourt": { "type": "string" },
+        "chamberAddress": { "type": "string" },
+        "phone": { "type": "string" },
+        "whatsapp": { "type": "string" },
+        "email": { "type": "string" },
+        "websiteOrPortal": { "type": "string" },
+        "photoPath": { "type": "string" },
+        "isVerified": { "type": "boolean" },
+        "updatedAtMillis": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "ownerUid", "fullName", "designation", "enrollmentNumber",
+        "barCouncilOrFirm", "practiceAreas", "experienceYears", "cityCourt",
+        "chamberAddress", "phone", "whatsapp", "email", "websiteOrPortal",
+        "photoPath", "isVerified", "updatedAtMillis", "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -373,6 +405,10 @@
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfileDoc" },
       "description": "Private user business profile isolated by Firebase Auth UID."
+    },
+    "/visiting_cards/{cardId}": {
+      "schema": { "$ref": "#/entities/VisitingCard" },
+      "description": "Shareable Digital Visiting Cards created by legal partners and Admins."
     }
   }
 }

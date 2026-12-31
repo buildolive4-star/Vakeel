@@ -46,7 +46,7 @@ service cloud.firestore {
         'priorityTag', 'priorityTitle', 'prioritySubtitle',
         'servicesHubTitle', 'servicesHubSubtitle', 'liveAnnouncement',
         'academyBannerPath', 'academyTitle', 'academySubtitle',
-        'updatedAtMillis', 'updatedAt'
+        'buttonConfigJson', 'updatedAtMillis', 'updatedAt'
       ]) &&
       data.keys().hasAll([
         'heroHeadline', 'heroHighlightWord', 'heroSubtitle',
@@ -67,6 +67,7 @@ service cloud.firestore {
       isBoundedString(data.academyBannerPath, 260000) &&
       isNonEmptyString(data.academyTitle, 80) &&
       isNonEmptyString(data.academySubtitle, 160) &&
+      isOptionalBoundedString(data, 'buttonConfigJson', 16000) &&
       data.updatedAtMillis is number && data.updatedAtMillis >= 0 &&
       isValidTimestamp(data.updatedAt);
     }
@@ -201,7 +202,7 @@ service cloud.firestore {
         'targetUrl', 'imagePath', 'highlighted', 'createdAtMillis', 'updatedAt'
       ]) &&
       isNonEmptyString(data.id, 80) &&
-      data.resourceType in ['COURSE', 'FIR_PORTAL', 'LEGAL_SERVICE', 'HOME_BANNER'] &&
+      data.resourceType in ['COURSE', 'FIR_PORTAL', 'LEGAL_SERVICE', 'HOME_BANNER', 'COURT_PORTAL'] &&
       isNonEmptyString(data.title, 140) &&
       isBoundedString(data.subtitle, 260) &&
       isBoundedString(data.badge, 40) &&
@@ -209,6 +210,39 @@ service cloud.firestore {
       isBoundedString(data.imagePath, 260000) &&
       data.highlighted is bool &&
       data.createdAtMillis is number && data.createdAtMillis >= 0 &&
+      isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidVisitingCard(data) {
+      return data.keys().hasOnly([
+        'id', 'ownerUid', 'fullName', 'designation', 'enrollmentNumber',
+        'barCouncilOrFirm', 'practiceAreas', 'experienceYears', 'cityCourt',
+        'chamberAddress', 'phone', 'whatsapp', 'email', 'websiteOrPortal',
+        'photoPath', 'isVerified', 'updatedAtMillis', 'updatedAt'
+      ]) &&
+      data.keys().hasAll([
+        'id', 'ownerUid', 'fullName', 'designation', 'enrollmentNumber',
+        'barCouncilOrFirm', 'practiceAreas', 'experienceYears', 'cityCourt',
+        'chamberAddress', 'phone', 'whatsapp', 'email', 'websiteOrPortal',
+        'photoPath', 'isVerified', 'updatedAtMillis', 'updatedAt'
+      ]) &&
+      isNonEmptyString(data.id, 80) &&
+      isNonEmptyString(data.ownerUid, 128) &&
+      isNonEmptyString(data.fullName, 120) &&
+      isBoundedString(data.designation, 120) &&
+      isBoundedString(data.enrollmentNumber, 60) &&
+      isBoundedString(data.barCouncilOrFirm, 140) &&
+      isBoundedString(data.practiceAreas, 200) &&
+      data.experienceYears is number && data.experienceYears >= 0 && data.experienceYears <= 80 &&
+      isBoundedString(data.cityCourt, 120) &&
+      isBoundedString(data.chamberAddress, 240) &&
+      isBoundedString(data.phone, 30) &&
+      isBoundedString(data.whatsapp, 30) &&
+      isBoundedString(data.email, 160) &&
+      isBoundedString(data.websiteOrPortal, 300) &&
+      isBoundedString(data.photoPath, 260000) &&
+      data.isVerified is bool &&
+      data.updatedAtMillis is number && data.updatedAtMillis >= 0 &&
       isValidTimestamp(data.updatedAt);
     }
 
@@ -314,7 +348,7 @@ service cloud.firestore {
     }
 
     match /app_config/{docId} {
-      allow read: if isAuthenticated();
+      allow read: if true;
       allow create, update: if isAdmin() && (
         (docId == 'content' && isValidAppContentConfig(request.resource.data)) ||
         (docId == 'pricing' && isValidAppPricingConfig(request.resource.data))
@@ -337,7 +371,7 @@ service cloud.firestore {
     }
 
     match /managed_services/{serviceId} {
-      allow read: if isAuthenticated();
+      allow read: if true;
       allow create, update: if isAdmin() &&
         request.resource.data.id == serviceId &&
         isValidManagedService(request.resource.data);
@@ -362,7 +396,7 @@ service cloud.firestore {
     }
 
     match /dynamic_resources/{resourceId} {
-      allow read: if isAuthenticated();
+      allow read: if true;
       allow create, update: if isAdmin() &&
         request.resource.data.id == resourceId &&
         isValidDynamicResource(request.resource.data);
@@ -370,7 +404,7 @@ service cloud.firestore {
     }
 
     match /client_reviews/{reviewId} {
-      allow read: if isAuthenticated();
+      allow read: if true;
       allow create: if isAuthenticated() &&
         request.resource.data.id == reviewId &&
         request.resource.data.userId == request.auth.uid &&
@@ -381,6 +415,24 @@ service cloud.firestore {
           isAdmin()
         );
       allow delete: if isOwner(resource.data.userId) || isAdmin();
+    }
+
+    match /visiting_cards/{cardId} {
+      allow read: if true;
+      allow create: if isAuthenticated() &&
+        request.resource.data.id == cardId &&
+        request.resource.data.ownerUid == request.auth.uid &&
+        isValidVisitingCard(request.resource.data) &&
+        (isAdmin() || request.resource.data.isVerified == false);
+      allow update: if isAuthenticated() &&
+        request.resource.data.id == cardId &&
+        isValidVisitingCard(request.resource.data) && (
+          (isOwner(resource.data.ownerUid) &&
+           request.resource.data.ownerUid == resource.data.ownerUid &&
+           request.resource.data.isVerified == resource.data.isVerified) ||
+          isAdmin()
+        );
+      allow delete: if isOwner(resource.data.ownerUid) || isAdmin();
     }
 
     match /service_applications/{applicationId} {

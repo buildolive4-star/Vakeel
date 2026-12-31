@@ -23,6 +23,7 @@ class VakilsearchRepository(
     }
 
     suspend fun refreshCloudSync() {
+        cloudSync?.attachPublicCatalogListeners(forceRestart = true)
         cloudSync?.attachListenersForCurrentUser(forceRestart = true)
     }
 
@@ -144,6 +145,9 @@ class VakilsearchRepository(
 
     fun observeDynamicResources(): Flow<List<DynamicResourceEntity>> =
         dao.observeDynamicResources()
+
+    fun observeVisitingCards(): Flow<List<VisitingCardEntity>> =
+        dao.observeVisitingCards()
 
     fun observeAllManagedServiceEntities(): Flow<List<ManagedServiceEntity>> =
         dao.observeManagedServices()
@@ -980,6 +984,7 @@ class VakilsearchRepository(
             academyBannerPath = config.academyBannerPath.trim().take(250_000),
             academyTitle = config.academyTitle.trim().ifEmpty { "VakeelDesk Academy" }.take(60),
             academySubtitle = config.academySubtitle.trim().ifEmpty { "DBRAU BA.LL.B • ₹2,000/mo EMI • Free Hostel" }.take(120),
+            buttonConfigJson = config.buttonConfigJson.take(16_000),
             updatedAtMillis = System.currentTimeMillis()
         )
         dao.upsertContentConfig(updatedContent)
@@ -1034,6 +1039,67 @@ class VakilsearchRepository(
         requireAdminSession()
         dao.deleteDynamicResourceById(resourceId)
         cloudSync?.deleteDynamicResource(resourceId)?.getOrThrow()
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun saveVisitingCard(
+        id: String?,
+        fullName: String,
+        designation: String,
+        enrollmentNumber: String,
+        barCouncilOrFirm: String,
+        practiceAreas: String,
+        experienceYears: Int,
+        cityCourt: String,
+        chamberAddress: String,
+        phone: String,
+        whatsapp: String,
+        email: String,
+        websiteOrPortal: String,
+        photoPath: String
+    ): Result<VisitingCardEntity> = try {
+        val cleanName = fullName.trim().take(100)
+        require(cleanName.isNotEmpty()) { "Partner full name is required." }
+        val session = dao.getActiveSession()
+        val isVerifiedPartner = session != null && AccountRole.fromKey(session.role).hasAdminAccess()
+        val ownerUid = cloudSync?.currentFirebaseUid() ?: session?.accountId.orEmpty()
+        val cleanPhone = phone.trim().take(24)
+        val cleanWa = whatsapp.trim().ifBlank { cleanPhone }.take(24)
+        val card = VisitingCardEntity(
+            id = id?.takeIf { it.isNotBlank() } ?: "card_${UUID.randomUUID().toString().take(8)}",
+            ownerUid = ownerUid,
+            fullName = cleanName,
+            designation = designation.trim().ifBlank { "ADVOCATE & LEGAL CONSULTANT" }.take(100),
+            enrollmentNumber = enrollmentNumber.trim().uppercase().take(50),
+            barCouncilOrFirm = barCouncilOrFirm.trim().take(120),
+            practiceAreas = practiceAreas.trim().take(180),
+            experienceYears = experienceYears.coerceIn(0, 75),
+            cityCourt = cityCourt.trim().take(100),
+            chamberAddress = chamberAddress.trim().take(220),
+            phone = cleanPhone,
+            whatsapp = cleanWa,
+            email = email.trim().take(140),
+            websiteOrPortal = websiteOrPortal.trim().take(240),
+            photoPath = photoPath.trim().take(250_000),
+            isVerified = isVerifiedPartner,
+            updatedAtMillis = System.currentTimeMillis()
+        )
+        dao.upsertVisitingCard(card)
+        cloudSync?.pushVisitingCard(card)
+        Result.success(card)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun deleteVisitingCard(cardId: String): Result<Unit> = try {
+        dao.deleteVisitingCardById(cardId)
+        cloudSync?.deleteVisitingCard(cardId)
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e
@@ -1389,6 +1455,16 @@ class VakilsearchRepository(
         dao.getConsultationById(consultationId)?.let { updated ->
             cloudSync?.pushExpertConsultation(updated, preserveExistingOwner = true)
         }
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun deleteConsultation(consultationId: String): Result<Unit> = try {
+        dao.deleteConsultationById(consultationId)
+        cloudSync?.deleteExpertConsultation(consultationId)
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e

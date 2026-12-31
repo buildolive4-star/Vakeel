@@ -28,6 +28,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -153,7 +154,9 @@ fun ConsultScreen(
     ) -> Unit,
     onMarkCompleted: (String) -> Unit,
     onCancelConsultation: (String) -> Unit,
-    onRescheduleConsultation: (String, String, String) -> Unit
+    onRescheduleConsultation: (String, String, String) -> Unit,
+    visitingCardsCount: Int = 0,
+    onOpenVisitingCard: () -> Unit = {}
 ) {
     var activeRoleFilter by remember(selectedRoleFilterKey) { mutableStateOf(selectedRoleFilterKey) }
     var verifiedSearchQuery by remember { mutableStateOf("") }
@@ -380,6 +383,66 @@ fun ConsultScreen(
                                     )
                                 }
                             }
+                        }
+                    }
+                }
+            }
+
+            // 1b. Partner Digital Visiting Card Studio
+            item {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color(0xFFFFFBF0),
+                    border = BorderStroke(1.2.dp, LuxuryGold.copy(alpha = 0.78f)),
+                    shadowElevation = 3.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .luxuryBounceClick { onOpenVisitingCard() }
+                        .testTag("consult_visiting_card_studio_btn")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(LuxuryNavyPrimary),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Badge,
+                                contentDescription = "Digital Visiting Card Studio",
+                                tint = LuxuryGold,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Digital Visiting Card Studio",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = LuxuryNavyPrimary
+                            )
+                            Text(
+                                text = if (visitingCardsCount > 0) "$visitingCardsCount saved card(s) • Create & WhatsApp Share" else "Legal Partners: Create & share your card to clients",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = LuxuryNavySecondary.copy(alpha = 0.78f)
+                            )
+                        }
+                        Surface(shape = RoundedCornerShape(50), color = VakilGold) {
+                            Text(
+                                text = "Open",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = VakilOnGold,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
                         }
                     }
                 }

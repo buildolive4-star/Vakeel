@@ -33,6 +33,7 @@ function validContentPayload() {
     academyBannerPath: "",
     academyTitle: "VakeelDesk Academy",
     academySubtitle: "DBRAU BA.LL.B • ₹2,000/mo EMI • Free Hostel",
+    buttonConfigJson: JSON.stringify({ enotaryUrl: "https://enotary.tech/notarise" }),
     updatedAtMillis: Date.now(),
     updatedAt: validTimestamp(),
   };
@@ -157,6 +158,29 @@ function validConsultationPayload(id = "con_1", userId = "user-alice") {
   };
 }
 
+function validVisitingCardPayload(id = "card_1", ownerUid = "pro-uid", isVerified = false) {
+  return {
+    id,
+    ownerUid,
+    fullName: "Adv. Priya Sharma",
+    designation: "ADVOCATE & LEGAL CONSULTANT",
+    enrollmentNumber: "UP/2019/4421",
+    barCouncilOrFirm: "Bar Council of UP",
+    practiceAreas: "Civil, Property & Family",
+    experienceYears: 7,
+    cityCourt: "District & Sessions Court, Noida",
+    chamberAddress: "Chamber 42, Sector 62, Noida",
+    phone: "+919876543210",
+    whatsapp: "+919876543210",
+    email: "priya@example.com",
+    websiteOrPortal: "https://ecourts.gov.in",
+    photoPath: "",
+    isVerified,
+    updatedAtMillis: Date.now(),
+    updatedAt: validTimestamp(),
+  };
+}
+
 function dbFor(ctx) {
   return ctx.firestore(DATABASE_ID);
 }
@@ -182,13 +206,18 @@ test.beforeEach(async () => {
   await testEnv.clearFirestore();
 });
 
-test("Unauthenticated users are denied reads and writes across all collections", async () => {
+test("Unauthenticated users can read public catalog but are denied PII reads and all writes", async () => {
   const unauth = dbFor(testEnv.unauthenticatedContext());
-  await assertFails(unauth.collection("app_config").doc("content").get());
-  await assertFails(unauth.collection("managed_services").doc("court_marriage").get());
+  await assertSucceeds(unauth.collection("app_config").doc("content").get());
+  await assertSucceeds(unauth.collection("managed_services").doc("court_marriage").get());
+  await assertSucceeds(unauth.collection("dynamic_resources").get());
+  await assertSucceeds(unauth.collection("visiting_cards").get());
+
   await assertFails(unauth.collection("professionals").doc("exp_1").get());
   await assertFails(unauth.collection("service_applications").doc("app_1").get());
+  await assertFails(unauth.collection("admin_secrets").doc("integrations").get());
   await assertFails(unauth.collection("app_config").doc("content").set(validContentPayload()));
+  await assertFails(unauth.collection("visiting_cards").doc("card_1").set(validVisitingCardPayload("card_1", "u1", false)));
 });
 
 test("Main Admins (consult.vakeeldesk@gmail.com and buildolive4@gmail.com) can write catalog/config and authenticated Users can read live updates", async () => {
@@ -311,5 +340,40 @@ test("Regular user can submit PENDING professional registration but cannot self-
   );
   await assertFails(
     proUser.collection("professionals").doc("pro_self_2").set(validProfessionalPayload("pro_self_2", "APPROVED", "pro-uid", true))
+  );
+});
+
+test("Partners can create & update their own Visiting Card while other users cannot hijack it and Admin can publish COURT_PORTAL", async () => {
+  const proUser = dbFor(testEnv.authenticatedContext("pro-uid", { email: "pro@example.com", email_verified: true }));
+  const otherUser = dbFor(testEnv.authenticatedContext("other-uid", { email: "other@example.com", email_verified: true }));
+  const admin = dbFor(
+    testEnv.authenticatedContext("admin-1", {
+      email: "consult.vakeeldesk@gmail.com",
+      email_verified: true,
+    })
+  );
+
+  // Partner creates unverified visiting card
+  await assertSucceeds(proUser.collection("visiting_cards").doc("card_1").set(validVisitingCardPayload("card_1", "pro-uid", false)));
+  // Partner cannot self-verify on create
+  await assertFails(proUser.collection("visiting_cards").doc("card_2").set(validVisitingCardPayload("card_2", "pro-uid", true)));
+  // Other user cannot overwrite or delete proUser's card
+  await assertFails(otherUser.collection("visiting_cards").doc("card_1").set(validVisitingCardPayload("card_1", "other-uid", false)));
+  await assertFails(otherUser.collection("visiting_cards").doc("card_1").delete());
+  // Owner can update own card without escalating isVerified
+  await assertSucceeds(
+    proUser.collection("visiting_cards").doc("card_1").set({
+      ...validVisitingCardPayload("card_1", "pro-uid", false),
+      practiceAreas: "High Court Writs & Bail",
+    })
+  );
+  // Admin can mark card verified and publish COURT_PORTAL resource
+  await assertSucceeds(admin.collection("visiting_cards").doc("card_1").set(validVisitingCardPayload("card_1", "pro-uid", true)));
+  await assertSucceeds(
+    admin.collection("dynamic_resources").doc("court_1").set({
+      ...validDynamicResourcePayload("court_1"),
+      resourceType: "COURT_PORTAL",
+      title: "Allahabad High Court",
+    })
   );
 });

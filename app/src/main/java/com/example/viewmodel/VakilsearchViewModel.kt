@@ -43,6 +43,7 @@ import com.example.data.UserProfile
 import com.example.data.VakilsearchAssetLoader
 import com.example.data.VakilsearchRepository
 import com.example.data.VerificationStatus
+import com.example.data.VisitingCardEntity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -189,6 +190,14 @@ class VakilsearchViewModel(
 
     val dynamicResources: StateFlow<List<DynamicResourceEntity>> =
         repository.observeDynamicResources()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                initialValue = emptyList()
+            )
+
+    val visitingCards: StateFlow<List<VisitingCardEntity>> =
+        repository.observeVisitingCards()
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
@@ -804,6 +813,66 @@ class VakilsearchViewModel(
         }
     }
 
+    fun saveVisitingCard(
+        id: String? = null,
+        fullName: String,
+        designation: String,
+        enrollmentNumber: String,
+        barCouncilOrFirm: String,
+        practiceAreas: String,
+        experienceYears: Int,
+        cityCourt: String,
+        chamberAddress: String,
+        phone: String,
+        whatsapp: String,
+        email: String,
+        websiteOrPortal: String,
+        photoPath: String,
+        onSaved: (VisitingCardEntity) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            _busy.value = true
+            val result = repository.saveVisitingCard(
+                id = id,
+                fullName = fullName,
+                designation = designation,
+                enrollmentNumber = enrollmentNumber,
+                barCouncilOrFirm = barCouncilOrFirm,
+                practiceAreas = practiceAreas,
+                experienceYears = experienceYears,
+                cityCourt = cityCourt,
+                chamberAddress = chamberAddress,
+                phone = phone,
+                whatsapp = whatsapp,
+                email = email,
+                websiteOrPortal = websiteOrPortal,
+                photoPath = photoPath
+            )
+            _busy.value = false
+            result.fold(
+                onSuccess = { saved ->
+                    val syncNote = if (repository.isCloudConnected()) " & synced live!" else " (Saved on device)"
+                    _feedback.tryEmit("Digital Visiting Card saved$syncNote")
+                    onSaved(saved)
+                },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Could not save visiting card") }
+            )
+        }
+    }
+
+    fun deleteVisitingCard(cardId: String, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            val result = repository.deleteVisitingCard(cardId)
+            result.fold(
+                onSuccess = {
+                    _feedback.tryEmit("Visiting card deleted")
+                    onDone()
+                },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Delete failed") }
+            )
+        }
+    }
+
     // --- TOP 3 FEATURED SUBMISSIONS ---
     fun submitCourtMarriage(
         brideName: String,
@@ -1008,6 +1077,16 @@ class VakilsearchViewModel(
                     _feedback.tryEmit("Consultation $label")
                 },
                 onFailure = { err -> _feedback.tryEmit(err.message ?: "Update failed") }
+            )
+        }
+    }
+
+    fun deleteConsultation(consultationId: String) {
+        viewModelScope.launch {
+            val result = repository.deleteConsultation(consultationId)
+            result.fold(
+                onSuccess = { _feedback.tryEmit("Consultation booking deleted") },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Delete failed") }
             )
         }
     }

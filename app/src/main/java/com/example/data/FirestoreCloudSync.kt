@@ -6,6 +6,7 @@ import com.example.R
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
+import com.google.firebase.firestore.DocumentChange
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -28,6 +29,7 @@ enum class FirestoreOperationType {
 
 data class CloudSyncStatus(
     val isConnected: Boolean = false,
+    val isPublicCatalogSynced: Boolean = false,
     val firebaseEmail: String = "",
     val firebaseUid: String = "",
     val isCloudAdmin: Boolean = false,
@@ -40,7 +42,8 @@ class FirestoreCloudSync(
     private val dao: VakilsearchDao
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val registrations = mutableListOf<ListenerRegistration>()
+    private val publicRegistrations = mutableListOf<ListenerRegistration>()
+    private val privateRegistrations = mutableListOf<ListenerRegistration>()
     private var startedForUid: String? = null
     private var startedAsAdmin: Boolean = false
 
@@ -60,10 +63,19 @@ class FirestoreCloudSync(
     private val authListener = FirebaseAuth.AuthStateListener { auth ->
         val user = auth.currentUser
         if (user == null) {
-            stopListeners()
-            _status.value = CloudSyncStatus(isConnected = false)
+            stopPrivateListeners()
+            _status.value = _status.value.copy(
+                isConnected = false,
+                firebaseEmail = "",
+                firebaseUid = "",
+                isCloudAdmin = false
+            )
+            scope.launch {
+                attachPublicCatalogListeners(forceRestart = false)
+            }
         } else {
             scope.launch {
+                attachPublicCatalogListeners(forceRestart = false)
                 attachListenersForCurrentUser(forceRestart = false)
             }
         }
@@ -71,6 +83,7 @@ class FirestoreCloudSync(
 
     fun start() {
         runCatching {
+            scope.launch { attachPublicCatalogListeners(forceRestart = false) }
             Firebase.auth.addAuthStateListener(authListener)
             if (Firebase.auth.currentUser != null) {
                 scope.launch { attachListenersForCurrentUser(forceRestart = false) }
@@ -82,7 +95,7 @@ class FirestoreCloudSync(
 
     fun stop() {
         runCatching { Firebase.auth.removeAuthStateListener(authListener) }
-        stopListeners()
+        stopAllListeners()
     }
 
     fun isCloudWriteReady(): Boolean = firestore != null && Firebase.auth.currentUser != null
@@ -98,29 +111,15 @@ class FirestoreCloudSync(
         }.getOrDefault(false)
     }
 
-    suspend fun attachListenersForCurrentUser(forceRestart: Boolean = false) {
+    suspend fun attachPublicCatalogListeners(forceRestart: Boolean = false) {
         val db = firestore ?: return
-        val user = runCatching { Firebase.auth.currentUser }.getOrNull() ?: return
-        val email = user.email.orEmpty().trim().lowercase()
-        val isAdmin = resolveIsCloudAdmin(db, user.uid, email)
-
-        if (!forceRestart && startedForUid == user.uid && startedAsAdmin == isAdmin && registrations.isNotEmpty()) {
+        if (!forceRestart && publicRegistrations.isNotEmpty()) {
             return
         }
-        stopListeners()
-        startedForUid = user.uid
-        startedAsAdmin = isAdmin
-        _status.value = CloudSyncStatus(
-            isConnected = true,
-            firebaseEmail = email,
-            firebaseUid = user.uid,
-            isCloudAdmin = isAdmin,
-            lastSyncedAtMillis = System.currentTimeMillis(),
-            lastError = null
-        )
+        stopPublicListeners()
 
-        // 1. App Content Config (Home headlines, banners, Academy poster/title)
-        registrations += db.collection("app_config").document("content")
+        // 1. App Content Config (Home headlines, banners, Academy poster/title, Button controls)
+        publicRegistrations += db.collection("app_config").document("content")
             .addSnapshotListener { snap, err ->
                 if (err != null) {
                     recordListenerError(err, FirestoreOperationType.GET, "app_config/content")
@@ -130,14 +129,14 @@ class FirestoreCloudSync(
                     scope.launch {
                         snap.toAppContentConfig()?.let { cfg ->
                             dao.upsertContentConfig(cfg)
-                            markSynced()
+                            markPublicSynced()
                         }
                     }
                 }
             }
 
         // 2. App Pricing Config (Audio/Video fees, Razorpay, portal URLs)
-        registrations += db.collection("app_config").document("pricing")
+        publicRegistrations += db.collection("app_config").document("pricing")
             .addSnapshotListener { snap, err ->
                 if (err != null) {
                     recordListenerError(err, FirestoreOperationType.GET, "app_config/pricing")
@@ -148,14 +147,115 @@ class FirestoreCloudSync(
                         val existing = dao.getPricingConfig() ?: AppPricingConfig()
                         val merged = snap.toAppPricingConfig(existing)
                         dao.upsertPricingConfig(merged)
-                        markSynced()
+                        markPublicSynced()
                     }
                 }
             }
 
-        // 2b. Admin-only private API keys (only admins listen)
+        // 3. Managed Services catalog
+        publicRegistrations += db.collection("managed_services")
+            .addSnapshotListener { snap, err ->
+                if (err != null) {
+                    recordListenerError(err, FirestoreOperationType.LIST, "managed_services")
+                    return@addSnapshotListener
+                }
+                if (snap != null && !snap.isEmpty) {
+                    scope.launch {
+                        val remoteList = snap.documents.mapNotNull { it.toManagedService() }
+                        val remoteIds = remoteList.map { it.id }.toSet()
+                        remoteList.forEach { dao.upsertManagedService(it) }
+                        if (!snap.metadata.isFromCache || remoteIds.isNotEmpty()) {
+                            val localIds = dao.getAllManagedServiceIds()
+                            localIds.filter { it !in remoteIds }.forEach { dao.deleteManagedServiceById(it) }
+                        }
+                        markPublicSynced()
+                    }
+                }
+            }
+
+        // 4. Dynamic Resources (Courses, FIR Portals, National Legal Services, Home Banners, Court Portals)
+        publicRegistrations += db.collection("dynamic_resources")
+            .addSnapshotListener { snap, err ->
+                if (err != null) {
+                    recordListenerError(err, FirestoreOperationType.LIST, "dynamic_resources")
+                    return@addSnapshotListener
+                }
+                if (snap != null) {
+                    scope.launch {
+                        val remoteList = snap.documents.mapNotNull { it.toDynamicResource() }
+                        val remoteIds = remoteList.map { it.id }.toSet()
+                        remoteList.forEach { dao.upsertDynamicResource(it) }
+                        if (!snap.metadata.isFromCache || remoteIds.isNotEmpty()) {
+                            val localIds = dao.getAllDynamicResourceIds()
+                            localIds.filter { it !in remoteIds }.forEach { dao.deleteDynamicResourceById(it) }
+                        }
+                        markPublicSynced()
+                    }
+                }
+            }
+
+        // 5. Client Reviews
+        publicRegistrations += db.collection("client_reviews")
+            .addSnapshotListener { snap, err ->
+                if (err != null) {
+                    recordListenerError(err, FirestoreOperationType.LIST, "client_reviews")
+                    return@addSnapshotListener
+                }
+                if (snap != null && !snap.isEmpty) {
+                    scope.launch {
+                        snap.documents.mapNotNull { it.toClientReview() }.forEach { dao.insertReview(it) }
+                        markPublicSynced()
+                    }
+                }
+            }
+
+        // 6. Partner Digital Visiting Cards
+        publicRegistrations += db.collection("visiting_cards")
+            .addSnapshotListener { snap, err ->
+                if (err != null) {
+                    recordListenerError(err, FirestoreOperationType.LIST, "visiting_cards")
+                    return@addSnapshotListener
+                }
+                if (snap != null) {
+                    scope.launch {
+                        snap.documentChanges
+                            .filter { it.type == DocumentChange.Type.REMOVED }
+                            .forEach { dao.deleteVisitingCardById(it.document.id) }
+                        snap.documents.mapNotNull { it.toVisitingCard() }.forEach { dao.upsertVisitingCard(it) }
+                        markPublicSynced()
+                    }
+                }
+            }
+    }
+
+    suspend fun attachListenersForCurrentUser(forceRestart: Boolean = false) {
+        if (forceRestart) {
+            attachPublicCatalogListeners(forceRestart = true)
+        }
+        val db = firestore ?: return
+        val user = runCatching { Firebase.auth.currentUser }.getOrNull() ?: return
+        val email = user.email.orEmpty().trim().lowercase()
+        val isAdmin = resolveIsCloudAdmin(db, user.uid, email)
+
+        if (!forceRestart && startedForUid == user.uid && startedAsAdmin == isAdmin && privateRegistrations.isNotEmpty()) {
+            return
+        }
+        stopPrivateListeners()
+        startedForUid = user.uid
+        startedAsAdmin = isAdmin
+        _status.value = _status.value.copy(
+            isConnected = true,
+            isPublicCatalogSynced = true,
+            firebaseEmail = email,
+            firebaseUid = user.uid,
+            isCloudAdmin = isAdmin,
+            lastSyncedAtMillis = System.currentTimeMillis(),
+            lastError = null
+        )
+
+        // 1. Admin-only private API keys (only admins listen)
         if (isAdmin) {
-            registrations += db.collection("admin_secrets").document("integrations")
+            privateRegistrations += db.collection("admin_secrets").document("integrations")
                 .addSnapshotListener { snap, err ->
                     if (err != null) {
                         recordListenerError(err, FirestoreOperationType.GET, "admin_secrets/integrations")
@@ -177,27 +277,8 @@ class FirestoreCloudSync(
                 }
         }
 
-        // 3. Managed Services catalog
-        registrations += db.collection("managed_services")
-            .addSnapshotListener { snap, err ->
-                if (err != null) {
-                    recordListenerError(err, FirestoreOperationType.LIST, "managed_services")
-                    return@addSnapshotListener
-                }
-                if (snap != null && !snap.isEmpty) {
-                    scope.launch {
-                        val remoteList = snap.documents.mapNotNull { it.toManagedService() }
-                        val remoteIds = remoteList.map { it.id }.toSet()
-                        remoteList.forEach { dao.upsertManagedService(it) }
-                        val localIds = dao.getAllManagedServiceIds()
-                        localIds.filter { it !in remoteIds }.forEach { dao.deleteManagedServiceById(it) }
-                        markSynced()
-                    }
-                }
-            }
-
-        // 4. Verified & Pending Professionals (Advocates, CA, CS)
-        registrations += db.collection("professionals")
+        // 2. Verified & Pending Professionals (Advocates, CA, CS)
+        privateRegistrations += db.collection("professionals")
             .addSnapshotListener { snap, err ->
                 if (err != null) {
                     recordListenerError(err, FirestoreOperationType.LIST, "professionals")
@@ -208,81 +289,53 @@ class FirestoreCloudSync(
                         val remoteList = snap.documents.mapNotNull { it.toProfessional() }
                         val remoteIds = remoteList.map { it.id }.toSet()
                         remoteList.forEach { dao.upsertProfessional(it) }
-                        val localIds = dao.getAllProfessionalIds()
-                        localIds.filter { it !in remoteIds }.forEach { dao.deleteProfessionalById(it) }
-                        markSynced()
-                    }
-                }
-            }
-
-        // 5. Dynamic Resources (Courses, FIR Portals, National Legal Services, Home Banners)
-        registrations += db.collection("dynamic_resources")
-            .addSnapshotListener { snap, err ->
-                if (err != null) {
-                    recordListenerError(err, FirestoreOperationType.LIST, "dynamic_resources")
-                    return@addSnapshotListener
-                }
-                if (snap != null) {
-                    scope.launch {
-                        val remoteList = snap.documents.mapNotNull { it.toDynamicResource() }
-                        val remoteIds = remoteList.map { it.id }.toSet()
-                        remoteList.forEach { dao.upsertDynamicResource(it) }
                         if (!snap.metadata.isFromCache || remoteIds.isNotEmpty()) {
-                            val localIds = dao.getAllDynamicResourceIds()
-                            localIds.filter { it !in remoteIds }.forEach { dao.deleteDynamicResourceById(it) }
+                            val localIds = dao.getAllProfessionalIds()
+                            localIds.filter { it !in remoteIds }.forEach { dao.deleteProfessionalById(it) }
                         }
                         markSynced()
                     }
                 }
             }
 
-        // 6. Client Reviews
-        registrations += db.collection("client_reviews")
-            .addSnapshotListener { snap, err ->
-                if (err != null) {
-                    recordListenerError(err, FirestoreOperationType.LIST, "client_reviews")
-                    return@addSnapshotListener
-                }
-                if (snap != null && !snap.isEmpty) {
-                    scope.launch {
-                        snap.documents.mapNotNull { it.toClientReview() }.forEach { dao.insertReview(it) }
-                        markSynced()
-                    }
-                }
-            }
-
-        // 7. Service Applications (all for Admin, own userId for regular Users)
+        // 3. Service Applications (all for Admin, own userId for regular Users)
         val appsQuery = if (isAdmin) {
             db.collection("service_applications")
         } else {
             db.collection("service_applications").whereEqualTo("userId", user.uid)
         }
-        registrations += appsQuery.addSnapshotListener { snap, err ->
+        privateRegistrations += appsQuery.addSnapshotListener { snap, err ->
             if (err != null) {
                 recordListenerError(err, FirestoreOperationType.LIST, "service_applications")
                 return@addSnapshotListener
             }
-            if (snap != null && !snap.isEmpty) {
+            if (snap != null) {
                 scope.launch {
+                    snap.documentChanges
+                        .filter { it.type == DocumentChange.Type.REMOVED }
+                        .forEach { dao.deleteApplicationById(it.document.id) }
                     snap.documents.mapNotNull { it.toServiceApplication() }.forEach { dao.insertApplication(it) }
                     markSynced()
                 }
             }
         }
 
-        // 8. Expert Consultations (all for Admin, own userId for regular Users)
+        // 4. Expert Consultations (all for Admin, own userId for regular Users)
         val consultQuery = if (isAdmin) {
             db.collection("expert_consultations")
         } else {
             db.collection("expert_consultations").whereEqualTo("userId", user.uid)
         }
-        registrations += consultQuery.addSnapshotListener { snap, err ->
+        privateRegistrations += consultQuery.addSnapshotListener { snap, err ->
             if (err != null) {
                 recordListenerError(err, FirestoreOperationType.LIST, "expert_consultations")
                 return@addSnapshotListener
             }
-            if (snap != null && !snap.isEmpty) {
+            if (snap != null) {
                 scope.launch {
+                    snap.documentChanges
+                        .filter { it.type == DocumentChange.Type.REMOVED }
+                        .forEach { dao.deleteConsultationById(it.document.id) }
                     snap.documents.mapNotNull { it.toExpertConsultation() }.forEach { dao.insertConsultation(it) }
                     markSynced()
                 }
@@ -333,6 +386,7 @@ class FirestoreCloudSync(
         dao.getAllManagedServicesOnce().forEach { pushManagedService(it).getOrThrow(); count++ }
         dao.getAllProfessionalsOnce().forEach { pushProfessional(it).getOrThrow(); count++ }
         dao.getAllDynamicResourcesOnce().forEach { pushDynamicResource(it).getOrThrow(); count++ }
+        dao.getAllVisitingCardsOnce().forEach { pushVisitingCard(it).getOrThrow(); count++ }
         markSynced()
         Result.success(count)
     } catch (e: CancellationException) {
@@ -360,6 +414,7 @@ class FirestoreCloudSync(
                 "academyBannerPath" to config.academyBannerPath.take(250_000),
                 "academyTitle" to config.academyTitle.take(80),
                 "academySubtitle" to config.academySubtitle.take(160),
+                "buttonConfigJson" to config.buttonConfigJson.take(16_000),
                 "updatedAtMillis" to config.updatedAtMillis,
                 "updatedAt" to FieldValue.serverTimestamp()
             )
@@ -509,7 +564,7 @@ class FirestoreCloudSync(
         val db = firestore ?: return Result.success(Unit)
         if (Firebase.auth.currentUser == null) return Result.success(Unit)
         return try {
-            val safeType = if (res.resourceType in listOf("COURSE", "FIR_PORTAL", "LEGAL_SERVICE", "HOME_BANNER")) {
+            val safeType = if (res.resourceType in listOf("COURSE", "FIR_PORTAL", "LEGAL_SERVICE", "HOME_BANNER", "COURT_PORTAL")) {
                 res.resourceType
             } else {
                 "COURSE"
@@ -547,6 +602,54 @@ class FirestoreCloudSync(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, FirestoreOperationType.DELETE, "dynamic_resources/$resourceId")
+        }
+    }
+
+    suspend fun pushVisitingCard(card: VisitingCardEntity): Result<Unit> {
+        val db = firestore ?: return Result.success(Unit)
+        val uid = Firebase.auth.currentUser?.uid ?: return Result.success(Unit)
+        return try {
+            val data = mapOf(
+                "id" to card.id.take(80),
+                "ownerUid" to card.ownerUid.ifBlank { uid }.take(128),
+                "fullName" to card.fullName.take(120),
+                "designation" to card.designation.take(120),
+                "enrollmentNumber" to card.enrollmentNumber.take(60),
+                "barCouncilOrFirm" to card.barCouncilOrFirm.take(140),
+                "practiceAreas" to card.practiceAreas.take(200),
+                "experienceYears" to card.experienceYears.coerceIn(0, 80),
+                "cityCourt" to card.cityCourt.take(120),
+                "chamberAddress" to card.chamberAddress.take(240),
+                "phone" to card.phone.take(30),
+                "whatsapp" to card.whatsapp.take(30),
+                "email" to card.email.take(160),
+                "websiteOrPortal" to card.websiteOrPortal.take(300),
+                "photoPath" to card.photoPath.take(250_000),
+                "isVerified" to card.isVerified,
+                "updatedAtMillis" to card.updatedAtMillis,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            db.collection("visiting_cards").document(card.id).set(data).await()
+            markSynced()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, FirestoreOperationType.WRITE, "visiting_cards/${card.id}")
+        }
+    }
+
+    suspend fun deleteVisitingCard(cardId: String): Result<Unit> {
+        val db = firestore ?: return Result.success(Unit)
+        if (Firebase.auth.currentUser == null) return Result.success(Unit)
+        return try {
+            db.collection("visiting_cards").document(cardId).delete().await()
+            markSynced()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, FirestoreOperationType.DELETE, "visiting_cards/$cardId")
         }
     }
 
@@ -667,6 +770,20 @@ class FirestoreCloudSync(
         }
     }
 
+    suspend fun deleteExpertConsultation(consultationId: String): Result<Unit> {
+        val db = firestore ?: return Result.success(Unit)
+        if (Firebase.auth.currentUser == null) return Result.success(Unit)
+        return try {
+            db.collection("expert_consultations").document(consultationId).delete().await()
+            markSynced()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, FirestoreOperationType.DELETE, "expert_consultations/$consultationId")
+        }
+    }
+
     suspend fun pushUserProfile(profile: UserProfile): Result<Unit> {
         val db = firestore ?: return Result.success(Unit)
         val uid = Firebase.auth.currentUser?.uid ?: return Result.success(Unit)
@@ -710,6 +827,7 @@ class FirestoreCloudSync(
             academyBannerPath = getString("academyBannerPath") ?: "",
             academyTitle = getString("academyTitle") ?: "VakeelDesk Academy",
             academySubtitle = getString("academySubtitle") ?: "DBRAU BA.LL.B • ₹2,000/mo EMI • Free Hostel",
+            buttonConfigJson = getString("buttonConfigJson") ?: "",
             updatedAtMillis = getLong("updatedAtMillis") ?: System.currentTimeMillis()
         )
     }.getOrNull()
@@ -845,19 +963,61 @@ class FirestoreCloudSync(
         )
     }.getOrNull()
 
-    private fun markSynced() {
+    private fun DocumentSnapshot.toVisitingCard(): VisitingCardEntity? = runCatching {
+        val docId = getString("id")?.takeIf { it.isNotBlank() } ?: id
+        VisitingCardEntity(
+            id = docId,
+            ownerUid = getString("ownerUid") ?: "",
+            fullName = getString("fullName") ?: return null,
+            designation = getString("designation") ?: "ADVOCATE & LEGAL CONSULTANT",
+            enrollmentNumber = getString("enrollmentNumber") ?: "",
+            barCouncilOrFirm = getString("barCouncilOrFirm") ?: "",
+            practiceAreas = getString("practiceAreas") ?: "",
+            experienceYears = (getLong("experienceYears") ?: 5L).toInt().coerceIn(0, 80),
+            cityCourt = getString("cityCourt") ?: "",
+            chamberAddress = getString("chamberAddress") ?: "",
+            phone = getString("phone") ?: "",
+            whatsapp = getString("whatsapp") ?: "",
+            email = getString("email") ?: "",
+            websiteOrPortal = getString("websiteOrPortal") ?: "",
+            photoPath = getString("photoPath") ?: "",
+            isVerified = getBoolean("isVerified") ?: false,
+            updatedAtMillis = getLong("updatedAtMillis") ?: System.currentTimeMillis()
+        )
+    }.getOrNull()
+
+    private fun markPublicSynced() {
         _status.value = _status.value.copy(
-            isConnected = true,
+            isPublicCatalogSynced = true,
             lastSyncedAtMillis = System.currentTimeMillis(),
             lastError = null
         )
     }
 
-    private fun stopListeners() {
-        registrations.forEach { runCatching { it.remove() } }
-        registrations.clear()
+    private fun markSynced() {
+        _status.value = _status.value.copy(
+            isConnected = true,
+            isPublicCatalogSynced = true,
+            lastSyncedAtMillis = System.currentTimeMillis(),
+            lastError = null
+        )
+    }
+
+    private fun stopPublicListeners() {
+        publicRegistrations.forEach { runCatching { it.remove() } }
+        publicRegistrations.clear()
+    }
+
+    private fun stopPrivateListeners() {
+        privateRegistrations.forEach { runCatching { it.remove() } }
+        privateRegistrations.clear()
         startedForUid = null
         startedAsAdmin = false
+    }
+
+    private fun stopAllListeners() {
+        stopPublicListeners()
+        stopPrivateListeners()
     }
 
     private fun recordListenerError(error: Exception, op: FirestoreOperationType, path: String) {

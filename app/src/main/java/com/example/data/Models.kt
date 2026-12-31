@@ -3,6 +3,8 @@ package com.example.data
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import org.json.JSONArray
+import org.json.JSONObject
 
 // --- ROOM LOCAL SQLITE ENTITIES ---
 
@@ -109,13 +111,95 @@ data class AppContentConfig(
     val academyBannerPath: String = "",
     val academyTitle: String = "VakeelDesk Academy",
     val academySubtitle: String = "DBRAU BA.LL.B • ₹2,000/mo EMI • Free Hostel",
+    val buttonConfigJson: String = "",
     val updatedAtMillis: Long = System.currentTimeMillis()
 )
+
+data class AppButtonControlConfig(
+    val enotaryUrl: String = DEFAULT_ENOTARY_URL,
+    val docDispatchUrl: String = DEFAULT_DOC_DISPATCH_URL,
+    val lawyersLoanUrl: String = DEFAULT_LAWYERS_LOAN_URL,
+    val healthWellnessUrl: String = DEFAULT_HEALTH_WELLNESS_URL,
+    val lawMartUrl: String = DEFAULT_LAWMART_URL,
+    val propertyVerifyUrl: String = "",
+    val labels: Map<String, String> = emptyMap(),
+    val hiddenKeys: Set<String> = emptySet()
+) {
+    fun isVisible(key: String): Boolean = key !in hiddenKeys
+
+    fun labelFor(key: String, defaultLabel: String): String =
+        labels[key]?.takeIf { it.isNotBlank() } ?: defaultLabel
+
+    fun toJsonString(): String = JSONObject().apply {
+        put("enotaryUrl", enotaryUrl.trim())
+        put("docDispatchUrl", docDispatchUrl.trim())
+        put("lawyersLoanUrl", lawyersLoanUrl.trim())
+        put("healthWellnessUrl", healthWellnessUrl.trim())
+        put("lawMartUrl", lawMartUrl.trim())
+        put("propertyVerifyUrl", propertyVerifyUrl.trim())
+        put("labels", JSONObject().apply {
+            labels.forEach { (k, v) ->
+                if (k.isNotBlank() && v.isNotBlank()) put(k.trim(), v.trim())
+            }
+        })
+        put("hiddenKeys", JSONArray().apply {
+            hiddenKeys.filter { it.isNotBlank() }.forEach { put(it.trim()) }
+        })
+    }.toString()
+
+    companion object {
+        const val DEFAULT_ENOTARY_URL = "https://enotary.tech/notarise"
+        const val DEFAULT_DOC_DISPATCH_URL = "https://app.indiapost.gov.in/customer-selfservice/login"
+        const val DEFAULT_LAWYERS_LOAN_URL = "https://www.bajajfinserv.in/loan-for-lawyers"
+        const val DEFAULT_HEALTH_WELLNESS_URL = "https://esanjeevani.mohfw.gov.in/#/patient/signin"
+        const val DEFAULT_LAWMART_URL = "https://www.lawmart.in/"
+
+        fun fromJson(raw: String?): AppButtonControlConfig {
+            if (raw.isNullOrBlank()) return AppButtonControlConfig()
+            return runCatching {
+                val obj = JSONObject(raw)
+                val labelsObj = obj.optJSONObject("labels")
+                val labelsMap = buildMap {
+                    if (labelsObj != null) {
+                        val keys = labelsObj.keys()
+                        while (keys.hasNext()) {
+                            val k = keys.next()
+                            val v = labelsObj.optString(k, "").trim()
+                            if (k.isNotBlank() && v.isNotBlank()) put(k, v)
+                        }
+                    }
+                }
+                val hiddenArr = obj.optJSONArray("hiddenKeys")
+                val hiddenSet = buildSet {
+                    if (hiddenArr != null) {
+                        for (i in 0 until hiddenArr.length()) {
+                            val item = hiddenArr.optString(i, "").trim()
+                            if (item.isNotEmpty()) add(item)
+                        }
+                    }
+                }
+                AppButtonControlConfig(
+                    enotaryUrl = obj.optString("enotaryUrl", "").trim().ifBlank { DEFAULT_ENOTARY_URL },
+                    docDispatchUrl = obj.optString("docDispatchUrl", "").trim().ifBlank { DEFAULT_DOC_DISPATCH_URL },
+                    lawyersLoanUrl = obj.optString("lawyersLoanUrl", "").trim().ifBlank { DEFAULT_LAWYERS_LOAN_URL },
+                    healthWellnessUrl = obj.optString("healthWellnessUrl", "").trim().ifBlank { DEFAULT_HEALTH_WELLNESS_URL },
+                    lawMartUrl = obj.optString("lawMartUrl", "").trim().ifBlank { DEFAULT_LAWMART_URL },
+                    propertyVerifyUrl = obj.optString("propertyVerifyUrl", "").trim(),
+                    labels = labelsMap,
+                    hiddenKeys = hiddenSet
+                )
+            }.getOrDefault(AppButtonControlConfig())
+        }
+    }
+}
+
+fun AppContentConfig.parsedButtonControl(): AppButtonControlConfig =
+    AppButtonControlConfig.fromJson(buttonConfigJson)
 
 @Entity(tableName = "dynamic_resources")
 data class DynamicResourceEntity(
     @PrimaryKey val id: String,
-    val resourceType: String, // COURSE, FIR_PORTAL, LEGAL_SERVICE, HOME_BANNER
+    val resourceType: String, // COURSE, FIR_PORTAL, LEGAL_SERVICE, HOME_BANNER, COURT_PORTAL
     val title: String,
     val subtitle: String,
     val badge: String = "OFFICIAL",
@@ -123,6 +207,27 @@ data class DynamicResourceEntity(
     val imagePath: String = "",
     val highlighted: Boolean = false,
     val createdAtMillis: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "visiting_cards")
+data class VisitingCardEntity(
+    @PrimaryKey val id: String,
+    val ownerUid: String = "",
+    val fullName: String,
+    val designation: String = "ADVOCATE & LEGAL CONSULTANT",
+    val enrollmentNumber: String = "",
+    val barCouncilOrFirm: String = "",
+    val practiceAreas: String = "",
+    val experienceYears: Int = 5,
+    val cityCourt: String = "",
+    val chamberAddress: String = "",
+    val phone: String = "",
+    val whatsapp: String = "",
+    val email: String = "",
+    val websiteOrPortal: String = "",
+    val photoPath: String = "",
+    val isVerified: Boolean = false,
+    val updatedAtMillis: Long = System.currentTimeMillis()
 )
 
 @Entity(tableName = "user_profile")

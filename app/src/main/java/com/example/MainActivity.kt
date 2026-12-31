@@ -90,6 +90,7 @@ import com.example.data.VakilsearchDatabase
 import com.example.data.VakilsearchRepository
 import com.example.data.VerificationStatus
 import com.example.data.configureAppCheck
+import com.example.data.parsedButtonControl
 import com.example.ui.components.AdvocatePartnerLeadsSheet
 import com.example.ui.components.AiLegalAssistantSheet
 import com.example.ui.components.BciDisclaimerGateScreen
@@ -102,6 +103,7 @@ import com.example.ui.components.MatchEnquirySheet
 import com.example.ui.components.NameAndTrademarkCheckerSheet
 import com.example.ui.components.NationalLegalServicesSheet
 import com.example.ui.components.OfficialFirDirectorySheet
+import com.example.ui.components.PartnerVisitingCardSheet
 import com.example.ui.components.PendingRazorpayPayment
 import com.example.ui.components.PropertyRegistrationSheet
 import com.example.ui.components.PropertyVerificationSheet
@@ -195,6 +197,7 @@ private fun VakeelDeskAppRoot() {
     val caCsCatalog by viewModel.caCsCatalog.collectAsStateWithLifecycle()
     val directoryAdvocates by viewModel.directoryAdvocates.collectAsStateWithLifecycle()
     val reviews by viewModel.reviews.collectAsStateWithLifecycle()
+    val visitingCards by viewModel.visitingCards.collectAsStateWithLifecycle()
 
     val profileState by viewModel.userProfileState.collectAsStateWithLifecycle()
     val applicationsState by viewModel.applicationsState.collectAsStateWithLifecycle()
@@ -342,6 +345,7 @@ private fun VakeelDeskAppRoot() {
             var showEsahayakStampSheet by remember { mutableStateOf(false) }
             var showFirDirectorySheet by remember { mutableStateOf(false) }
             var showNationalLegalServicesSheet by remember { mutableStateOf(false) }
+            var showVisitingCardCreatorSheet by remember { mutableStateOf(false) }
             var stampPrefillFirstParty by remember { mutableStateOf("") }
             var stampPrefillSecondParty by remember { mutableStateOf("") }
             var stampPrefillPhone by remember { mutableStateOf("") }
@@ -455,17 +459,20 @@ private fun VakeelDeskAppRoot() {
                                         verifiedTicketAdvocates = allProfessionals.filter {
                                             it.verificationStatus == VerificationStatus.APPROVED.key && it.isTicketVerified
                                         },
+                                        visitingCards = visitingCards,
                                         onOpenCourtMarriage = { showCourtMarriageSheet = true },
                                         onOpenRentAgreement = { showRentAgreementSheet = true },
                                         onOpenVehicleChallan = { showVehicleChallanSheet = true },
                                         onOpenPropertyRegistration = { showPropertyRegistrationSheet = true },
                                         onOpenPropertyVerification = { showPropertyVerificationSheet = true },
                                         onOpenEnotary = {
+                                            val enotaryUrl = contentConfig.parsedButtonControl().enotaryUrl
+                                                .ifBlank { "https://enotary.tech/notarise" }
                                             runCatching {
                                                 uiContext.startActivity(
                                                     android.content.Intent(
                                                         android.content.Intent.ACTION_VIEW,
-                                                        android.net.Uri.parse("https://enotary.tech/notarise")
+                                                        android.net.Uri.parse(enotaryUrl)
                                                     )
                                                 )
                                             }
@@ -546,6 +553,7 @@ private fun VakeelDeskAppRoot() {
                                             stampPrefillStateCode = "DL"
                                             showEsahayakStampSheet = true
                                         },
+                                        onOpenVisitingCard = { showVisitingCardCreatorSheet = true },
                                         onOpenFirDirectory = { showFirDirectorySheet = true },
                                         onOpenNationalLegalServices = { showNationalLegalServicesSheet = true },
                                         onShowMessage = { msg ->
@@ -665,7 +673,9 @@ private fun VakeelDeskAppRoot() {
                                         },
                                         onRescheduleConsultation = { id, newDate, newSlot ->
                                             viewModel.rescheduleConsultation(id, newDate, newSlot)
-                                        }
+                                        },
+                                        visitingCardsCount = visitingCards.size,
+                                        onOpenVisitingCard = { showVisitingCardCreatorSheet = true }
                                     )
 
                                     MainTab.FILINGS -> FilingsScreen(
@@ -674,6 +684,7 @@ private fun VakeelDeskAppRoot() {
                                         applicationsState = applicationsState,
                                         compliancesState = compliancesState,
                                         trackedCasesState = trackedCasesState,
+                                        courtPortals = dynamicResources.filter { it.resourceType == "COURT_PORTAL" },
                                         courtsApiBaseUrl = pricingConfig.courtsApiBaseUrl,
                                         courtsApiKey = pricingConfig.courtsApiKey,
                                         eciSearchResults = eciSearchResults,
@@ -733,6 +744,7 @@ private fun VakeelDeskAppRoot() {
                                         professionals = allProfessionals,
                                         applications = applications,
                                         consultations = consultations,
+                                        visitingCards = visitingCards,
                                         isBusy = isBusy,
                                         onUpdatePricingConfig = { audio, video, rentUrl, courtsUrl, courtsKey, stampKey, rzpKey, rzpLink ->
                                             viewModel.adminUpdatePricingConfig(
@@ -828,6 +840,13 @@ private fun VakeelDeskAppRoot() {
                                             viewModel.adminDeleteDynamicResource(resId)
                                         },
                                         onAdvanceApplication = { app -> viewModel.advanceApplicationStage(app) },
+                                        onCancelApplication = { id -> viewModel.cancelApplication(id) },
+                                        onDeleteApplication = { id -> viewModel.deleteApplication(id) },
+                                        onCompleteConsultation = { id -> viewModel.updateConsultationStatus(id, "COMPLETED") },
+                                        onCancelConsultation = { id -> viewModel.updateConsultationStatus(id, "CANCELLED") },
+                                        onDeleteConsultation = { id -> viewModel.deleteConsultation(id) },
+                                        onOpenVisitingCardCreator = { showVisitingCardCreatorSheet = true },
+                                        onDeleteVisitingCard = { id -> viewModel.deleteVisitingCard(id) },
                                         onLogout = if (isAdminOnlyBuild) { { viewModel.logout() } } else null,
                                         isMainAdmin = isMainAdmin,
                                         adminAccounts = adminAccounts,
@@ -1385,6 +1404,35 @@ private fun VakeelDeskAppRoot() {
                 NationalLegalServicesSheet(
                     customLegalServices = dynamicResources.filter { it.resourceType == "LEGAL_SERVICE" },
                     onDismiss = { showNationalLegalServicesSheet = false }
+                )
+            }
+
+            if (showVisitingCardCreatorSheet) {
+                PartnerVisitingCardSheet(
+                    cards = visitingCards,
+                    activeSession = activeSession,
+                    isBusy = isBusy,
+                    onSaveCard = { id, fullName, designation, enrollmentNo, barFirm, practice, expYears, cityCourt, chamber, phone, wa, email, web, photo, onSaved ->
+                        viewModel.saveVisitingCard(
+                            id = id,
+                            fullName = fullName,
+                            designation = designation,
+                            enrollmentNumber = enrollmentNo,
+                            barCouncilOrFirm = barFirm,
+                            practiceAreas = practice,
+                            experienceYears = expYears,
+                            cityCourt = cityCourt,
+                            chamberAddress = chamber,
+                            phone = phone,
+                            whatsapp = wa,
+                            email = email,
+                            websiteOrPortal = web,
+                            photoPath = photo,
+                            onSaved = onSaved
+                        )
+                    },
+                    onDeleteCard = { cardId -> viewModel.deleteVisitingCard(cardId) },
+                    onDismiss = { showVisitingCardCreatorSheet = false }
                 )
             }
 

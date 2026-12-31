@@ -67,10 +67,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.AppButtonControlConfig
 import com.example.data.AppContentConfig
 import com.example.data.DynamicResourceEntity
 import com.example.data.ExpertRole
 import com.example.data.ProfessionalProfileEntity
+import com.example.data.parsedButtonControl
 import com.example.ui.theme.LuxuryBorderSubtle
 import com.example.ui.theme.LuxuryGold
 import com.example.ui.theme.LuxuryGoldLight
@@ -118,6 +120,22 @@ fun AdminContentUploadTab(
     var academyTitle by remember(contentConfig.updatedAtMillis) { mutableStateOf(contentConfig.academyTitle) }
     var academySubtitle by remember(contentConfig.updatedAtMillis) { mutableStateOf(contentConfig.academySubtitle) }
 
+    val initialButtons = remember(contentConfig.updatedAtMillis, contentConfig.buttonConfigJson) {
+        contentConfig.parsedButtonControl()
+    }
+    var enotaryUrl by remember(contentConfig.updatedAtMillis, contentConfig.buttonConfigJson) { mutableStateOf(initialButtons.enotaryUrl) }
+    var docDispatchUrl by remember(contentConfig.updatedAtMillis, contentConfig.buttonConfigJson) { mutableStateOf(initialButtons.docDispatchUrl) }
+    var lawyersLoanUrl by remember(contentConfig.updatedAtMillis, contentConfig.buttonConfigJson) { mutableStateOf(initialButtons.lawyersLoanUrl) }
+    var healthWellnessUrl by remember(contentConfig.updatedAtMillis, contentConfig.buttonConfigJson) { mutableStateOf(initialButtons.healthWellnessUrl) }
+    var lawMartUrl by remember(contentConfig.updatedAtMillis, contentConfig.buttonConfigJson) { mutableStateOf(initialButtons.lawMartUrl) }
+    var propertyVerifyUrl by remember(contentConfig.updatedAtMillis, contentConfig.buttonConfigJson) { mutableStateOf(initialButtons.propertyVerifyUrl) }
+    var hiddenKeys by remember(contentConfig.updatedAtMillis, contentConfig.buttonConfigJson) { mutableStateOf(initialButtons.hiddenKeys) }
+    var labelEnotary by remember(contentConfig.updatedAtMillis, contentConfig.buttonConfigJson) { mutableStateOf(initialButtons.labels["tool_enotary"].orEmpty()) }
+    var labelDocDispatch by remember(contentConfig.updatedAtMillis, contentConfig.buttonConfigJson) { mutableStateOf(initialButtons.labels["eco_doc_dispatch"].orEmpty()) }
+    var labelPropertyVerify by remember(contentConfig.updatedAtMillis, contentConfig.buttonConfigJson) { mutableStateOf(initialButtons.labels["tool_property_verify"].orEmpty()) }
+    var labelDigitalCard by remember(contentConfig.updatedAtMillis, contentConfig.buttonConfigJson) { mutableStateOf(initialButtons.labels["tool_visiting_card"].orEmpty()) }
+    var showButtonControlCard by remember { mutableStateOf(false) }
+
     var editingResource by remember { mutableStateOf<DynamicResourceEntity?>(null) }
     var showResourceDialog by remember { mutableStateOf(false) }
     var resourceFilter by remember { mutableStateOf("ALL") }
@@ -134,6 +152,7 @@ fun AdminContentUploadTab(
 
     val resourceTypes = listOf(
         "ALL" to "All",
+        "COURT_PORTAL" to "Courts",
         "COURSE" to "Courses",
         "FIR_PORTAL" to "FIR Portals",
         "LEGAL_SERVICE" to "Legal Portals",
@@ -392,6 +411,166 @@ fun AdminContentUploadTab(
                         modifier = Modifier.fillMaxWidth()
                     )
 
+                    // Expandable Home Buttons, Links & Visibility Control
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFFF6F9FF),
+                        border = BorderStroke(1.dp, LuxuryRoyalBlue.copy(alpha = 0.28f)),
+                        onClick = { showButtonControlCard = !showButtonControlCard },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("admin_toggle_button_control")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Home Buttons, Links & Visibility Control",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = LuxuryNavyPrimary
+                                )
+                                Text(
+                                    text = "Edit eNotary, Doc. Dispatch, Property Verify URLs & show/hide buttons",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = LuxuryNavySecondary.copy(alpha = 0.72f)
+                                )
+                            }
+                            Text(
+                                text = if (showButtonControlCard) "Hide" else "Configure",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = LuxuryRoyalBlue
+                            )
+                        }
+                    }
+
+                    if (showButtonControlCard) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(Color(0xFFF9FBFF), RoundedCornerShape(12.dp))
+                                .padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = docDispatchUrl,
+                                onValueChange = { docDispatchUrl = it },
+                                label = { Text("Doc. Dispatch Official URL") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            OutlinedTextField(
+                                value = enotaryUrl,
+                                onValueChange = { enotaryUrl = it },
+                                label = { Text("eNotary Portal URL") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            OutlinedTextField(
+                                value = propertyVerifyUrl,
+                                onValueChange = { propertyVerifyUrl = it },
+                                label = { Text("Custom Property Verify URL (optional)") },
+                                placeholder = { Text("Leave blank to open built-in 83-portal directory") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedTextField(
+                                    value = lawyersLoanUrl,
+                                    onValueChange = { lawyersLoanUrl = it },
+                                    label = { Text("Lawyer's Loan URL") },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                OutlinedTextField(
+                                    value = lawMartUrl,
+                                    onValueChange = { lawMartUrl = it },
+                                    label = { Text("LawMart URL") },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            OutlinedTextField(
+                                value = healthWellnessUrl,
+                                onValueChange = { healthWellnessUrl = it },
+                                label = { Text("Health & Wellness URL") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedTextField(
+                                    value = labelPropertyVerify,
+                                    onValueChange = { labelPropertyVerify = it },
+                                    label = { Text("Label: Property Verify") },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                OutlinedTextField(
+                                    value = labelEnotary,
+                                    onValueChange = { labelEnotary = it },
+                                    label = { Text("Label: eNotary") },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedTextField(
+                                    value = labelDocDispatch,
+                                    onValueChange = { labelDocDispatch = it },
+                                    label = { Text("Label: Doc Dispatch") },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                OutlinedTextField(
+                                    value = labelDigitalCard,
+                                    onValueChange = { labelDigitalCard = it },
+                                    label = { Text("Label: Digital Card") },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            Text(
+                                text = "Show / Hide Home Tiles",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = LuxuryNavyPrimary
+                            )
+                            val toggleDefs = listOf(
+                                "qa_advocates" to "Advocates",
+                                "qa_cacs" to "CA / CS",
+                                "qa_drafts" to "Drafts",
+                                "qa_case_track" to "Case Track",
+                                "tool_property_verify" to "Property Verify",
+                                "tool_enotary" to "eNotary",
+                                "tool_estamp" to "e-Stamp",
+                                "tool_visiting_card" to "Digital Card",
+                                "eco_lawyers_loan" to "Lawyer's Loan",
+                                "eco_doc_dispatch" to "Doc. Dispatch",
+                                "eco_health_wellness" to "Health & Wellness",
+                                "eco_lawmart_store" to "LawMart Store"
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                toggleDefs.forEach { (key, title) ->
+                                    val isVisible = key !in hiddenKeys
+                                    FilterChip(
+                                        selected = isVisible,
+                                        onClick = {
+                                            hiddenKeys = if (isVisible) hiddenKeys + key else hiddenKeys - key
+                                        },
+                                        label = { Text(if (isVisible) "✓ $title" else "Hidden: $title", fontSize = 11.sp) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -399,6 +578,7 @@ fun AdminContentUploadTab(
                         OutlinedButton(
                             onClick = {
                                 val reset = AppContentConfig()
+                                val defButtons = AppButtonControlConfig()
                                 heroHeadline = reset.heroHeadline
                                 heroHighlight = reset.heroHighlightWord
                                 heroSubtitle = reset.heroSubtitle
@@ -411,6 +591,17 @@ fun AdminContentUploadTab(
                                 academyBannerPath = ""
                                 academyTitle = reset.academyTitle
                                 academySubtitle = reset.academySubtitle
+                                enotaryUrl = defButtons.enotaryUrl
+                                docDispatchUrl = defButtons.docDispatchUrl
+                                lawyersLoanUrl = defButtons.lawyersLoanUrl
+                                healthWellnessUrl = defButtons.healthWellnessUrl
+                                lawMartUrl = defButtons.lawMartUrl
+                                propertyVerifyUrl = ""
+                                hiddenKeys = emptySet()
+                                labelEnotary = ""
+                                labelDocDispatch = ""
+                                labelPropertyVerify = ""
+                                labelDigitalCard = ""
                                 onSaveContentConfig(reset)
                             },
                             modifier = Modifier
@@ -421,6 +612,22 @@ fun AdminContentUploadTab(
                         }
                         Button(
                             onClick = {
+                                val labelMap = buildMap {
+                                    if (labelEnotary.isNotBlank()) put("tool_enotary", labelEnotary.trim())
+                                    if (labelDocDispatch.isNotBlank()) put("eco_doc_dispatch", labelDocDispatch.trim())
+                                    if (labelPropertyVerify.isNotBlank()) put("tool_property_verify", labelPropertyVerify.trim())
+                                    if (labelDigitalCard.isNotBlank()) put("tool_visiting_card", labelDigitalCard.trim())
+                                }
+                                val encodedButtons = AppButtonControlConfig(
+                                    enotaryUrl = enotaryUrl.trim().ifBlank { AppButtonControlConfig.DEFAULT_ENOTARY_URL },
+                                    docDispatchUrl = docDispatchUrl.trim().ifBlank { AppButtonControlConfig.DEFAULT_DOC_DISPATCH_URL },
+                                    lawyersLoanUrl = lawyersLoanUrl.trim().ifBlank { AppButtonControlConfig.DEFAULT_LAWYERS_LOAN_URL },
+                                    healthWellnessUrl = healthWellnessUrl.trim().ifBlank { AppButtonControlConfig.DEFAULT_HEALTH_WELLNESS_URL },
+                                    lawMartUrl = lawMartUrl.trim().ifBlank { AppButtonControlConfig.DEFAULT_LAWMART_URL },
+                                    propertyVerifyUrl = propertyVerifyUrl.trim(),
+                                    labels = labelMap,
+                                    hiddenKeys = hiddenKeys
+                                ).toJsonString()
                                 onSaveContentConfig(
                                     contentConfig.copy(
                                         heroHeadline = heroHeadline,
@@ -434,7 +641,8 @@ fun AdminContentUploadTab(
                                         liveAnnouncement = liveAnnouncement,
                                         academyBannerPath = academyBannerPath,
                                         academyTitle = academyTitle,
-                                        academySubtitle = academySubtitle
+                                        academySubtitle = academySubtitle,
+                                        buttonConfigJson = encodedButtons
                                     )
                                 )
                             },
@@ -689,6 +897,7 @@ private fun DynamicResourceEditorDialog(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     listOf(
+                        "COURT_PORTAL" to "Court Portal",
                         "COURSE" to "Academy Course",
                         "FIR_PORTAL" to "FIR Portal",
                         "LEGAL_SERVICE" to "Legal Service Portal",

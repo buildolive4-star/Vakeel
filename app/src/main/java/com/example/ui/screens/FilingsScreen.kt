@@ -73,6 +73,7 @@ import com.example.data.ApplicationStage
 import com.example.data.CompliancePreset
 import com.example.data.ComplianceTask
 import com.example.data.CourtLevel
+import com.example.data.DynamicResourceEntity
 import com.example.data.EciSearchRequest
 import com.example.data.EciSearchResultItem
 import com.example.data.EntityTypeOption
@@ -113,6 +114,7 @@ fun FilingsScreen(
     applicationsState: UiState<List<ServiceApplication>>,
     compliancesState: UiState<List<ComplianceTask>>,
     trackedCasesState: UiState<List<TrackedCaseEntity>>,
+    courtPortals: List<DynamicResourceEntity> = emptyList(),
     courtsApiBaseUrl: String = "",
     courtsApiKey: String = "",
     eciSearchResults: List<EciSearchResultItem> = emptyList(),
@@ -201,6 +203,7 @@ fun FilingsScreen(
             )
             1 -> CaseTrackerTabContent(
                 casesState = trackedCasesState,
+                courtPortals = courtPortals,
                 courtsApiBaseUrl = courtsApiBaseUrl,
                 courtsApiKey = courtsApiKey,
                 eciSearchResults = eciSearchResults,

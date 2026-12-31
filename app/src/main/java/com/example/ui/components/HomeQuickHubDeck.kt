@@ -202,12 +202,8 @@ fun SingleScreenQuickHub(
     onOpenMatchEnquiry: (String) -> Unit,
     onOpenNameChecker: () -> Unit,
     onOpenCalculator: () -> Unit,
-    onOpenAiAssistant: () -> Unit = {},
-    onOpenDocGenerator: () -> Unit = {},
-    onOpenCaseTracker: () -> Unit = {},
-    onOpenEmergencyHelp: () -> Unit = {},
-    onOpenFirDirectory: () -> Unit = {},
-    onOpenNationalLegalServices: () -> Unit = {},
+    onOpenEsahayakStamp: () -> Unit = {},
+    onOpenVisitingCard: () -> Unit = {},
     onOpenPartnerLeads: () -> Unit,
     onOpenAuthSwitch: () -> Unit,
     onOpenWriteReview: () -> Unit
@@ -375,138 +371,6 @@ fun SingleScreenQuickHub(
                     ) {
                         Surface(
                             shape = RoundedCornerShape(16.dp),
-                            color = LuxuryNavyPrimary,
-                            border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.7f)),
-                            shadowElevation = 3.dp,
-                            modifier = Modifier
-                                .width(154.dp)
-                                .luxuryBounceClick { onOpenAiAssistant() }
-                                .testTag("tool_ai_assistant_card")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Service3DBadgeIcon(Home3DIconKind.COURT_DOCS, LuxuryGold, Modifier.size(32.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text("AI Legal Help", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1)
-                                    Text("हिंदी & English", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp), color = LuxuryGoldChampagne)
-                                }
-                            }
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, LuxuryViolet.copy(alpha = 0.28f)),
-                            shadowElevation = 2.dp,
-                            modifier = Modifier
-                                .width(152.dp)
-                                .luxuryBounceClick { onOpenDocGenerator() }
-                                .testTag("tool_doc_generator_card")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Service3DBadgeIcon(Home3DIconKind.AGREEMENTS, LuxuryViolet, Modifier.size(32.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text("Doc Generator", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1)
-                                    Text("NDA, POA, Notice", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = BorderStroke(1.dp, LuxuryRoyalBlue.copy(alpha = 0.28f)),
-                            shadowElevation = 2.dp,
-                            modifier = Modifier
-                                .width(146.dp)
-                                .luxuryBounceClick { onOpenCaseTracker() }
-                                .testTag("tool_case_tracker_card")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Service3DBadgeIcon(Home3DIconKind.LEGAL_NOTICES, LuxuryRoyalBlue, Modifier.size(32.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text("Case Tracker", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1)
-                                    Text("Hearing & Status", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = Color(0xFFFFF5F5),
-                            border = BorderStroke(1.dp, VakilCrimson.copy(alpha = 0.35f)),
-                            shadowElevation = 2.dp,
-                            modifier = Modifier
-                                .width(150.dp)
-                                .luxuryBounceClick { onOpenEmergencyHelp() }
-                                .testTag("tool_emergency_sos_card")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Service3DBadgeIcon(Home3DIconKind.COMPLIANCE, VakilCrimson, Modifier.size(32.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text("SOS & Helplines", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = VakilCrimson, maxLines = 1)
-                                    Text("100 • 1091 • 1915", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp), color = LuxuryNavySecondary)
-                                }
-                            }
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = Color(0xFFF2F7FF),
-                            border = BorderStroke(1.dp, LuxuryRoyalBlue.copy(alpha = 0.4f)),
-                            shadowElevation = 2.dp,
-                            modifier = Modifier
-                                .width(178.dp)
-                                .luxuryBounceClick { onOpenFirDirectory() }
-                                .testTag("tool_fir_directory_card")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Service3DBadgeIcon(Home3DIconKind.LEGAL_NOTICES, LuxuryRoyalBlue, Modifier.size(32.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text("FIR Directory", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.ExtraBold, color = LuxuryNavyObsidian, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text("36 States & UTs", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp), color = LuxuryRoyalBlue, maxLines = 1)
-                                }
-                            }
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = Color(0xFFECFDF5),
-                            border = BorderStroke(1.dp, LuxurySuccess.copy(alpha = 0.4f)),
-                            shadowElevation = 2.dp,
-                            modifier = Modifier
-                                .width(182.dp)
-                                .luxuryBounceClick { onOpenNationalLegalServices() }
-                                .testTag("tool_national_legal_services_card")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Service3DBadgeIcon(Home3DIconKind.COURT_DOCS, LuxurySuccess, Modifier.size(32.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text("Legal Services", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.ExtraBold, color = Color(0xFF065F46), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text("41 Govt Portals", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp), color = LuxurySuccess, maxLines = 1)
-                                }
-                            }
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
                             color = MaterialTheme.colorScheme.surface,
                             border = BorderStroke(1.dp, LuxuryNavyPrimary.copy(alpha = 0.22f)),
                             shadowElevation = 2.dp,
@@ -549,37 +413,47 @@ fun SingleScreenQuickHub(
                                 }
                             }
                         }
-                        val toolsCtx = androidx.compose.ui.platform.LocalContext.current
-                        com.example.data.VakeelDeskAcademyData.ecosystemLinks.forEach { eco ->
-                            Surface(
-                                shape = RoundedCornerShape(16.dp),
-                                color = Color(0xFFFFFBF0),
-                                border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.55f)),
-                                shadowElevation = 2.dp,
-                                modifier = Modifier
-                                    .width(154.dp)
-                                    .luxuryBounceClick {
-                                        runCatching {
-                                            toolsCtx.startActivity(
-                                                android.content.Intent(
-                                                    android.content.Intent.ACTION_VIEW,
-                                                    android.net.Uri.parse(eco.url)
-                                                )
-                                            )
-                                        }
-                                    }
-                                    .testTag("tool_eco_${eco.id}")
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = Color(0xFFECFDF5),
+                            border = BorderStroke(1.dp, LuxurySuccess.copy(alpha = 0.35f)),
+                            shadowElevation = 2.dp,
+                            modifier = Modifier
+                                .width(148.dp)
+                                .luxuryBounceClick { onOpenEsahayakStamp() }
+                                .testTag("tool_estamp_desk_card")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Service3DBadgeIcon(Home3DIconKind.BUSINESS_REG, LuxuryNavyPrimary, Modifier.size(32.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(eco.title, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = LuxuryNavyPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(eco.subtitle, style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp), color = LuxuryRoyalBlue, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    }
+                                Service3DBadgeIcon(Home3DIconKind.AGREEMENTS, LuxurySuccess, Modifier.size(32.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("e-Stamp Desk", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Color(0xFF065F46), maxLines = 1)
+                                    Text("SHCIL & SRO", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp), color = LuxurySuccess)
+                                }
+                            }
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = LuxuryNavyPrimary,
+                            border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.72f)),
+                            shadowElevation = 3.dp,
+                            modifier = Modifier
+                                .width(154.dp)
+                                .luxuryBounceClick { onOpenVisitingCard() }
+                                .testTag("tool_visiting_card_creator")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Service3DBadgeIcon(Home3DIconKind.COURT_DOCS, LuxuryGold, Modifier.size(32.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Digital Card", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1)
+                                    Text("Create & Share", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp), color = LuxuryGoldChampagne)
                                 }
                             }
                         }
