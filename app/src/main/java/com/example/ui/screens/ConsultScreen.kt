@@ -104,8 +104,10 @@ import com.example.ui.components.rememberLuxuryMotionPhase
 import com.example.ui.components.rememberReducedMotion
 import com.example.ui.theme.LuxuryBackground
 import com.example.ui.theme.LuxuryGold
+import com.example.ui.theme.LuxuryGoldChampagne
 import com.example.ui.theme.LuxuryGoldDeep
 import com.example.ui.theme.LuxuryGoldLight
+import com.example.ui.theme.LuxuryNavyObsidian
 import com.example.ui.theme.LuxuryNavyPrimary
 import com.example.ui.theme.LuxuryNavySecondary
 import com.example.ui.theme.LuxuryRoyalBlue
@@ -120,7 +122,7 @@ import kotlin.math.ceil
 import kotlin.math.sin
 
 private const val ADVOCATES_PAGE_SIZE = 24
-private val practiceAreaFilters = listOf("All", "Civil and Criminal", "Civil", "Criminal")
+private val practiceAreaFilters = listOf("All", "Civil", "Criminal")
 
 @Composable
 fun ConsultScreen(
@@ -210,7 +212,7 @@ fun ConsultScreen(
     val filteredDirectory = remember(directoryAdvocates, dirQuery, dirPractice, dirState) {
         val q = dirQuery.trim().lowercase()
         directoryAdvocates.filter { adv ->
-            val pMatch = dirPractice == "All" || adv.practiceArea.equals(dirPractice, ignoreCase = true)
+            val pMatch = dirPractice == "All" || adv.practiceArea.contains(dirPractice, ignoreCase = true)
             val sMatch = dirState == "All" ||
                 adv.barCouncil.equals(dirState, ignoreCase = true) ||
                 adv.barCouncil.contains(dirState, ignoreCase = true)
@@ -388,13 +390,13 @@ fun ConsultScreen(
                 }
             }
 
-            // 1b. Partner Digital Visiting Card Studio
+            // 1b. Highlighted Generate FREE Digital Visiting Card CTA
             item {
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color(0xFFFFFBF0),
-                    border = BorderStroke(1.2.dp, LuxuryGold.copy(alpha = 0.78f)),
-                    shadowElevation = 3.dp,
+                    shape = RoundedCornerShape(18.dp),
+                    color = Color.Transparent,
+                    border = BorderStroke(1.6.dp, LuxuryGold),
+                    shadowElevation = 6.dp,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
@@ -404,44 +406,65 @@ fun ConsultScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = listOf(LuxuryNavyObsidian, LuxuryNavyPrimary, Color(0xFF1D4ED8))
+                                )
+                            )
+                            .padding(horizontal = 14.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(38.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(LuxuryNavyPrimary),
+                                .size(42.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(LuxuryGold),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Badge,
-                                contentDescription = "Digital Visiting Card Studio",
-                                tint = LuxuryGold,
-                                modifier = Modifier.size(20.dp)
+                                contentDescription = "Generate FREE Digital Visiting Card",
+                                tint = VakilOnGold,
+                                modifier = Modifier.size(22.dp)
                             )
                         }
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Surface(shape = RoundedCornerShape(50), color = LuxuryGold) {
+                                Text(
+                                    text = if (visitingCardsCount > 0) "FREE • $visitingCardsCount SAVED" else "FREE FOR PARTNERS",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = VakilOnGold,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                )
+                            }
                             Text(
-                                text = "Digital Visiting Card Studio",
+                                text = "Generate FREE Digital Visiting Card",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = LuxuryNavyPrimary
+                                color = Color.White
                             )
                             Text(
-                                text = if (visitingCardsCount > 0) "$visitingCardsCount saved card(s) • Create & WhatsApp Share" else "Legal Partners: Create & share your card to clients",
+                                text = "Partners : Create & Share with your clients",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = LuxuryNavySecondary.copy(alpha = 0.78f)
+                                color = LuxuryGoldChampagne
                             )
                         }
-                        Surface(shape = RoundedCornerShape(50), color = VakilGold) {
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = VakilGold,
+                            shadowElevation = 2.dp
+                        ) {
                             Text(
-                                text = "Open",
+                                text = "Create",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = VakilOnGold,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp)
                             )
                         }
                     }
@@ -622,8 +645,7 @@ fun ConsultScreen(
                         )
                         val roleChips = listOf(
                             "ALL" to "All Pros",
-                            "ADV" to "Advocates (ADV)",
-                            "CA_CS" to "CA / CS",
+                            "ADV" to "ADV",
                             "CA" to "CA",
                             "CS" to "CS",
                             "IP" to "IP Attorney"

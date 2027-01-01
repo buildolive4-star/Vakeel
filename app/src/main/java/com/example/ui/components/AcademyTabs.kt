@@ -328,7 +328,11 @@ fun FreeCoursesAcademyTab(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AibeAcademyTab(onOpenUrl: (String) -> Unit) {
+fun AibeAcademyTab(
+    customAibePyqs: List<DynamicResourceEntity> = emptyList(),
+    customAibeSyllabus: List<DynamicResourceEntity> = emptyList(),
+    onOpenUrl: (String) -> Unit
+) {
     var showQuizCard by remember { mutableStateOf(false) }
     var isHindi by remember { mutableStateOf(false) }
     var examMode by remember { mutableStateOf(false) }
@@ -341,8 +345,24 @@ fun AibeAcademyTab(onOpenUrl: (String) -> Unit) {
     val questions = VakeelDeskAcademyData.aibeQuizQuestions
     val q = questions[currentQ]
 
-    val portalGridItems = remember {
-        VakeelDeskAcademyData.aibeResources.mapIndexed { idx, link ->
+    val portalGridItems = remember(customAibePyqs, customAibeSyllabus) {
+        val uploaded = (customAibePyqs + customAibeSyllabus).map { dyn ->
+            CompactGridButtonItem(
+                id = dyn.id,
+                label = dyn.title,
+                subTag = dyn.badge.ifBlank {
+                    if (dyn.resourceType == "AIBE_PYQ") "PYQ" else "Syllabus"
+                },
+                icon = iconForTopic(dyn.resourceType + " " + dyn.title + " " + dyn.subtitle),
+                highlighted = dyn.highlighted,
+                testTag = "custom_aibe_${dyn.id}",
+                onClick = {
+                    val url = dyn.targetUrl.trim().ifBlank { "https://www.allindiabarexamination.com/" }
+                    onOpenUrl(url)
+                }
+            )
+        }
+        val builtIn = VakeelDeskAcademyData.aibeResources.mapIndexed { idx, link ->
             CompactGridButtonItem(
                 id = "aibe_$idx",
                 label = link.title,
@@ -353,6 +373,7 @@ fun AibeAcademyTab(onOpenUrl: (String) -> Unit) {
                 onClick = { onOpenUrl(link.url) }
             )
         }
+        uploaded + builtIn
     }
 
     val trackItems = remember {
@@ -639,15 +660,24 @@ fun AorPreparationTab(onOpenUrl: (String) -> Unit) {
 }
 
 @Composable
-fun JudiciaryResourcesTab(onOpenUrl: (String) -> Unit) {
+fun JudiciaryResourcesTab(
+    customLatestJudgements: List<DynamicResourceEntity> = emptyList(),
+    onOpenUrl: (String) -> Unit
+) {
     var query by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("All") }
-    val categories = remember {
-        listOf("All") + VakeelDeskAcademyData.judiciaryResources.map { it.category }.distinct()
+    val categories = remember(customLatestJudgements) {
+        val baseCats = listOf("All") + VakeelDeskAcademyData.judiciaryResources.map { it.category }.distinct()
+        if (customLatestJudgements.isNotEmpty() && "Latest Judgements" !in baseCats) {
+            baseCats + "Latest Judgements"
+        } else {
+            baseCats
+        }
     }
 
-    val filtered = remember(query, selectedCategory) {
-        VakeelDeskAcademyData.judiciaryResources.filter { item ->
+    val filteredBuiltIn = remember(query, selectedCategory) {
+        if (selectedCategory == "Latest Judgements") emptyList()
+        else VakeelDeskAcademyData.judiciaryResources.filter { item ->
             val matchCat = selectedCategory == "All" || item.category == selectedCategory
             val q = query.trim().lowercase()
             val matchQ = q.isEmpty() ||
@@ -658,8 +688,36 @@ fun JudiciaryResourcesTab(onOpenUrl: (String) -> Unit) {
         }
     }
 
-    val gridItems = remember(filtered) {
-        filtered.map { res ->
+    val filteredJudgements = remember(customLatestJudgements, query, selectedCategory) {
+        if (selectedCategory != "All" && selectedCategory != "Latest Judgements" && selectedCategory != "Judgments & Case Law") {
+            emptyList()
+        } else {
+            val q = query.trim().lowercase()
+            customLatestJudgements.filter { dyn ->
+                q.isEmpty() ||
+                    dyn.title.lowercase().contains(q) ||
+                    dyn.subtitle.lowercase().contains(q) ||
+                    dyn.badge.lowercase().contains(q)
+            }
+        }
+    }
+
+    val gridItems = remember(filteredBuiltIn, filteredJudgements) {
+        val customItems = filteredJudgements.map { dyn ->
+            CompactGridButtonItem(
+                id = dyn.id,
+                label = dyn.title,
+                subTag = dyn.badge.ifBlank { "JUDGEMENT" },
+                icon = iconForTopic("judgment " + dyn.title),
+                highlighted = dyn.highlighted,
+                testTag = "custom_judgement_${dyn.id}",
+                onClick = {
+                    val url = dyn.targetUrl.trim().ifBlank { "https://judgments.ecourts.gov.in/" }
+                    onOpenUrl(url)
+                }
+            )
+        }
+        val builtInItems = filteredBuiltIn.map { res ->
             CompactGridButtonItem(
                 id = res.id,
                 label = res.name,
@@ -670,6 +728,7 @@ fun JudiciaryResourcesTab(onOpenUrl: (String) -> Unit) {
                 onClick = { onOpenUrl(res.url) }
             )
         }
+        customItems + builtInItems
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

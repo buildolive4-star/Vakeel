@@ -93,9 +93,11 @@ import com.example.data.configureAppCheck
 import com.example.data.parsedButtonControl
 import com.example.ui.components.AdvocatePartnerLeadsSheet
 import com.example.ui.components.AiLegalAssistantSheet
+import com.example.ui.components.AllIndiaCourtsSheet
 import com.example.ui.components.BciDisclaimerGateScreen
 import com.example.ui.components.CourtMarriageSheet
 import com.example.ui.components.EmergencyLegalHelpSheet
+import com.example.ui.components.EnotaryAssuranceSheet
 import com.example.ui.components.EsahayakStampSheet
 import com.example.ui.components.LawCoursesSheet
 import com.example.ui.components.LegalDocGeneratorSheet
@@ -198,6 +200,7 @@ private fun VakeelDeskAppRoot() {
     val directoryAdvocates by viewModel.directoryAdvocates.collectAsStateWithLifecycle()
     val reviews by viewModel.reviews.collectAsStateWithLifecycle()
     val visitingCards by viewModel.visitingCards.collectAsStateWithLifecycle()
+    val broadcastNotifications by viewModel.broadcastNotifications.collectAsStateWithLifecycle()
 
     val profileState by viewModel.userProfileState.collectAsStateWithLifecycle()
     val applicationsState by viewModel.applicationsState.collectAsStateWithLifecycle()
@@ -346,6 +349,8 @@ private fun VakeelDeskAppRoot() {
             var showFirDirectorySheet by remember { mutableStateOf(false) }
             var showNationalLegalServicesSheet by remember { mutableStateOf(false) }
             var showVisitingCardCreatorSheet by remember { mutableStateOf(false) }
+            var showCaseTrackerSheet by remember { mutableStateOf(false) }
+            var showEnotarySheet by remember { mutableStateOf(false) }
             var stampPrefillFirstParty by remember { mutableStateOf("") }
             var stampPrefillSecondParty by remember { mutableStateOf("") }
             var stampPrefillPhone by remember { mutableStateOf("") }
@@ -446,6 +451,7 @@ private fun VakeelDeskAppRoot() {
                                         pricingConfig = pricingConfig,
                                         contentConfig = contentConfig,
                                         dynamicResources = dynamicResources,
+                                        broadcastNotifications = broadcastNotifications,
                                         approvedExperts = allProfessionals.filter {
                                             it.verificationStatus == VerificationStatus.APPROVED.key
                                         },
@@ -465,18 +471,7 @@ private fun VakeelDeskAppRoot() {
                                         onOpenVehicleChallan = { showVehicleChallanSheet = true },
                                         onOpenPropertyRegistration = { showPropertyRegistrationSheet = true },
                                         onOpenPropertyVerification = { showPropertyVerificationSheet = true },
-                                        onOpenEnotary = {
-                                            val enotaryUrl = contentConfig.parsedButtonControl().enotaryUrl
-                                                .ifBlank { "https://enotary.tech/notarise" }
-                                            runCatching {
-                                                uiContext.startActivity(
-                                                    android.content.Intent(
-                                                        android.content.Intent.ACTION_VIEW,
-                                                        android.net.Uri.parse(enotaryUrl)
-                                                    )
-                                                )
-                                            }
-                                        },
+                                        onOpenEnotary = { showEnotarySheet = true },
                                         onOpenCaCsCatalog = {
                                             showCaCsCatalogMode = true
                                             currentTab = MainTab.SERVICES
@@ -533,10 +528,7 @@ private fun VakeelDeskAppRoot() {
                                         onOpenCalculator = { showCalculator = true },
                                         onOpenAiAssistant = { showAiAssistantSheet = true },
                                         onOpenDocGenerator = { showDocGeneratorSheet = true },
-                                        onOpenCaseTracker = {
-                                            filingsInitialSegment = 1
-                                            currentTab = MainTab.FILINGS
-                                        },
+                                        onOpenCaseTracker = { showCaseTrackerSheet = true },
                                         onOpenEmergencyHelp = { showEmergencyHelpSheet = true },
                                         onOpenLawCourses = {
                                             lawCoursesInitialTab = 0
@@ -564,6 +556,7 @@ private fun VakeelDeskAppRoot() {
                                     MainTab.SERVICES -> ServicesScreen(
                                         services = activeServices,
                                         caCsCatalog = caCsCatalog,
+                                        dynamicServiceButtons = dynamicResources.filter { it.resourceType == "SERVICE_BUTTON" },
                                         selectedCategory = selectedCategory,
                                         showCaCsMode = showCaCsCatalogMode,
                                         defaultUserName = defaultUserName,
@@ -572,6 +565,7 @@ private fun VakeelDeskAppRoot() {
                                         onToggleCaCsMode = { showCaCsCatalogMode = it },
                                         onSelectCategory = { selectedCategory = it },
                                         onOpenLawCourses = { showLawCoursesSheet = true },
+                                        onOpenCaseTracker = { showCaseTrackerSheet = true },
                                         onSelectService = { service ->
                                             when (service.id) {
                                                 "court_marriage" -> showCourtMarriageSheet = true
@@ -683,11 +677,6 @@ private fun VakeelDeskAppRoot() {
                                         profileState = profileState,
                                         applicationsState = applicationsState,
                                         compliancesState = compliancesState,
-                                        trackedCasesState = trackedCasesState,
-                                        courtPortals = dynamicResources.filter { it.resourceType == "COURT_PORTAL" },
-                                        courtsApiBaseUrl = pricingConfig.courtsApiBaseUrl,
-                                        courtsApiKey = pricingConfig.courtsApiKey,
-                                        eciSearchResults = eciSearchResults,
                                         initialSegment = filingsInitialSegment,
                                         isBusy = isBusy,
                                         onExploreServices = { currentTab = MainTab.SERVICES },
@@ -699,28 +688,6 @@ private fun VakeelDeskAppRoot() {
                                         },
                                         onToggleCompliance = { task -> viewModel.toggleComplianceTask(task) },
                                         onDeleteCompliance = { id -> viewModel.deleteComplianceTask(id) },
-                                        onAddTrackedCase = { num, title, court, type, status, nextDate, update ->
-                                            viewModel.addTrackedCase(num, title, court, type, status, nextDate, update)
-                                        },
-                                        onFetchCaseFromApi = { level, cnr, onDone ->
-                                            viewModel.fetchCourtCaseFromApi(level, cnr) { onDone() }
-                                        },
-                                        onExecuteEciSearch = { req, onDone ->
-                                            viewModel.executeEciSearch(req) { onDone() }
-                                        },
-                                        onSaveEciResult = { level, item ->
-                                            viewModel.saveEciResultToTracker(level, item)
-                                        },
-                                        onClearEciResults = { viewModel.clearEciSearchResults() },
-                                        onUpdateTrackedCaseHearing = { c, status, nextDate, note ->
-                                            viewModel.updateTrackedCaseHearing(c, status, nextDate, note)
-                                        },
-                                        onToggleTrackedCaseAlerts = { c ->
-                                            viewModel.toggleTrackedCaseAlerts(c)
-                                        },
-                                        onDeleteTrackedCase = { id ->
-                                            viewModel.deleteTrackedCase(id)
-                                        },
                                         onSaveProfile = { name, email, phone, company, entity, st, gstin ->
                                             viewModel.saveBusinessProfile(
                                                 fullName = name,
@@ -745,6 +712,7 @@ private fun VakeelDeskAppRoot() {
                                         applications = applications,
                                         consultations = consultations,
                                         visitingCards = visitingCards,
+                                        broadcastNotifications = broadcastNotifications,
                                         isBusy = isBusy,
                                         onUpdatePricingConfig = { audio, video, rentUrl, courtsUrl, courtsKey, stampKey, rzpKey, rzpLink ->
                                             viewModel.adminUpdatePricingConfig(
@@ -847,6 +815,12 @@ private fun VakeelDeskAppRoot() {
                                         onDeleteConsultation = { id -> viewModel.deleteConsultation(id) },
                                         onOpenVisitingCardCreator = { showVisitingCardCreatorSheet = true },
                                         onDeleteVisitingCard = { id -> viewModel.deleteVisitingCard(id) },
+                                        onSendBroadcastNotification = { title, message, audience, category, actionUrl, onDone ->
+                                            viewModel.adminSendBroadcastNotification(title, message, audience, category, actionUrl, onDone)
+                                        },
+                                        onDeleteBroadcastNotification = { id ->
+                                            viewModel.adminDeleteBroadcastNotification(id)
+                                        },
                                         onLogout = if (isAdminOnlyBuild) { { viewModel.logout() } } else null,
                                         isMainAdmin = isMainAdmin,
                                         adminAccounts = adminAccounts,
@@ -1326,6 +1300,7 @@ private fun VakeelDeskAppRoot() {
                     initialTab = lawCoursesInitialTab,
                     customPosterPath = contentConfig.academyBannerPath,
                     customCourses = dynamicResources.filter { it.resourceType == "COURSE" },
+                    allDynamicResources = dynamicResources,
                     defaultName = defaultUserName,
                     defaultPhone = defaultUserPhone,
                     defaultEmail = activeSession.email.ifBlank { userProfile?.email.orEmpty() },
@@ -1433,6 +1408,97 @@ private fun VakeelDeskAppRoot() {
                     },
                     onDeleteCard = { cardId -> viewModel.deleteVisitingCard(cardId) },
                     onDismiss = { showVisitingCardCreatorSheet = false }
+                )
+            }
+
+            if (showCaseTrackerSheet) {
+                AllIndiaCourtsSheet(
+                    casesState = trackedCasesState,
+                    courtPortals = dynamicResources.filter { it.resourceType == "COURT_PORTAL" },
+                    highCourtResources = dynamicResources.filter { it.resourceType == "HIGH_COURT" },
+                    courtsApiBaseUrl = pricingConfig.courtsApiBaseUrl,
+                    courtsApiKey = pricingConfig.courtsApiKey,
+                    eciSearchResults = eciSearchResults,
+                    isBusy = isBusy,
+                    onFetchCaseFromApi = { level, cnr, onDone ->
+                        viewModel.fetchCourtCaseFromApi(level, cnr) { onDone() }
+                    },
+                    onExecuteEciSearch = { req, onDone ->
+                        viewModel.executeEciSearch(req) { onDone() }
+                    },
+                    onSaveEciResult = { level, item ->
+                        viewModel.saveEciResultToTracker(level, item)
+                    },
+                    onClearEciResults = { viewModel.clearEciSearchResults() },
+                    onAddCase = { num, title, court, type, status, nextDate, update ->
+                        viewModel.addTrackedCase(num, title, court, type, status, nextDate, update)
+                    },
+                    onAddHearingUpdate = { c, status, nextDate, note ->
+                        viewModel.updateTrackedCaseHearing(c, status, nextDate, note)
+                    },
+                    onToggleAlerts = { c -> viewModel.toggleTrackedCaseAlerts(c) },
+                    onDeleteCase = { id -> viewModel.deleteTrackedCase(id) },
+                    onDismiss = { showCaseTrackerSheet = false }
+                )
+            }
+
+            if (showEnotarySheet) {
+                EnotaryAssuranceSheet(
+                    defaultName = defaultUserName,
+                    defaultPhone = defaultUserPhone,
+                    officialPortalUrl = contentConfig.parsedButtonControl().enotaryUrl,
+                    isBusy = isBusy,
+                    onDismiss = { showEnotarySheet = false },
+                    onSubmitNotaryRequest = { docType, applicantName, phone, cityState, notes ->
+                        val syntheticService = LegalServiceItem(
+                            id = "enotary_attestation",
+                            title = "eNotary & Affidavit Attestation",
+                            shortTitle = "eNotary",
+                            subtitle = docType,
+                            category = ServiceCategory.LEGAL_DOCS,
+                            startingPriceInr = 299L,
+                            govtFeeNote = "Notary attestation fee only (no e-Stamp paper bundled)",
+                            turnaroundLabel = "Same Day",
+                            rating = "4.9",
+                            popular = true,
+                            requiredDocs = listOf("ID Proof", "Draft Affidavit"),
+                            plans = listOf(
+                                com.example.data.ServicePlan(
+                                    name = "Online Attestation",
+                                    priceInr = 299L,
+                                    highlights = listOf("Sworn affidavit", "Notary Public oath", "Signed PDF & courier")
+                                )
+                            )
+                        )
+                        pendingPayment = PendingRazorpayPayment(
+                            title = "eNotary • $docType",
+                            subtitle = "$applicantName • $cityState",
+                            amountInr = 299L,
+                            feeCaption = "Online Notary Attestation Fee • No stamp paper bundled",
+                            onPaid = { payRef ->
+                                pendingPayment = null
+                                val fullNotes = buildString {
+                                    append("Document: ").append(docType)
+                                    if (notes.isNotBlank()) append(" | ").append(notes)
+                                    append(" | Razorpay Ref: ").append(payRef)
+                                }
+                                viewModel.submitServiceApplication(
+                                    service = syntheticService,
+                                    plan = syntheticService.plans.first(),
+                                    businessName = docType,
+                                    applicantName = applicantName,
+                                    phone = phone,
+                                    state = cityState,
+                                    notes = fullNotes,
+                                    onSuccess = { srn ->
+                                        showEnotarySheet = false
+                                        trackDefaultRef = srn
+                                        currentTab = MainTab.FILINGS
+                                    }
+                                )
+                            }
+                        )
+                    }
                 )
             }
 

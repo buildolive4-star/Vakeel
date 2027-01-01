@@ -199,13 +199,25 @@ fun AppContentConfig.parsedButtonControl(): AppButtonControlConfig =
 @Entity(tableName = "dynamic_resources")
 data class DynamicResourceEntity(
     @PrimaryKey val id: String,
-    val resourceType: String, // COURSE, FIR_PORTAL, LEGAL_SERVICE, HOME_BANNER, COURT_PORTAL
+    val resourceType: String, // COURSE, FIR_PORTAL, LEGAL_SERVICE, HOME_BANNER, COURT_PORTAL, HIGH_COURT, AIBE_PYQ, AIBE_SYLLABUS, LATEST_JUDGEMENT, SERVICE_BUTTON
     val title: String,
     val subtitle: String,
     val badge: String = "OFFICIAL",
     val targetUrl: String = "",
     val imagePath: String = "",
     val highlighted: Boolean = false,
+    val createdAtMillis: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "broadcast_notifications")
+data class BroadcastNotificationEntity(
+    @PrimaryKey val id: String,
+    val title: String,
+    val message: String,
+    val audience: String = "ALL", // ALL, PARTNERS, USERS
+    val category: String = "ALERT", // JUDGEMENT, NEW_SERVICE, OFFER, ALERT
+    val actionUrl: String = "",
+    val senderUid: String = "",
     val createdAtMillis: Long = System.currentTimeMillis()
 )
 

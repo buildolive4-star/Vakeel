@@ -71,6 +71,7 @@ import com.example.data.AccountRole
 import com.example.data.ActiveSession
 import com.example.data.AppContentConfig
 import com.example.data.AppPricingConfig
+import com.example.data.BroadcastNotificationEntity
 import com.example.data.ClientReview
 import com.example.data.ComplianceTask
 import com.example.data.DynamicResourceEntity
@@ -121,6 +122,7 @@ fun HomeScreen(
     pricingConfig: AppPricingConfig,
     contentConfig: AppContentConfig = AppContentConfig(),
     dynamicResources: List<DynamicResourceEntity> = emptyList(),
+    broadcastNotifications: List<BroadcastNotificationEntity> = emptyList(),
     approvedExperts: List<ProfessionalProfileEntity> = emptyList(),
     services: List<LegalServiceItem>,
     caCsCatalogCount: Int,
@@ -179,6 +181,20 @@ fun HomeScreen(
     val activeApps = applications.count { it.status != "COMPLETED" && it.status != "CANCELLED" }
     val upcomingCalls = consultations.count { it.status == "SCHEDULED" }
     val pendingTasks = compliances.count { !it.completed }
+    val visibleBroadcasts = remember(broadcastNotifications, session?.role) {
+        val isPartnerOrAdmin = session?.role in setOf(
+            AccountRole.PROFESSIONAL.key,
+            AccountRole.ADMIN.key,
+            AccountRole.CO_ADMIN.key
+        )
+        broadcastNotifications.filter { notice ->
+            when (notice.audience.uppercase()) {
+                "PARTNERS" -> isPartnerOrAdmin
+                "USERS" -> !isPartnerOrAdmin
+                else -> true
+            }
+        }
+    }
     val popularServices = remember(services) {
         services.filter { it.popular }.ifEmpty { services.take(6) }
     }
@@ -216,7 +232,7 @@ fun HomeScreen(
         LuxuryHomeHeader(
             session = session,
             roleLabel = roleLabel,
-            activeNotificationCount = activeApps + upcomingCalls + pendingTasks,
+            activeNotificationCount = activeApps + upcomingCalls + pendingTasks + visibleBroadcasts.size,
             phase = motionPhase,
             pulse = glowPulse,
             reducedMotion = reducedMotion,
@@ -285,6 +301,60 @@ fun HomeScreen(
                         color = LuxuryNavyObsidian,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+
+        visibleBroadcasts.firstOrNull()?.let { latestNotice ->
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = Color(0xFFF0F7FF),
+                border = BorderStroke(1.dp, LuxuryRoyalBlue.copy(alpha = 0.42f)),
+                onClick = { showNotificationsSheet = true },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp)
+                    .testTag("home_latest_broadcast_strip")
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Surface(shape = RoundedCornerShape(50), color = LuxuryNavyPrimary) {
+                        Text(
+                            text = latestNotice.category.replace('_', ' '),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp),
+                            fontWeight = FontWeight.ExtraBold,
+                            color = LuxuryGold,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                        )
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = latestNotice.title,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = LuxuryNavyObsidian,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (latestNotice.message.isNotBlank()) {
+                            Text(
+                                text = latestNotice.message,
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                color = LuxuryNavyPrimary.copy(alpha = 0.78f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    Text(
+                        text = if (visibleBroadcasts.size > 1) "+${visibleBroadcasts.size - 1}" else "View",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = LuxuryRoyalBlue
                     )
                 }
             }
@@ -719,6 +789,50 @@ fun HomeScreen(
             }
         }
 
+        val dynamicServiceButtons = remember(dynamicResources) {
+            dynamicResources.filter { it.resourceType == "SERVICE_BUTTON" }
+        }
+        if (dynamicServiceButtons.isNotEmpty()) {
+            HomeSectionLabel(title = "FEATURED TOOLS & UPDATES", modifier = Modifier.padding(horizontal = 14.dp))
+            dynamicServiceButtons.chunked(4).forEach { rowButtons ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    rowButtons.forEach { btn ->
+                        QuickAccessMiniButton(
+                            label = btn.title,
+                            icon = Icons.Rounded.Verified,
+                            tint = if (btn.highlighted) LuxuryNavyPrimary else LuxuryRoyalBlue,
+                            onClick = {
+                                if (btn.targetUrl.isNotBlank()) {
+                                    runCatching {
+                                        homeContext.startActivity(
+                                            android.content.Intent(
+                                                android.content.Intent.ACTION_VIEW,
+                                                android.net.Uri.parse(btn.targetUrl)
+                                            )
+                                        )
+                                    }
+                                } else {
+                                    onGoToServices()
+                                }
+                            },
+                            testTag = "home_dynamic_btn_${btn.id}",
+                            modifier = Modifier
+                                .weight(1f)
+                                .aspectRatio(1f)
+                        )
+                    }
+                    repeat(4 - rowButtons.size) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+
         if (visitingCards.isNotEmpty()) {
             Row(
                 modifier = Modifier
@@ -1108,6 +1222,7 @@ fun HomeScreen(
             applications = applications,
             consultations = consultations,
             compliances = compliances,
+            broadcastNotifications = visibleBroadcasts,
             onTrackRequest = onOpenTrackRequest,
             onOpenWorkspace = onGoToFilings,
             onDismiss = { showNotificationsSheet = false }

@@ -186,11 +186,25 @@
     },
     "DynamicResource": {
       "title": "DynamicResource",
-      "description": "Admin-published dynamic resource (Course, FIR Portal, Legal Service, Home Banner, or Court Portal).",
+      "description": "Admin-published dynamic resource (Course, FIR Portal, Legal Service, Home Banner, Court Portal, High Court, AIBE PYQ/Syllabus, Latest Judgement, or Service Button).",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
-        "resourceType": { "type": "string", "enum": ["COURSE", "FIR_PORTAL", "LEGAL_SERVICE", "HOME_BANNER", "COURT_PORTAL"] },
+        "resourceType": {
+          "type": "string",
+          "enum": [
+            "COURSE",
+            "FIR_PORTAL",
+            "LEGAL_SERVICE",
+            "HOME_BANNER",
+            "COURT_PORTAL",
+            "HIGH_COURT",
+            "AIBE_PYQ",
+            "AIBE_SYLLABUS",
+            "LATEST_JUDGEMENT",
+            "SERVICE_BUTTON"
+          ]
+        },
         "title": { "type": "string" },
         "subtitle": { "type": "string" },
         "badge": { "type": "string" },
@@ -359,6 +373,26 @@
         "chamberAddress", "phone", "whatsapp", "email", "websiteOrPortal",
         "photoPath", "isVerified", "updatedAtMillis", "updatedAt"
       ]
+    },
+    "BroadcastNotification": {
+      "title": "BroadcastNotification",
+      "description": "Admin bulk notification targeted to Partners (latest judgements), Users (offers/new services), or All.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "audience": { "type": "string", "enum": ["ALL", "PARTNERS", "USERS"] },
+        "category": { "type": "string", "enum": ["JUDGEMENT", "NEW_SERVICE", "OFFER", "ALERT"] },
+        "actionUrl": { "type": "string" },
+        "senderUid": { "type": "string" },
+        "createdAtMillis": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "title", "message", "audience", "category",
+        "actionUrl", "senderUid", "createdAtMillis", "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -409,6 +443,10 @@
     "/visiting_cards/{cardId}": {
       "schema": { "$ref": "#/entities/VisitingCard" },
       "description": "Shareable Digital Visiting Cards created by legal partners and Admins."
+    },
+    "/broadcast_notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/BroadcastNotification" },
+      "description": "Admin bulk notifications delivered to Users, Partners, or All app users."
     }
   }
 }

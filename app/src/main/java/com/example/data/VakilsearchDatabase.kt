@@ -20,9 +20,10 @@ import androidx.room.RoomDatabase
         TrackedCaseEntity::class,
         AppContentConfig::class,
         DynamicResourceEntity::class,
+        BroadcastNotificationEntity::class,
         VisitingCardEntity::class
     ],
-    version = 10,
+    version = 11,
     exportSchema = false
 )
 abstract class VakilsearchDatabase : RoomDatabase() {

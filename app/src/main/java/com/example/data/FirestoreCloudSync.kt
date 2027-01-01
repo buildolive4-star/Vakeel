@@ -226,6 +226,27 @@ class FirestoreCloudSync(
                     }
                 }
             }
+
+        // 7. Admin Bulk Broadcast Notifications (Partners / Users / All)
+        publicRegistrations += db.collection("broadcast_notifications")
+            .addSnapshotListener { snap, err ->
+                if (err != null) {
+                    recordListenerError(err, FirestoreOperationType.LIST, "broadcast_notifications")
+                    return@addSnapshotListener
+                }
+                if (snap != null) {
+                    scope.launch {
+                        val remoteList = snap.documents.mapNotNull { it.toBroadcastNotification() }
+                        val remoteIds = remoteList.map { it.id }.toSet()
+                        remoteList.forEach { dao.upsertBroadcastNotification(it) }
+                        if (!snap.metadata.isFromCache || remoteIds.isNotEmpty()) {
+                            val localIds = dao.getAllBroadcastNotificationIds()
+                            localIds.filter { it !in remoteIds }.forEach { dao.deleteBroadcastNotificationById(it) }
+                        }
+                        markPublicSynced()
+                    }
+                }
+            }
     }
 
     suspend fun attachListenersForCurrentUser(forceRestart: Boolean = false) {
@@ -387,6 +408,7 @@ class FirestoreCloudSync(
         dao.getAllProfessionalsOnce().forEach { pushProfessional(it).getOrThrow(); count++ }
         dao.getAllDynamicResourcesOnce().forEach { pushDynamicResource(it).getOrThrow(); count++ }
         dao.getAllVisitingCardsOnce().forEach { pushVisitingCard(it).getOrThrow(); count++ }
+        dao.getAllBroadcastNotificationsOnce().forEach { pushBroadcastNotification(it).getOrThrow(); count++ }
         markSynced()
         Result.success(count)
     } catch (e: CancellationException) {
@@ -564,11 +586,19 @@ class FirestoreCloudSync(
         val db = firestore ?: return Result.success(Unit)
         if (Firebase.auth.currentUser == null) return Result.success(Unit)
         return try {
-            val safeType = if (res.resourceType in listOf("COURSE", "FIR_PORTAL", "LEGAL_SERVICE", "HOME_BANNER", "COURT_PORTAL")) {
-                res.resourceType
-            } else {
-                "COURSE"
-            }
+            val allowedTypes = listOf(
+                "COURSE",
+                "FIR_PORTAL",
+                "LEGAL_SERVICE",
+                "HOME_BANNER",
+                "COURT_PORTAL",
+                "HIGH_COURT",
+                "AIBE_PYQ",
+                "AIBE_SYLLABUS",
+                "LATEST_JUDGEMENT",
+                "SERVICE_BUTTON"
+            )
+            val safeType = if (res.resourceType in allowedTypes) res.resourceType else "COURSE"
             val data = mapOf(
                 "id" to res.id.take(80),
                 "resourceType" to safeType,
@@ -602,6 +632,47 @@ class FirestoreCloudSync(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, FirestoreOperationType.DELETE, "dynamic_resources/$resourceId")
+        }
+    }
+
+    suspend fun pushBroadcastNotification(notif: BroadcastNotificationEntity): Result<Unit> {
+        val db = firestore ?: return Result.success(Unit)
+        val uid = Firebase.auth.currentUser?.uid ?: return Result.success(Unit)
+        return try {
+            val safeAudience = if (notif.audience in listOf("ALL", "PARTNERS", "USERS")) notif.audience else "ALL"
+            val safeCategory = if (notif.category in listOf("JUDGEMENT", "NEW_SERVICE", "OFFER", "ALERT")) notif.category else "ALERT"
+            val data = mapOf(
+                "id" to notif.id.take(80),
+                "title" to notif.title.take(140),
+                "message" to notif.message.take(600),
+                "audience" to safeAudience,
+                "category" to safeCategory,
+                "actionUrl" to notif.actionUrl.take(360),
+                "senderUid" to notif.senderUid.ifBlank { uid }.take(128),
+                "createdAtMillis" to notif.createdAtMillis,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            db.collection("broadcast_notifications").document(notif.id).set(data).await()
+            markSynced()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, FirestoreOperationType.WRITE, "broadcast_notifications/${notif.id}")
+        }
+    }
+
+    suspend fun deleteBroadcastNotification(notificationId: String): Result<Unit> {
+        val db = firestore ?: return Result.success(Unit)
+        if (Firebase.auth.currentUser == null) return Result.success(Unit)
+        return try {
+            db.collection("broadcast_notifications").document(notificationId).delete().await()
+            markSynced()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, FirestoreOperationType.DELETE, "broadcast_notifications/$notificationId")
         }
     }
 
@@ -983,6 +1054,20 @@ class FirestoreCloudSync(
             photoPath = getString("photoPath") ?: "",
             isVerified = getBoolean("isVerified") ?: false,
             updatedAtMillis = getLong("updatedAtMillis") ?: System.currentTimeMillis()
+        )
+    }.getOrNull()
+
+    private fun DocumentSnapshot.toBroadcastNotification(): BroadcastNotificationEntity? = runCatching {
+        val docId = getString("id")?.takeIf { it.isNotBlank() } ?: id
+        BroadcastNotificationEntity(
+            id = docId,
+            title = getString("title") ?: return null,
+            message = getString("message") ?: "",
+            audience = getString("audience") ?: "ALL",
+            category = getString("category") ?: "ALERT",
+            actionUrl = getString("actionUrl") ?: "",
+            senderUid = getString("senderUid") ?: "",
+            createdAtMillis = getLong("createdAtMillis") ?: System.currentTimeMillis()
         )
     }.getOrNull()
 

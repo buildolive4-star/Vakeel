@@ -144,6 +144,22 @@ interface VakilsearchDao {
     @Query("DELETE FROM dynamic_resources WHERE id = :id")
     suspend fun deleteDynamicResourceById(id: String)
 
+    // --- ADMIN BROADCAST NOTIFICATIONS (Partners / Users / All) ---
+    @Query("SELECT * FROM broadcast_notifications ORDER BY createdAtMillis DESC")
+    fun observeBroadcastNotifications(): Flow<List<BroadcastNotificationEntity>>
+
+    @Query("SELECT * FROM broadcast_notifications")
+    suspend fun getAllBroadcastNotificationsOnce(): List<BroadcastNotificationEntity>
+
+    @Query("SELECT id FROM broadcast_notifications")
+    suspend fun getAllBroadcastNotificationIds(): List<String>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertBroadcastNotification(notification: BroadcastNotificationEntity)
+
+    @Query("DELETE FROM broadcast_notifications WHERE id = :id")
+    suspend fun deleteBroadcastNotificationById(id: String)
+
     // --- PARTNER DIGITAL VISITING CARDS ---
     @Query("SELECT * FROM visiting_cards ORDER BY isVerified DESC, updatedAtMillis DESC")
     fun observeVisitingCards(): Flow<List<VisitingCardEntity>>

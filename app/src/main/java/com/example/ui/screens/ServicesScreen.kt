@@ -31,6 +31,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
@@ -77,6 +80,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.CaCsServiceItem
+import com.example.data.DynamicResourceEntity
 import com.example.data.LegalServiceItem
 import com.example.data.ServiceCategory
 import com.example.data.ServicePlan
@@ -125,6 +129,7 @@ private val caCsCategories = listOf(
 fun ServicesScreen(
     services: List<LegalServiceItem>,
     caCsCatalog: List<CaCsServiceItem>,
+    dynamicServiceButtons: List<DynamicResourceEntity> = emptyList(),
     selectedCategory: ServiceCategory?,
     showCaCsMode: Boolean,
     defaultUserName: String,
@@ -134,6 +139,7 @@ fun ServicesScreen(
     onSelectCategory: (ServiceCategory?) -> Unit,
     onSelectService: (LegalServiceItem) -> Unit,
     onOpenLawCourses: () -> Unit = {},
+    onOpenCaseTracker: () -> Unit = {},
     onBookCaCsService: (
         item: CaCsServiceItem,
         clientName: String,
@@ -143,6 +149,7 @@ fun ServicesScreen(
         onDone: () -> Unit
     ) -> Unit
 ) {
+    val servicesContext = LocalContext.current
     var searchQuery by remember { mutableStateOf("") }
     var selectedCaCsCat by remember { mutableStateOf("All") }
     var selectedCaCsItem by remember { mutableStateOf<CaCsServiceItem?>(null) }
@@ -309,6 +316,136 @@ fun ServicesScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
+                    item {
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = Color(0xFFF6F9FF),
+                            border = BorderStroke(1.2.dp, LuxuryRoyalBlue.copy(alpha = 0.45f)),
+                            shadowElevation = 2.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .luxuryBounceClick { onOpenCaseTracker() }
+                                .testTag("services_all_courts_status_btn")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .background(LuxuryRoyalBlue, RoundedCornerShape(12.dp)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.AccountBalance,
+                                            contentDescription = "All India Courts & Case Status",
+                                            tint = Color.White,
+                                            modifier = Modifier.size(21.dp)
+                                        )
+                                    }
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            text = "All India Courts & Case Status",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = LuxuryNavyPrimary,
+                                            maxLines = 1
+                                        )
+                                        Text(
+                                            text = "Supreme Court • 25 High Courts • 11 Tribunals • NJDG • eCourts",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = LuxuryRoyalBlue,
+                                            maxLines = 2
+                                        )
+                                    }
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                    contentDescription = "Open All India Courts",
+                                    tint = LuxuryRoyalBlue,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    if (dynamicServiceButtons.isNotEmpty()) {
+                        items(dynamicServiceButtons, key = { "dyn_svc_${it.id}" }) { customBtn ->
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = if (customBtn.highlighted) Color(0xFFFFFBF0) else Color.White,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (customBtn.highlighted) LuxuryGold else Color(0xFFDCE6F5)
+                                ),
+                                shadowElevation = 2.dp,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .luxuryBounceClick {
+                                        if (customBtn.targetUrl.isNotBlank()) {
+                                            runCatching {
+                                                servicesContext.startActivity(
+                                                    Intent(Intent.ACTION_VIEW, Uri.parse(customBtn.targetUrl))
+                                                )
+                                            }
+                                        }
+                                    }
+                                    .testTag("dynamic_service_button_${customBtn.id}")
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        if (customBtn.badge.isNotBlank()) {
+                                            Surface(shape = RoundedCornerShape(50), color = VakilGold) {
+                                                Text(
+                                                    text = customBtn.badge.uppercase(),
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp),
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    color = VakilOnGold,
+                                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                                )
+                                            }
+                                        }
+                                        Text(
+                                            text = customBtn.title,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = LuxuryNavyPrimary
+                                        )
+                                        if (customBtn.subtitle.isNotBlank()) {
+                                            Text(
+                                                text = customBtn.subtitle,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = LuxuryNavySecondary.copy(alpha = 0.74f)
+                                            )
+                                        }
+                                    }
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                        contentDescription = "Open ${customBtn.title}",
+                                        tint = LuxuryNavyPrimary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     item {
                         Surface(
                             shape = RoundedCornerShape(18.dp),

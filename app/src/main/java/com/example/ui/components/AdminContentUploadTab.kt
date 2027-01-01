@@ -153,10 +153,15 @@ fun AdminContentUploadTab(
     val resourceTypes = listOf(
         "ALL" to "All",
         "COURT_PORTAL" to "Courts",
+        "HIGH_COURT" to "High Courts",
+        "AIBE_PYQ" to "AIBE PYQs",
+        "AIBE_SYLLABUS" to "AIBE Syllabus",
+        "LATEST_JUDGEMENT" to "Latest Judgements",
         "COURSE" to "Courses",
         "FIR_PORTAL" to "FIR Portals",
         "LEGAL_SERVICE" to "Legal Portals",
-        "HOME_BANNER" to "Promo Banners"
+        "HOME_BANNER" to "Promo Banners",
+        "SERVICE_BUTTON" to "Service Buttons"
     )
     val filteredResources = remember(dynamicResources, resourceFilter) {
         if (resourceFilter == "ALL") dynamicResources else dynamicResources.filter { it.resourceType == resourceFilter }
@@ -898,10 +903,15 @@ private fun DynamicResourceEditorDialog(
                 ) {
                     listOf(
                         "COURT_PORTAL" to "Court Portal",
+                        "HIGH_COURT" to "High Court (State)",
+                        "AIBE_PYQ" to "AIBE PYQ",
+                        "AIBE_SYLLABUS" to "AIBE Syllabus",
+                        "LATEST_JUDGEMENT" to "Latest Judgement",
                         "COURSE" to "Academy Course",
                         "FIR_PORTAL" to "FIR Portal",
                         "LEGAL_SERVICE" to "Legal Service Portal",
-                        "HOME_BANNER" to "Home Promo Banner"
+                        "HOME_BANNER" to "Home Promo Banner",
+                        "SERVICE_BUTTON" to "Service Button"
                     ).forEach { (key, label) ->
                         FilterChip(
                             selected = resourceType == key,

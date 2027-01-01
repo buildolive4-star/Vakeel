@@ -112,6 +112,7 @@ private val caseStatusStages = listOf(
 fun CaseTrackerTabContent(
     casesState: UiState<List<TrackedCaseEntity>>,
     courtPortals: List<DynamicResourceEntity> = emptyList(),
+    highCourtResources: List<DynamicResourceEntity> = emptyList(),
     courtsApiBaseUrl: String = "",
     courtsApiKey: String = "",
     eciSearchResults: List<EciSearchResultItem> = emptyList(),
@@ -141,6 +142,9 @@ fun CaseTrackerTabContent(
     val context = LocalContext.current
     var showAddDialog by remember { mutableStateOf(false) }
     var updateTarget by remember { mutableStateOf<TrackedCaseEntity?>(null) }
+    var showHighCourtsSheet by remember { mutableStateOf(false) }
+    var showTribunalsSheet by remember { mutableStateOf(false) }
+    var showNjdgSheet by remember { mutableStateOf(false) }
 
     val mergedCourtPortals = remember(courtPortals) {
         val custom = courtPortals.filter { it.targetUrl.isNotBlank() }.map { res ->
@@ -291,10 +295,15 @@ fun CaseTrackerTabContent(
                                         border = BorderStroke(1.dp, tint.copy(alpha = 0.28f)),
                                         shadowElevation = 2.dp,
                                         onClick = {
-                                            runCatching {
-                                                context.startActivity(
-                                                    Intent(Intent.ACTION_VIEW, Uri.parse(portal.url))
-                                                )
+                                            when (portal.id) {
+                                                "high_courts" -> showHighCourtsSheet = true
+                                                "tribunals_all" -> showTribunalsSheet = true
+                                                "njdg_grid" -> showNjdgSheet = true
+                                                else -> runCatching {
+                                                    context.startActivity(
+                                                        Intent(Intent.ACTION_VIEW, Uri.parse(portal.url))
+                                                    )
+                                                }
                                             }
                                         },
                                         modifier = Modifier
@@ -418,6 +427,25 @@ fun CaseTrackerTabContent(
                 onAddHearingUpdate(target, status, nextDate, note)
                 updateTarget = null
             }
+        )
+    }
+
+    if (showHighCourtsSheet) {
+        HighCourtsDirectorySheet(
+            customHighCourts = highCourtResources,
+            onDismiss = { showHighCourtsSheet = false }
+        )
+    }
+
+    if (showTribunalsSheet) {
+        TribunalsDirectorySheet(
+            onDismiss = { showTribunalsSheet = false }
+        )
+    }
+
+    if (showNjdgSheet) {
+        NjdgPortalsSheet(
+            onDismiss = { showNjdgSheet = false }
         )
     }
 }

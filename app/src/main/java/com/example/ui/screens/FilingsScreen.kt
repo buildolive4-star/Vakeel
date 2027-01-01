@@ -72,18 +72,12 @@ import com.example.data.ActiveSession
 import com.example.data.ApplicationStage
 import com.example.data.CompliancePreset
 import com.example.data.ComplianceTask
-import com.example.data.CourtLevel
-import com.example.data.DynamicResourceEntity
-import com.example.data.EciSearchRequest
-import com.example.data.EciSearchResultItem
 import com.example.data.EntityTypeOption
 import com.example.data.ServiceApplication
-import com.example.data.TrackedCaseEntity
 import com.example.data.UiState
 import com.example.data.UserProfile
 import com.example.data.VakilsearchCatalog
 import com.example.ui.components.AvatarMonogram
-import com.example.ui.components.CaseTrackerTabContent
 import com.example.ui.components.GoogleGLogo
 import com.example.ui.components.Home3DIconKind
 import com.example.ui.components.LuxuryDarkSummaryBanner
@@ -113,11 +107,6 @@ fun FilingsScreen(
     profileState: UiState<UserProfile?>,
     applicationsState: UiState<List<ServiceApplication>>,
     compliancesState: UiState<List<ComplianceTask>>,
-    trackedCasesState: UiState<List<TrackedCaseEntity>>,
-    courtPortals: List<DynamicResourceEntity> = emptyList(),
-    courtsApiBaseUrl: String = "",
-    courtsApiKey: String = "",
-    eciSearchResults: List<EciSearchResultItem> = emptyList(),
     initialSegment: Int = 0,
     isBusy: Boolean,
     onExploreServices: () -> Unit,
@@ -127,27 +116,6 @@ fun FilingsScreen(
     onAddCompliance: (title: String, category: String, due: String, priority: String, notes: String?) -> Unit,
     onToggleCompliance: (ComplianceTask) -> Unit,
     onDeleteCompliance: (String) -> Unit,
-    onFetchCaseFromApi: (courtLevel: CourtLevel, cnrOrCaseNo: String, onDone: () -> Unit) -> Unit = { _, _, _ -> },
-    onExecuteEciSearch: (request: EciSearchRequest, onDone: () -> Unit) -> Unit = { _, _ -> },
-    onSaveEciResult: (courtLevel: CourtLevel, item: EciSearchResultItem) -> Unit = { _, _ -> },
-    onClearEciResults: () -> Unit = {},
-    onAddTrackedCase: (
-        caseNumber: String,
-        caseTitle: String,
-        courtName: String,
-        caseType: String,
-        currentStatus: String,
-        nextHearingDate: String,
-        latestUpdate: String
-    ) -> Unit,
-    onUpdateTrackedCaseHearing: (
-        trackedCase: TrackedCaseEntity,
-        newStatus: String,
-        newHearingDate: String,
-        updateNote: String
-    ) -> Unit,
-    onToggleTrackedCaseAlerts: (TrackedCaseEntity) -> Unit,
-    onDeleteTrackedCase: (String) -> Unit,
     onSaveProfile: (
         fullName: String,
         email: String?,
@@ -160,11 +128,10 @@ fun FilingsScreen(
     onLogout: () -> Unit,
     onClearLocalData: () -> Unit
 ) {
-    var activeSegment by remember(initialSegment) { mutableIntStateOf(initialSegment) }
+    var activeSegment by remember(initialSegment) { mutableIntStateOf(initialSegment.coerceIn(0, 2)) }
     var showAddComplianceDialog by remember { mutableStateOf(false) }
 
     val appsCount = (applicationsState as? UiState.Success)?.data?.size ?: 0
-    val casesCount = (trackedCasesState as? UiState.Success)?.data?.size ?: 0
     val pendingComplianceCount = (compliancesState as? UiState.Success)?.data?.count { !it.completed } ?: 0
 
     Column(
@@ -176,14 +143,13 @@ fun FilingsScreen(
         // Unified Sky-Courthouse My Work Header with Crest + Advocate Sticker + Tabs
         SubPageSkyHeroHeader(
             title = "My Work",
-            subtitle = "$appsCount filings • $casesCount court cases • $pendingComplianceCount tasks",
+            subtitle = "$appsCount filings • $pendingComplianceCount tasks",
             badgeLabel = "LIVE TRACKER",
             showAdvocateSticker = true,
             bottomSlot = {
                 LuxurySegmentedBar(
                     tabs = listOf(
                         LuxurySegmentTab("Filings", "workspace_tab_applications"),
-                        LuxurySegmentTab("Cases ($casesCount)", "workspace_tab_cases"),
                         LuxurySegmentTab("Compliance", "workspace_tab_compliance"),
                         LuxurySegmentTab("Profile", "workspace_tab_profile")
                     ),
@@ -201,23 +167,7 @@ fun FilingsScreen(
                 onCancel = onCancelApplication,
                 onDelete = onDeleteApplication
             )
-            1 -> CaseTrackerTabContent(
-                casesState = trackedCasesState,
-                courtPortals = courtPortals,
-                courtsApiBaseUrl = courtsApiBaseUrl,
-                courtsApiKey = courtsApiKey,
-                eciSearchResults = eciSearchResults,
-                isBusy = isBusy,
-                onFetchCaseFromApi = onFetchCaseFromApi,
-                onExecuteEciSearch = onExecuteEciSearch,
-                onSaveEciResult = onSaveEciResult,
-                onClearEciResults = onClearEciResults,
-                onAddCase = onAddTrackedCase,
-                onAddHearingUpdate = onUpdateTrackedCaseHearing,
-                onToggleAlerts = onToggleTrackedCaseAlerts,
-                onDeleteCase = onDeleteTrackedCase
-            )
-            2 -> ComplianceTab(
+            1 -> ComplianceTab(
                 state = compliancesState,
                 onOpenCustomDialog = { showAddComplianceDialog = true },
                 onQuickAddPreset = { preset ->

@@ -202,13 +202,36 @@ service cloud.firestore {
         'targetUrl', 'imagePath', 'highlighted', 'createdAtMillis', 'updatedAt'
       ]) &&
       isNonEmptyString(data.id, 80) &&
-      data.resourceType in ['COURSE', 'FIR_PORTAL', 'LEGAL_SERVICE', 'HOME_BANNER', 'COURT_PORTAL'] &&
+      data.resourceType in [
+        'COURSE', 'FIR_PORTAL', 'LEGAL_SERVICE', 'HOME_BANNER', 'COURT_PORTAL',
+        'HIGH_COURT', 'AIBE_PYQ', 'AIBE_SYLLABUS', 'LATEST_JUDGEMENT', 'SERVICE_BUTTON'
+      ] &&
       isNonEmptyString(data.title, 140) &&
       isBoundedString(data.subtitle, 260) &&
       isBoundedString(data.badge, 40) &&
       isBoundedString(data.targetUrl, 360) &&
       isBoundedString(data.imagePath, 260000) &&
       data.highlighted is bool &&
+      data.createdAtMillis is number && data.createdAtMillis >= 0 &&
+      isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBroadcastNotification(data) {
+      return data.keys().hasOnly([
+        'id', 'title', 'message', 'audience', 'category',
+        'actionUrl', 'senderUid', 'createdAtMillis', 'updatedAt'
+      ]) &&
+      data.keys().hasAll([
+        'id', 'title', 'message', 'audience', 'category',
+        'actionUrl', 'senderUid', 'createdAtMillis', 'updatedAt'
+      ]) &&
+      isNonEmptyString(data.id, 80) &&
+      isNonEmptyString(data.title, 140) &&
+      isNonEmptyString(data.message, 600) &&
+      data.audience in ['ALL', 'PARTNERS', 'USERS'] &&
+      data.category in ['JUDGEMENT', 'NEW_SERVICE', 'OFFER', 'ALERT'] &&
+      isBoundedString(data.actionUrl, 360) &&
+      isNonEmptyString(data.senderUid, 128) &&
       data.createdAtMillis is number && data.createdAtMillis >= 0 &&
       isValidTimestamp(data.updatedAt);
     }
@@ -472,6 +495,14 @@ service cloud.firestore {
         request.resource.data.uid == resource.data.uid &&
         isValidUserProfileDoc(request.resource.data);
       allow delete: if isOwner(userId);
+    }
+
+    match /broadcast_notifications/{notificationId} {
+      allow read: if true;
+      allow create, update: if isAdmin() &&
+        request.resource.data.id == notificationId &&
+        isValidBroadcastNotification(request.resource.data);
+      allow delete: if isAdmin();
     }
 
     match /{document=**} {

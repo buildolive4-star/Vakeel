@@ -82,7 +82,9 @@ data class CourtPortalLink(
     val title: String,
     val subtitle: String,
     val url: String,
-    val accentHex: Long
+    val accentHex: Long,
+    val jurisdiction: String = "India",
+    val category: String = "Court"
 )
 
 object VakeelDeskAcademyData {
@@ -124,24 +126,60 @@ object VakeelDeskAcademyData {
             shortTitle = "Supreme Court",
             title = "Supreme Court of India",
             subtitle = "sci.gov.in",
-            url = "https://www.sci.gov.in/",
-            accentHex = 0xFF1E3A8A
+            url = "https://sci.gov.in/",
+            accentHex = 0xFF1E3A8A,
+            jurisdiction = "India",
+            category = "Supreme Court"
         ),
         CourtPortalLink(
             id = "ecourts_district",
             shortTitle = "District Courts",
-            title = "eCourts District Portal",
+            title = "District & Sessions Court",
             subtitle = "services.ecourts.gov.in",
             url = "https://services.ecourts.gov.in/",
-            accentHex = 0xFF047857
+            accentHex = 0xFF047857,
+            jurisdiction = "All India",
+            category = "District / Subordinate Court"
         ),
         CourtPortalLink(
             id = "high_courts",
             shortTitle = "High Courts",
-            title = "All High Courts India",
-            subtitle = "hcservices.ecourts.gov.in",
+            title = "25 High Courts of India",
+            subtitle = "Tap for 25 States",
             url = "https://hcservices.ecourts.gov.in/hcservices/",
-            accentHex = 0xFF7C3AED
+            accentHex = 0xFF7C3AED,
+            jurisdiction = "25 High Courts",
+            category = "High Court"
+        ),
+        CourtPortalLink(
+            id = "tribunals_all",
+            shortTitle = "Tribunals (11)",
+            title = "National & Tax Tribunals",
+            subtitle = "NCLT • CAT • DRT • ITAT",
+            url = "https://efiling.nclt.gov.in/",
+            accentHex = 0xFF0F766E,
+            jurisdiction = "India",
+            category = "Tribunal"
+        ),
+        CourtPortalLink(
+            id = "ncdrc",
+            shortTitle = "Consumer Court",
+            title = "NCDRC Consumer Commission",
+            subtitle = "e-jagriti.gov.in",
+            url = "https://e-jagriti.gov.in/",
+            accentHex = 0xFF9F1239,
+            jurisdiction = "India",
+            category = "Consumer Commission"
+        ),
+        CourtPortalLink(
+            id = "njdg_grid",
+            shortTitle = "NJDG Grid (3)",
+            title = "National Judicial Data Grid",
+            subtitle = "District • HC • SC Grid",
+            url = "https://njdg.ecourts.gov.in/",
+            accentHex = 0xFF4338CA,
+            jurisdiction = "India",
+            category = "Judicial Data Grid"
         ),
         CourtPortalLink(
             id = "judgments",
@@ -149,23 +187,9 @@ object VakeelDeskAcademyData {
             title = "eCourts Judgments",
             subtitle = "judgments.ecourts.gov.in",
             url = "https://judgments.ecourts.gov.in/",
-            accentHex = 0xFFB45309
-        ),
-        CourtPortalLink(
-            id = "nclt_nclat",
-            shortTitle = "NCLT / NCLAT",
-            title = "Company Law Tribunal",
-            subtitle = "nclt.gov.in",
-            url = "https://nclt.gov.in/case-status",
-            accentHex = 0xFF0F766E
-        ),
-        CourtPortalLink(
-            id = "ncdrc",
-            shortTitle = "Consumer Court",
-            title = "NCDRC / E-Daakhil",
-            subtitle = "confonet.nic.in",
-            url = "https://confonet.nic.in/",
-            accentHex = 0xFF9F1239
+            accentHex = 0xFFB45309,
+            jurisdiction = "India",
+            category = "Judgments"
         ),
         CourtPortalLink(
             id = "virtual_traffic",
@@ -173,16 +197,58 @@ object VakeelDeskAcademyData {
             title = "Challan & Virtual Court",
             subtitle = "vcourts.gov.in",
             url = "https://vcourts.gov.in/virtualcourt/",
-            accentHex = 0xFF1D4ED8
-        ),
-        CourtPortalLink(
-            id = "tribunals_cat",
-            shortTitle = "CAT / Tribunals",
-            title = "Central Admin Tribunal",
-            subtitle = "cgat.gov.in",
-            url = "https://cgat.gov.in/",
-            accentHex = 0xFF4338CA
+            accentHex = 0xFF1D4ED8,
+            jurisdiction = "India",
+            category = "Virtual Court"
         )
+    )
+
+    val highCourtPortals: List<CourtPortalLink> = listOf(
+        CourtPortalLink("hc_allahabad", "Allahabad HC", "Allahabad High Court", "Uttar Pradesh", "https://allahabadhighcourt.in/", 0xFF1E3A8A, "Uttar Pradesh", "High Court"),
+        CourtPortalLink("hc_andhra", "Andhra HC", "Andhra Pradesh High Court", "Andhra Pradesh", "https://aphc.gov.in/", 0xFF047857, "Andhra Pradesh", "High Court"),
+        CourtPortalLink("hc_bombay", "Bombay HC", "Bombay High Court", "Maharashtra", "https://bombayhighcourt.gov.in/", 0xFF7C3AED, "Maharashtra", "High Court"),
+        CourtPortalLink("hc_calcutta", "Calcutta HC", "Calcutta High Court", "West Bengal", "https://calcuttahighcourt.gov.in/", 0xFF0F766E, "West Bengal", "High Court"),
+        CourtPortalLink("hc_chhattisgarh", "Chhattisgarh", "Chhattisgarh High Court", "Chhattisgarh", "https://highcourt.cg.gov.in/", 0xFFB45309, "Chhattisgarh", "High Court"),
+        CourtPortalLink("hc_delhi", "Delhi HC", "Delhi High Court", "Delhi", "https://delhihighcourt.nic.in/", 0xFF9F1239, "Delhi", "High Court"),
+        CourtPortalLink("hc_gauhati", "Gauhati HC", "Gauhati High Court", "Assam & NE", "https://ghconline.gov.in/", 0xFF1D4ED8, "Assam & NE States", "High Court"),
+        CourtPortalLink("hc_gujarat", "Gujarat HC", "Gujarat High Court", "Gujarat", "https://gujarathighcourt.nic.in/", 0xFF4338CA, "Gujarat", "High Court"),
+        CourtPortalLink("hc_himachal", "Himachal HC", "Himachal Pradesh High Court", "Himachal Pradesh", "https://hphighcourt.nic.in/", 0xFF0E7490, "Himachal Pradesh", "High Court"),
+        CourtPortalLink("hc_jk", "J&K Ladakh", "Jammu & Kashmir and Ladakh High Court", "J&K and Ladakh", "https://jkhighcourt.nic.in/", 0xFF1E3A8A, "Jammu & Kashmir and Ladakh", "High Court"),
+        CourtPortalLink("hc_jharkhand", "Jharkhand HC", "Jharkhand High Court", "Jharkhand", "https://jharkhandhighcourt.nic.in/", 0xFF047857, "Jharkhand", "High Court"),
+        CourtPortalLink("hc_karnataka", "Karnataka HC", "Karnataka High Court", "Karnataka", "https://karnatakajudiciary.kar.nic.in/", 0xFF7C3AED, "Karnataka", "High Court"),
+        CourtPortalLink("hc_kerala", "Kerala HC", "Kerala High Court", "Kerala", "https://highcourt.kerala.gov.in/", 0xFF0F766E, "Kerala", "High Court"),
+        CourtPortalLink("hc_mp", "Madhya Pradesh", "Madhya Pradesh High Court", "Madhya Pradesh", "https://mphc.gov.in/", 0xFFB45309, "Madhya Pradesh", "High Court"),
+        CourtPortalLink("hc_madras", "Madras HC", "Madras High Court", "TN & Puducherry", "https://hcmadras.tn.gov.in/", 0xFF9F1239, "Tamil Nadu and Puducherry", "High Court"),
+        CourtPortalLink("hc_manipur", "Manipur HC", "Manipur High Court", "Manipur", "https://hcmimphal.nic.in/", 0xFF1D4ED8, "Manipur", "High Court"),
+        CourtPortalLink("hc_meghalaya", "Meghalaya HC", "Meghalaya High Court", "Meghalaya", "https://meghalayahighcourt.nic.in/", 0xFF4338CA, "Meghalaya", "High Court"),
+        CourtPortalLink("hc_orissa", "Orissa HC", "Orissa High Court", "Odisha", "https://orissahighcourt.nic.in/", 0xFF0E7490, "Odisha", "High Court"),
+        CourtPortalLink("hc_patna", "Patna HC", "Patna High Court", "Bihar", "https://patnahighcourt.gov.in/", 0xFF1E3A8A, "Bihar", "High Court"),
+        CourtPortalLink("hc_punjab_haryana", "Punjab & Har.", "Punjab & Haryana High Court", "PB, HR & CHD", "https://highcourtchd.gov.in/", 0xFF047857, "Punjab, Haryana and Chandigarh", "High Court"),
+        CourtPortalLink("hc_rajasthan", "Rajasthan HC", "Rajasthan High Court", "Rajasthan", "https://hcraj.nic.in/", 0xFF7C3AED, "Rajasthan", "High Court"),
+        CourtPortalLink("hc_sikkim", "Sikkim HC", "Sikkim High Court", "Sikkim", "https://hcs.gov.in/", 0xFF0F766E, "Sikkim", "High Court"),
+        CourtPortalLink("hc_telangana", "Telangana HC", "Telangana High Court", "Telangana", "https://tshc.gov.in/", 0xFFB45309, "Telangana", "High Court"),
+        CourtPortalLink("hc_tripura", "Tripura HC", "Tripura High Court", "Tripura", "https://thc.nic.in/", 0xFF9F1239, "Tripura", "High Court"),
+        CourtPortalLink("hc_uttarakhand", "Uttarakhand", "Uttarakhand High Court", "Uttarakhand", "https://highcourtofuttarakhand.gov.in/", 0xFF1D4ED8, "Uttarakhand", "High Court")
+    )
+
+    val tribunalPortals: List<CourtPortalLink> = listOf(
+        CourtPortalLink("tr_nclt", "NCLT", "National Company Law Tribunal (NCLT)", "efiling.nclt.gov.in", "https://efiling.nclt.gov.in/", 0xFF0F766E, "India", "Tribunal"),
+        CourtPortalLink("tr_nclat", "NCLAT", "National Company Law Appellate Tribunal (NCLAT)", "nclat.gov.in", "https://nclat.gov.in/", 0xFF1E3A8A, "India", "Tribunal"),
+        CourtPortalLink("tr_cat", "CAT", "Central Administrative Tribunal (CAT)", "cis.cgat.gov.in", "https://cis.cgat.gov.in/", 0xFF4338CA, "India", "Tribunal"),
+        CourtPortalLink("tr_drt", "DRT / DRAT", "Debt Recovery Tribunal / Appellate Tribunal", "drt.etribunals.gov.in", "https://drt.etribunals.gov.in/", 0xFFB45309, "India", "Tribunal"),
+        CourtPortalLink("tr_cestat", "CESTAT", "Customs, Excise & Service Tax Appellate Tribunal", "cestat.gov.in", "https://cestat.gov.in/", 0xFF7C3AED, "India", "Tribunal"),
+        CourtPortalLink("tr_ngt", "NGT", "National Green Tribunal (NGT)", "greentribunal.gov.in", "https://greentribunal.gov.in/", 0xFF047857, "India", "Tribunal"),
+        CourtPortalLink("tr_itat", "ITAT", "Income Tax Appellate Tribunal (ITAT)", "itat.gov.in", "https://itat.gov.in/", 0xFF1D4ED8, "India", "Tribunal"),
+        CourtPortalLink("tr_sat", "SAT", "Securities Appellate Tribunal (SAT)", "sat.gov.in", "https://sat.gov.in/", 0xFF9F1239, "India", "Tribunal"),
+        CourtPortalLink("tr_aptel", "APTEL", "Appellate Tribunal for Electricity (APTEL)", "aptel.gov.in", "https://aptel.gov.in/", 0xFF0E7490, "India", "Tribunal"),
+        CourtPortalLink("tr_tdsat", "TDSAT", "Telecom Disputes Settlement & Appellate Tribunal", "tdsat.gov.in", "https://tdsat.gov.in/", 0xFF1E3A8A, "India", "Tribunal"),
+        CourtPortalLink("tr_gstat", "GSTAT", "Goods & Services Tax Appellate Tribunal (GSTAT)", "gstat.gov.in", "https://gstat.gov.in/", 0xFF0F766E, "India", "Tribunal")
+    )
+
+    val njdgPortals: List<CourtPortalLink> = listOf(
+        CourtPortalLink("njdg_district", "District NJDG", "District Courts NJDG", "njdg.ecourts.gov.in", "https://njdg.ecourts.gov.in/", 0xFF047857, "India", "Judicial Data Grid"),
+        CourtPortalLink("njdg_hc", "High Court NJDG", "High Courts NJDG", "hcnjdgnew", "https://njdg.ecourts.gov.in/hcnjdgnew/", 0xFF7C3AED, "India", "Judicial Data Grid"),
+        CourtPortalLink("njdg_sc", "Supreme NJDG", "Supreme Court NJDG", "scnjdg", "https://scdg.sci.gov.in/scnjdg/", 0xFF1E3A8A, "India", "Judicial Data Grid")
     )
 
     val aorResources: List<AcademyResourceLink> = listOf(

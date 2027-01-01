@@ -146,6 +146,9 @@ class VakilsearchRepository(
     fun observeDynamicResources(): Flow<List<DynamicResourceEntity>> =
         dao.observeDynamicResources()
 
+    fun observeBroadcastNotifications(): Flow<List<BroadcastNotificationEntity>> =
+        dao.observeBroadcastNotifications()
+
     fun observeVisitingCards(): Flow<List<VisitingCardEntity>> =
         dao.observeVisitingCards()
 
@@ -1039,6 +1042,56 @@ class VakilsearchRepository(
         requireAdminSession()
         dao.deleteDynamicResourceById(resourceId)
         cloudSync?.deleteDynamicResource(resourceId)?.getOrThrow()
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun adminSendBroadcastNotification(
+        title: String,
+        message: String,
+        audience: String,
+        category: String,
+        actionUrl: String
+    ): Result<Unit> = try {
+        requireAdminSession()
+        val cleanTitle = title.trim().take(140)
+        val cleanMessage = message.trim().take(600)
+        require(cleanTitle.isNotEmpty()) { "Notification title is required." }
+        require(cleanMessage.isNotEmpty()) { "Notification message is required." }
+        val cleanUrl = actionUrl.trim().take(360)
+        if (cleanUrl.isNotEmpty()) {
+            require(RentAgreementApiClient.isSafeExternalHttpsUrl(cleanUrl) || cleanUrl.startsWith("http://")) {
+                "Enter a valid link URL (https://...)."
+            }
+        }
+        val session = dao.getActiveSession()
+        val senderUid = cloudSync?.currentFirebaseUid() ?: session?.accountId ?: "admin"
+        val entity = BroadcastNotificationEntity(
+            id = "notif_${UUID.randomUUID().toString().take(8)}",
+            title = cleanTitle,
+            message = cleanMessage,
+            audience = if (audience in listOf("ALL", "PARTNERS", "USERS")) audience else "ALL",
+            category = if (category in listOf("JUDGEMENT", "NEW_SERVICE", "OFFER", "ALERT")) category else "ALERT",
+            actionUrl = cleanUrl,
+            senderUid = senderUid,
+            createdAtMillis = System.currentTimeMillis()
+        )
+        dao.upsertBroadcastNotification(entity)
+        cloudSync?.pushBroadcastNotification(entity)?.getOrThrow()
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun adminDeleteBroadcastNotification(notificationId: String): Result<Unit> = try {
+        requireAdminSession()
+        dao.deleteBroadcastNotificationById(notificationId)
+        cloudSync?.deleteBroadcastNotification(notificationId)?.getOrThrow()
         Result.success(Unit)
     } catch (e: CancellationException) {
         throw e

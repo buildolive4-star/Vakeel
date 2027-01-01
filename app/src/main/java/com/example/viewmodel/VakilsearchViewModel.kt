@@ -7,6 +7,7 @@ import com.example.data.AccountRole
 import com.example.data.ActiveSession
 import com.example.data.AppContentConfig
 import com.example.data.AppPricingConfig
+import com.example.data.BroadcastNotificationEntity
 import com.example.data.CaCsServiceItem
 import com.example.data.ClientReview
 import com.example.data.CloudSyncStatus
@@ -190,6 +191,14 @@ class VakilsearchViewModel(
 
     val dynamicResources: StateFlow<List<DynamicResourceEntity>> =
         repository.observeDynamicResources()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                initialValue = emptyList()
+            )
+
+    val broadcastNotifications: StateFlow<List<BroadcastNotificationEntity>> =
+        repository.observeBroadcastNotifications()
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
@@ -806,6 +815,42 @@ class VakilsearchViewModel(
             result.fold(
                 onSuccess = {
                     _feedback.tryEmit("Item removed")
+                    onDone()
+                },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Delete failed") }
+            )
+        }
+    }
+
+    fun adminSendBroadcastNotification(
+        title: String,
+        message: String,
+        audience: String,
+        category: String,
+        actionUrl: String,
+        onDone: () -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            _busy.value = true
+            val result = repository.adminSendBroadcastNotification(title, message, audience, category, actionUrl)
+            _busy.value = false
+            result.fold(
+                onSuccess = {
+                    val syncNote = if (repository.isCloudConnected()) " & delivered live!" else " (Saved locally — Connect Google to sync live)"
+                    _feedback.tryEmit("Broadcast notification sent$syncNote")
+                    onDone()
+                },
+                onFailure = { err -> _feedback.tryEmit(err.message ?: "Failed to send notification") }
+            )
+        }
+    }
+
+    fun adminDeleteBroadcastNotification(notificationId: String, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            val result = repository.adminDeleteBroadcastNotification(notificationId)
+            result.fold(
+                onSuccess = {
+                    _feedback.tryEmit("Notification deleted")
                     onDone()
                 },
                 onFailure = { err -> _feedback.tryEmit(err.message ?: "Delete failed") }

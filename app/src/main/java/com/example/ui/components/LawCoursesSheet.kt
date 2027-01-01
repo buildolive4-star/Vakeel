@@ -115,6 +115,7 @@ fun LawCoursesSheet(
     isBusy: Boolean,
     customPosterPath: String = "",
     customCourses: List<DynamicResourceEntity> = emptyList(),
+    allDynamicResources: List<DynamicResourceEntity> = emptyList(),
     onOpenCounsellor: () -> Unit = {},
     onDismiss: () -> Unit,
     onSubmitAdmission: (
@@ -919,9 +920,16 @@ fun LawCoursesSheet(
                     }
                 }
                 1 -> FreeCoursesAcademyTab(customCourses = customCourses, onOpenUrl = openExternalUrl)
-                2 -> AibeAcademyTab(onOpenUrl = openExternalUrl)
+                2 -> AibeAcademyTab(
+                    customAibePyqs = allDynamicResources.filter { it.resourceType == "AIBE_PYQ" },
+                    customAibeSyllabus = allDynamicResources.filter { it.resourceType == "AIBE_SYLLABUS" },
+                    onOpenUrl = openExternalUrl
+                )
                 3 -> AorPreparationTab(onOpenUrl = openExternalUrl)
-                else -> JudiciaryResourcesTab(onOpenUrl = openExternalUrl)
+                else -> JudiciaryResourcesTab(
+                    customLatestJudgements = allDynamicResources.filter { it.resourceType == "LATEST_JUDGEMENT" },
+                    onOpenUrl = openExternalUrl
+                )
             }
 
             if (activeTab != 0) {

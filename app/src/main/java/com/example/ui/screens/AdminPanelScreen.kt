@@ -69,6 +69,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.data.AppContentConfig
 import com.example.data.AppPricingConfig
+import com.example.data.BroadcastNotificationEntity
 import com.example.data.CloudSyncStatus
 import com.example.data.DynamicResourceEntity
 import com.example.data.ExpertConsultation
@@ -82,6 +83,7 @@ import com.example.data.VerificationStatus
 import com.example.data.VisitingCardEntity
 import com.example.ui.components.AdminContentUploadTab
 import com.example.ui.components.AdminExpertEditorDialog
+import com.example.ui.components.AdminNotificationsTab
 import com.example.ui.components.AdminTeamManagementTab
 import com.example.ui.components.shareVisitingCardToWhatsApp
 import com.example.ui.components.toVisitingCardData
@@ -118,6 +120,7 @@ fun AdminPanelScreen(
     applications: List<ServiceApplication>,
     consultations: List<ExpertConsultation>,
     visitingCards: List<VisitingCardEntity> = emptyList(),
+    broadcastNotifications: List<BroadcastNotificationEntity> = emptyList(),
     isBusy: Boolean,
     onUpdatePricingConfig: (
         audioFee: Long,
@@ -194,6 +197,15 @@ fun AdminPanelScreen(
     onDeleteConsultation: (String) -> Unit = {},
     onOpenVisitingCardCreator: () -> Unit = {},
     onDeleteVisitingCard: (String) -> Unit = {},
+    onSendBroadcastNotification: (
+        title: String,
+        message: String,
+        audience: String,
+        category: String,
+        actionUrl: String,
+        onDone: () -> Unit
+    ) -> Unit = { _, _, _, _, _, _ -> },
+    onDeleteBroadcastNotification: (String) -> Unit = {},
     onLogout: (() -> Unit)? = null,
     isMainAdmin: Boolean = false,
     adminAccounts: List<UserAccount> = emptyList(),
@@ -229,14 +241,15 @@ fun AdminPanelScreen(
             .testTag("admin_panel_screen")
     ) {
         // Unified Sky-Courthouse Admin Control Header with Crest + Advocate Sticker + Segmented Tabs
-        val tabs = remember(isMainAdmin, pendingProsCount, applications.size) {
+        val tabs = remember(isMainAdmin, pendingProsCount, applications.size, broadcastNotifications.size) {
             buildList {
                 add(LuxurySegmentTab("Pricing", "admin_tab_0"))
                 add(LuxurySegmentTab("Upload", "admin_tab_1"))
                 add(LuxurySegmentTab("Verify ($pendingProsCount)", "admin_tab_2"))
                 add(LuxurySegmentTab("Orders (${applications.size})", "admin_tab_3"))
+                add(LuxurySegmentTab("Notify (${broadcastNotifications.size})", "admin_tab_4"))
                 if (isMainAdmin) {
-                    add(LuxurySegmentTab("Admins", "admin_tab_4"))
+                    add(LuxurySegmentTab("Admins", "admin_tab_5"))
                 }
             }
         }
@@ -416,6 +429,13 @@ fun AdminPanelScreen(
                 onDeleteConsultation = onDeleteConsultation,
                 onOpenVisitingCardCreator = onOpenVisitingCardCreator,
                 onDeleteVisitingCard = onDeleteVisitingCard
+            )
+
+            4 -> AdminNotificationsTab(
+                notifications = broadcastNotifications,
+                isBusy = isBusy,
+                onSendNotification = onSendBroadcastNotification,
+                onDeleteNotification = onDeleteBroadcastNotification
             )
 
             else -> if (isMainAdmin) {

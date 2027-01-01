@@ -181,6 +181,20 @@ function validVisitingCardPayload(id = "card_1", ownerUid = "pro-uid", isVerifie
   };
 }
 
+function validBroadcastPayload(id = "notif_1", senderUid = "admin-1", audience = "PARTNERS") {
+  return {
+    id,
+    title: "Latest SC Judgement on Bail",
+    message: "Supreme Court clarifies Section 482 BNSS guidelines for anticipatory bail.",
+    audience,
+    category: "JUDGEMENT",
+    actionUrl: "https://sci.gov.in/",
+    senderUid,
+    createdAtMillis: Date.now(),
+    updatedAt: validTimestamp(),
+  };
+}
+
 function dbFor(ctx) {
   return ctx.firestore(DATABASE_ID);
 }
@@ -376,4 +390,54 @@ test("Partners can create & update their own Visiting Card while other users can
       title: "Allahabad High Court",
     })
   );
+  await assertSucceeds(
+    admin.collection("dynamic_resources").doc("hc_1").set({
+      ...validDynamicResourcePayload("hc_1"),
+      resourceType: "HIGH_COURT",
+      title: "Patna High Court",
+      targetUrl: "https://patnahighcourt.gov.in/",
+    })
+  );
+  await assertSucceeds(
+    admin.collection("dynamic_resources").doc("judg_1").set({
+      ...validDynamicResourcePayload("judg_1"),
+      resourceType: "LATEST_JUDGEMENT",
+      title: "SC Bail Guidelines 2026",
+    })
+  );
+  await assertSucceeds(
+    admin.collection("dynamic_resources").doc("svc_btn_1").set({
+      ...validDynamicResourcePayload("svc_btn_1"),
+      resourceType: "SERVICE_BUTTON",
+      title: "Legal Aid Clinic",
+    })
+  );
+});
+
+test("Admin can publish & delete broadcast_notifications while non-admins can read only and cannot write", async () => {
+  const admin = dbFor(
+    testEnv.authenticatedContext("admin-1", {
+      email: "consult.vakeeldesk@gmail.com",
+      email_verified: true,
+    })
+  );
+  const alice = dbFor(testEnv.authenticatedContext("user-alice", { email: "alice@example.com", email_verified: true }));
+  const unauth = dbFor(testEnv.unauthenticatedContext());
+
+  await assertSucceeds(admin.collection("broadcast_notifications").doc("notif_1").set(validBroadcastPayload("notif_1", "admin-1", "PARTNERS")));
+  await assertSucceeds(admin.collection("broadcast_notifications").doc("notif_2").set(validBroadcastPayload("notif_2", "admin-1", "USERS")));
+
+  await assertSucceeds(alice.collection("broadcast_notifications").get());
+  await assertSucceeds(unauth.collection("broadcast_notifications").get());
+
+  await assertFails(alice.collection("broadcast_notifications").doc("notif_3").set(validBroadcastPayload("notif_3", "user-alice", "ALL")));
+  await assertFails(alice.collection("broadcast_notifications").doc("notif_1").delete());
+  await assertFails(
+    admin.collection("broadcast_notifications").doc("notif_bad_ts").set({
+      ...validBroadcastPayload("notif_bad_ts", "admin-1", "ALL"),
+      updatedAt: futureTimestamp(),
+    })
+  );
+
+  await assertSucceeds(admin.collection("broadcast_notifications").doc("notif_1").delete());
 });

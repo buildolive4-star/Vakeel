@@ -55,6 +55,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.sp
+import com.example.data.BroadcastNotificationEntity
 import com.example.data.ClientReview
 import com.example.data.ComplianceTask
 import com.example.data.ExpertConsultation
@@ -63,6 +71,7 @@ import com.example.data.PartnerPlan
 import com.example.data.PracticeAreaSolution
 import com.example.data.ServiceApplication
 import com.example.data.VakilsearchCatalog
+import com.example.ui.theme.LuxuryRoyalBlue
 import com.example.ui.theme.LuxuryGold
 import com.example.ui.theme.LuxuryGoldDeep
 import com.example.ui.theme.LuxuryGoldLight
@@ -539,10 +548,12 @@ fun HomeNotificationsSheet(
     applications: List<ServiceApplication>,
     consultations: List<ExpertConsultation>,
     compliances: List<ComplianceTask>,
+    broadcastNotifications: List<BroadcastNotificationEntity> = emptyList(),
     onTrackRequest: () -> Unit,
     onOpenWorkspace: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface
@@ -550,6 +561,7 @@ fun HomeNotificationsSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -579,7 +591,7 @@ fun HomeNotificationsSheet(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Real-time case tracking, calls & compliance alerts",
+                        text = "Judgements, offers, case tracking, calls & compliance alerts",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -588,8 +600,78 @@ fun HomeNotificationsSheet(
 
             HorizontalDivider()
 
+            if (broadcastNotifications.isNotEmpty()) {
+                Text(
+                    text = "Official Bulletins & Alerts (${broadcastNotifications.size})",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = LuxuryNavyPrimary
+                )
+                broadcastNotifications.take(6).forEach { notice ->
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color(0xFFFFFBEB),
+                        border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.65f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = notice.actionUrl.isNotBlank()) {
+                                runCatching {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(notice.actionUrl)))
+                                }
+                            }
+                            .testTag("home_notice_card_${notice.id}")
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                StatusPill(
+                                    label = notice.category.replace('_', ' '),
+                                    statusKey = "APPROVED"
+                                )
+                                if (notice.actionUrl.isNotBlank()) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
+                                        Text(
+                                            text = "Open",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                            fontWeight = FontWeight.ExtraBold,
+                                            color = LuxuryRoyalBlue
+                                        )
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                                            contentDescription = "Open link",
+                                            tint = LuxuryRoyalBlue,
+                                            modifier = Modifier.size(12.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            Text(
+                                text = notice.title,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = LuxuryNavyPrimary
+                            )
+                            Text(
+                                text = notice.message,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = LuxuryNavySecondary.copy(alpha = 0.85f)
+                            )
+                        }
+                    }
+                }
+            }
+
             val activeApps = applications.filter { it.status != "COMPLETED" && it.status != "CANCELLED" }
-            if (activeApps.isEmpty() && consultations.isEmpty() && compliances.isEmpty()) {
+            if (broadcastNotifications.isEmpty() && activeApps.isEmpty() && consultations.isEmpty() && compliances.isEmpty()) {
                 Text(
                     text = "All caught up! Book a service or legal consultation to track live progress here.",
                     style = MaterialTheme.typography.bodyMedium,
