@@ -205,6 +205,7 @@ fun ContinueWithGoogleButton(
 fun GoogleAccountChooserSheet(
     savedGoogleAccounts: List<UserAccount>,
     isBusy: Boolean,
+    googleFailureReason: String? = null,
     onDismiss: () -> Unit,
     onSelectAccount: (
         fullName: String,
@@ -292,6 +293,22 @@ fun GoogleAccountChooserSheet(
                 }
                 IconButton(onClick = onDismiss) {
                     Icon(Icons.Rounded.Close, contentDescription = "Close Google sign-in")
+                }
+            }
+
+            if (!googleFailureReason.isNullOrBlank()) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color(0xFFFEF3C7),
+                    border = BorderStroke(1.dp, Color(0xFFF59E0B)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = googleFailureReason,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFF78350F),
+                        modifier = Modifier.padding(12.dp)
+                    )
                 }
             }
 

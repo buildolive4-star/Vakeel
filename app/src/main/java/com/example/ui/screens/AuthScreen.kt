@@ -148,6 +148,7 @@ fun AuthScreen(
     var showPassword by remember { mutableStateOf(false) }
     var showGoogleChooser by remember { mutableStateOf(false) }
     var googleBusy by remember { mutableStateOf(false) }
+    var googleFailureReason by remember { mutableStateOf<String?>(null) }
     var showAdvancedAuth by remember { mutableStateOf(false) }
 
     // Shared form fields
@@ -349,6 +350,7 @@ fun AuthScreen(
                             isBusy = isBusy || googleBusy,
                             onClick = {
                                 errorMsg = null
+                                googleFailureReason = null
                                 if (GoogleSignInHelper.isLiveGoogleClientConfigured(context)) {
                                     googleBusy = true
                                     scope.launch {
@@ -356,6 +358,7 @@ fun AuthScreen(
                                         googleBusy = false
                                         liveRes.fold(
                                             onSuccess = { profile ->
+                                                googleFailureReason = null
                                                 onGoogleSignIn(
                                                     profile.displayName,
                                                     profile.email,
@@ -367,13 +370,21 @@ fun AuthScreen(
                                                     true
                                                 ) { errorMsg = it }
                                             },
-                                            onFailure = {
-                                                // Fallback cleanly to interactive picker if device has no Play Services credentials
+                                            onFailure = { err ->
+                                                if (err is androidx.credentials.exceptions.GetCredentialCancellationException) {
+                                                    // User dismissed the picker — stay cleanly on login screen
+                                                    return@fold
+                                                }
+                                                val reason = err.message?.takeIf { it.isNotBlank() }
+                                                    ?: "Google Sign-In could not fetch your email."
+                                                errorMsg = reason
+                                                googleFailureReason = reason
                                                 showGoogleChooser = true
                                             }
                                         )
                                     }
                                 } else {
+                                    googleFailureReason = "Google OAuth client ID is not configured in this build."
                                     showGoogleChooser = true
                                 }
                             }
@@ -924,6 +935,7 @@ fun AuthScreen(
         GoogleAccountChooserSheet(
             savedGoogleAccounts = savedGoogleAccounts,
             isBusy = isBusy,
+            googleFailureReason = googleFailureReason,
             onDismiss = { showGoogleChooser = false },
             onSelectAccount = { gName, gEmail, role, gPhone, expRole, lic, gCity ->
                 onGoogleSignIn(gName, gEmail, role, gPhone, expRole, lic, gCity, false) { err ->

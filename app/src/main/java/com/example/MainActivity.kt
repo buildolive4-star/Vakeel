@@ -1067,7 +1067,7 @@ private fun VakeelDeskAppRoot() {
                     startingFeeInr = 999L,
                     defaultName = defaultUserName,
                     defaultPhone = defaultUserPhone,
-                    defaultEmail = activeSession?.email.orEmpty(),
+                    defaultEmail = activeSession.email,
                     isBusy = isBusy,
                     onDismiss = { showPropertyVerificationSheet = false },
                     onSubmit = { applicantName, phone, st, propertyTitle, notes, fee, onReceiptReady ->

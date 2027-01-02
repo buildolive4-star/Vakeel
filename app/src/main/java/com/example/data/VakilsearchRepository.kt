@@ -482,13 +482,22 @@ class VakilsearchRepository(
             if (isAuthorizedMainAdmin && existing.role != AccountRole.ADMIN.key) {
                 dao.updateAccountRoleAndProvider(existing.id, AccountRole.ADMIN.key, "GOOGLE")
             }
+            val effectiveName = existing.fullName.ifBlank { cleanName }
+            dao.upsertUserProfile(
+                UserProfile(
+                    id = 1,
+                    fullName = effectiveName,
+                    email = existing.email,
+                    phone = existing.phone.ifBlank { cleanPhone }.ifBlank { null }
+                )
+            )
             val session = ActiveSession(
                 id = 1,
                 accountId = existing.id,
                 role = effectiveRole,
-                displayName = existing.fullName,
+                displayName = effectiveName,
                 email = existing.email,
-                phone = existing.phone,
+                phone = existing.phone.ifBlank { cleanPhone },
                 authProvider = "GOOGLE"
             )
             dao.upsertActiveSession(session)
