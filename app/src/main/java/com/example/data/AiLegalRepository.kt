@@ -1,5 +1,7 @@
 package com.example.data
 
+import android.util.Log
+import com.example.BuildConfig
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
@@ -12,10 +14,19 @@ import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
 import com.google.firebase.ai.type.thinkingConfig
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.io.OutputStreamWriter
+import java.net.HttpURLConnection
+import java.net.URL
 
 enum class AiLanguageMode(val label: String, val instructionHint: String) {
     AUTO("Auto (हिंदी / EN)", "Reply in the exact same language as the user's question (Hindi Devanagari if they ask in Hindi, Hinglish if they ask in Hinglish, or English if they ask in English)."),
@@ -43,13 +54,17 @@ data class AiChatTurn(
 
 /**
  * Firebase AI Logic (Gemini) repository for VakeelDesk's AI Legal Assistant
- * and AI Legal Document Drafting engine.
+ * and AI Legal Document Drafting engine, with automatic fallback to the
+ * GitHub-injected GEMINI_API_KEY (BuildConfig.GEMINI_API_KEY) when Firebase
+ * AI Logic is unavailable on sideloaded builds.
  */
 class AiLegalRepository {
 
     companion object {
+        private const val TAG = "AiLegalRepository"
         private const val PRIMARY_MODEL = "gemini-4-hydrogen"
         private const val FALLBACK_MODEL = "gemini-3.5-flash-lite"
+        private val DIRECT_REST_MODELS = listOf("gemini-2.5-flash", "gemini-2.0-flash")
         private const val PRIMARY_TIMEOUT_MS = 25_000L
         private const val FALLBACK_TIMEOUT_MS = 35_000L
 
@@ -82,6 +97,12 @@ class AiLegalRepository {
             }
             val cleaned = raw.replace(SPECIALIST_TAG_REGEX, "").trimEnd()
             return cleaned to specialist
+        }
+
+        private fun resolveDirectGeminiApiKey(): String {
+            val raw = BuildConfig.GEMINI_API_KEY.trim()
+            if (raw.isEmpty() || raw.startsWith("YOUR_", ignoreCase = true)) return ""
+            return raw
         }
     }
 
@@ -141,7 +162,7 @@ class AiLegalRepository {
         )
     }
 
-    private fun shouldFallback(error: Throwable): Boolean = when (error) {
+    private fun shouldFallbackFirebaseModel(error: Throwable): Boolean = when (error) {
         is TimeoutCancellationException,
         is RequestTimeoutException,
         is QuotaExceededException -> true
@@ -155,8 +176,111 @@ class AiLegalRepository {
     }
 
     /**
-     * Streams a multi-turn legal assistant response, automatically failing over
-     * from primary model to fallback model on transient/timeout errors.
+     * Calls Google's Generative Language REST API directly using the GitHub-injected
+     * GEMINI_API_KEY via the x-goog-api-key header (never exposing the key in URLs).
+     */
+    private suspend fun callDirectGeminiRest(
+        apiKey: String,
+        systemInstruction: String,
+        historyTurns: List<AiChatTurn>,
+        prompt: String,
+        temperature: Double,
+        maxOutputTokens: Int
+    ): String = withContext(Dispatchers.IO) {
+        var lastError: Throwable? = null
+        val contentsArray = JSONArray().apply {
+            historyTurns
+                .filter { !it.isStreaming && it.text.isNotBlank() }
+                .takeLast(8)
+                .forEach { turn ->
+                    put(
+                        JSONObject().apply {
+                            put("role", if (turn.isUser) "user" else "model")
+                            put("parts", JSONArray().put(JSONObject().put("text", turn.text)))
+                        }
+                    )
+                }
+            put(
+                JSONObject().apply {
+                    put("role", "user")
+                    put("parts", JSONArray().put(JSONObject().put("text", prompt)))
+                }
+            )
+        }
+
+        val bodyJson = JSONObject().apply {
+            put(
+                "system_instruction",
+                JSONObject().put("parts", JSONArray().put(JSONObject().put("text", systemInstruction)))
+            )
+            put("contents", contentsArray)
+            put(
+                "generationConfig",
+                JSONObject().apply {
+                    put("temperature", temperature)
+                    put("maxOutputTokens", maxOutputTokens)
+                }
+            )
+        }.toString()
+
+        for (model in DIRECT_REST_MODELS) {
+            try {
+                val url = URL("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent")
+                val conn = (url.openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    connectTimeout = 15_000
+                    readTimeout = 35_000
+                    doOutput = true
+                    setRequestProperty("Content-Type", "application/json; charset=UTF-8")
+                    setRequestProperty("x-goog-api-key", apiKey)
+                }
+                OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { writer ->
+                    writer.write(bodyJson)
+                    writer.flush()
+                }
+                val code = conn.responseCode
+                val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+                val rawResponse = stream?.let { s ->
+                    BufferedReader(InputStreamReader(s, Charsets.UTF_8)).use { it.readText() }
+                }.orEmpty()
+                conn.disconnect()
+
+                if (code !in 200..299) {
+                    val errMsg = runCatching {
+                        JSONObject(rawResponse).optJSONObject("error")?.optString("message").orEmpty()
+                    }.getOrDefault("")
+                    throw IllegalStateException("Gemini API HTTP $code: ${errMsg.ifBlank { rawResponse.take(180) }}")
+                }
+
+                val parsed = JSONObject(rawResponse)
+                val candidates = parsed.optJSONArray("candidates")
+                val firstParts = candidates?.optJSONObject(0)
+                    ?.optJSONObject("content")
+                    ?.optJSONArray("parts")
+                val textOut = buildString {
+                    if (firstParts != null) {
+                        for (i in 0 until firstParts.length()) {
+                            append(firstParts.optJSONObject(i)?.optString("text").orEmpty())
+                        }
+                    }
+                }.trim()
+                if (textOut.isBlank()) {
+                    throw IllegalStateException("Gemini API returned empty text for model $model.")
+                }
+                return@withContext textOut
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Log.w(TAG, "Direct Gemini REST call failed for $model: ${e.message}")
+                lastError = e
+            }
+        }
+        throw (lastError ?: IllegalStateException("Direct Gemini API request failed."))
+    }
+
+    /**
+     * Streams a multi-turn legal assistant response via Firebase AI Logic with automatic
+     * failover to secondary Firebase model and then direct GEMINI_API_KEY REST if configured.
      */
     fun streamLegalAnswer(
         historyTurns: List<AiChatTurn>,
@@ -179,6 +303,7 @@ class AiLegalRepository {
         }
 
         val accumulated = StringBuilder()
+        var firebaseError: Throwable? = null
         try {
             withTimeout(PRIMARY_TIMEOUT_MS) {
                 val chat = primaryChatModel.startChat(history = recentHistory)
@@ -193,21 +318,47 @@ class AiLegalRepository {
             if (accumulated.isEmpty()) {
                 throw IllegalStateException("Empty response from primary AI model")
             }
+            return@flow
         } catch (e: CancellationException) {
             if (e is TimeoutCancellationException) {
-                // Allowed failover below
-                accumulated.clear()
-                streamWithFallback(recentHistory, prompt, accumulated) { emit(it) }
+                firebaseError = e
             } else {
                 throw e
             }
         } catch (e: Throwable) {
-            if (shouldFallback(e)) {
+            firebaseError = e
+        }
+
+        if (shouldFallbackFirebaseModel(firebaseError)) {
+            try {
                 accumulated.clear()
                 streamWithFallback(recentHistory, prompt, accumulated) { emit(it) }
-            } else {
-                throw e
+                return@flow
+            } catch (e: CancellationException) {
+                if (e is TimeoutCancellationException) {
+                    firebaseError = e
+                } else {
+                    throw e
+                }
+            } catch (e: Throwable) {
+                firebaseError = e
             }
+        }
+
+        val apiKey = resolveDirectGeminiApiKey()
+        if (apiKey.isNotEmpty()) {
+            Log.i(TAG, "Falling back to direct GEMINI_API_KEY REST call after Firebase AI error: ${firebaseError.message}")
+            val directText = callDirectGeminiRest(
+                apiKey = apiKey,
+                systemInstruction = ASSISTANT_SYSTEM_INSTRUCTION,
+                historyTurns = historyTurns,
+                prompt = prompt,
+                temperature = 0.45,
+                maxOutputTokens = 1400
+            )
+            emit(directText)
+        } else {
+            throw firebaseError
         }
     }
 
@@ -233,7 +384,8 @@ class AiLegalRepository {
     }
 
     /**
-     * Streams a tailored Indian legal document draft using Gemini with split-timeout failover.
+     * Streams a tailored Indian legal document draft using Firebase AI Logic with
+     * automatic failover to secondary Firebase model and direct GEMINI_API_KEY REST.
      */
     fun streamLegalDocumentDraft(
         documentType: String,
@@ -264,6 +416,7 @@ class AiLegalRepository {
         }
 
         val accumulated = StringBuilder()
+        var firebaseError: Throwable? = null
         try {
             withTimeout(PRIMARY_TIMEOUT_MS) {
                 primaryDocModel.generateContentStream(prompt).collect { chunk ->
@@ -277,23 +430,19 @@ class AiLegalRepository {
             if (accumulated.isEmpty()) {
                 throw IllegalStateException("Empty document draft returned")
             }
+            return@flow
         } catch (e: CancellationException) {
             if (e is TimeoutCancellationException) {
-                accumulated.clear()
-                withTimeout(FALLBACK_TIMEOUT_MS) {
-                    fallbackDocModel.generateContentStream(prompt).collect { chunk ->
-                        val delta = chunk.text
-                        if (!delta.isNullOrEmpty()) {
-                            accumulated.append(delta)
-                            emit(accumulated.toString())
-                        }
-                    }
-                }
+                firebaseError = e
             } else {
                 throw e
             }
         } catch (e: Throwable) {
-            if (shouldFallback(e)) {
+            firebaseError = e
+        }
+
+        if (shouldFallbackFirebaseModel(firebaseError)) {
+            try {
                 accumulated.clear()
                 withTimeout(FALLBACK_TIMEOUT_MS) {
                     fallbackDocModel.generateContentStream(prompt).collect { chunk ->
@@ -304,9 +453,32 @@ class AiLegalRepository {
                         }
                     }
                 }
-            } else {
-                throw e
+                if (accumulated.isNotEmpty()) return@flow
+            } catch (e: CancellationException) {
+                if (e is TimeoutCancellationException) {
+                    firebaseError = e
+                } else {
+                    throw e
+                }
+            } catch (e: Throwable) {
+                firebaseError = e
             }
+        }
+
+        val apiKey = resolveDirectGeminiApiKey()
+        if (apiKey.isNotEmpty()) {
+            Log.i(TAG, "Falling back to direct GEMINI_API_KEY REST call for doc draft after Firebase AI error: ${firebaseError.message}")
+            val directDraft = callDirectGeminiRest(
+                apiKey = apiKey,
+                systemInstruction = DOC_GENERATOR_SYSTEM_INSTRUCTION,
+                historyTurns = emptyList(),
+                prompt = prompt,
+                temperature = 0.35,
+                maxOutputTokens = 2048
+            )
+            emit(directDraft)
+        } else {
+            throw firebaseError
         }
     }
 }

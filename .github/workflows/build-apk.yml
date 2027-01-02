@@ -199,6 +199,20 @@ jobs:
           PY
           fi
 
+      - name: Configure optional API secrets (.env)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          rm -f .env
+          touch .env
+          CLEAN_GEMINI_KEY=$(printf '%s' "$GEMINI_API_KEY" | tr -d '[:space:]')
+          if [ -n "$CLEAN_GEMINI_KEY" ]; then
+            printf 'GEMINI_API_KEY=%s\n' "$CLEAN_GEMINI_KEY" >> .env
+            echo "Configured GEMINI_API_KEY in .env from GitHub secret."
+          else
+            echo "GEMINI_API_KEY secret not set; using Firebase AI Logic."
+          fi
+
       - name: Build User Panel Debug APK
         run: |
           mkdir -p release-artifacts
