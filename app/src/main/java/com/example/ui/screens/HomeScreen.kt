@@ -728,7 +728,7 @@ fun HomeScreen(
             }
         }
 
-        // 6. LEGAL & PROPERTY TOOLS (4-per-row 1:1 square grid; zero duplicate Ask AI / Case Status)
+        // 6. LEGAL & PROPERTY TOOLS (3 balanced square buttons; e-Stamp removed as requested)
         val legalToolsItems = listOfNotNull(
             if (buttonControl.isVisible("tool_property_verify")) {
                 Triple(buttonControl.labelFor("tool_property_verify", "Property Verify"), Icons.Rounded.VerifiedUser, LuxuryRoyalBlue) to (
@@ -750,11 +750,6 @@ fun HomeScreen(
             if (buttonControl.isVisible("tool_enotary")) {
                 Triple(buttonControl.labelFor("tool_enotary", "eNotary"), Icons.Rounded.Gavel, Color(0xFFB45309)) to (
                     "home_enotary_btn" to onOpenEnotary
-                )
-            } else null,
-            if (buttonControl.isVisible("tool_estamp")) {
-                Triple(buttonControl.labelFor("tool_estamp", "e-Stamp"), Icons.Rounded.ReceiptLong, Color(0xFF047857)) to (
-                    "home_estamp_btn" to onOpenEsahayakStamp
                 )
             } else null,
             if (buttonControl.isVisible("tool_visiting_card")) {
@@ -780,11 +775,8 @@ fun HomeScreen(
                         testTag = action.first,
                         modifier = Modifier
                             .weight(1f)
-                            .aspectRatio(1f)
+                            .aspectRatio(if (legalToolsItems.size <= 3) 1.25f else 1f)
                     )
-                }
-                repeat(4 - legalToolsItems.size) {
-                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
         }
@@ -1166,7 +1158,7 @@ fun HomeScreen(
             }
         }
 
-        // 9. VAKEELDESK ECOSYSTEM (All 4 cards in 4-per-row 1:1 square grid with live Admin URLs)
+        // 9. VAKEELDESK ECOSYSTEM (3 balanced cards with live Admin URLs; Health & Wellness removed)
         val visibleEcoLinks = remember(buttonControl) {
             VakeelDeskAcademyData.ecosystemLinks.filter { eco ->
                 buttonControl.isVisible("eco_${eco.id}")
@@ -1182,10 +1174,9 @@ fun HomeScreen(
             ) {
                 visibleEcoLinks.forEach { eco ->
                     val (iconVec, accentCol, resolvedUrl) = when (eco.id) {
-                        "lawyers_loan" -> Triple(Icons.Rounded.AccountBalanceWallet, LuxuryNavyPrimary, buttonControl.lawyersLoanUrl)
-                        "doc_dispatch" -> Triple(Icons.Rounded.LocalShipping, Color(0xFFB45309), buttonControl.docDispatchUrl)
-                        "health_wellness" -> Triple(Icons.Rounded.HealthAndSafety, Color(0xFF047857), buttonControl.healthWellnessUrl)
-                        else -> Triple(Icons.Rounded.Storefront, LuxuryViolet, buttonControl.lawMartUrl)
+                        "lawyers_loan" -> Triple(Icons.Rounded.AccountBalanceWallet, LuxuryNavyPrimary, buttonControl.urlFor("eco_lawyers_loan", buttonControl.lawyersLoanUrl))
+                        "doc_dispatch" -> Triple(Icons.Rounded.LocalShipping, Color(0xFFB45309), buttonControl.urlFor("eco_doc_dispatch", buttonControl.docDispatchUrl))
+                        else -> Triple(Icons.Rounded.Storefront, LuxuryViolet, buttonControl.urlFor("eco_lawmart_store", buttonControl.lawMartUrl))
                     }
                     val displayLabel = buttonControl.labelFor("eco_${eco.id}", eco.title)
                     EcosystemHomeCard(
@@ -1205,11 +1196,8 @@ fun HomeScreen(
                         testTag = "home_eco_${eco.id}",
                         modifier = Modifier
                             .weight(1f)
-                            .aspectRatio(1f)
+                            .aspectRatio(if (visibleEcoLinks.size <= 3) 1.25f else 1f)
                     )
-                }
-                repeat(4 - visibleEcoLinks.size) {
-                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
         }

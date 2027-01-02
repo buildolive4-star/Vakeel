@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -31,17 +33,22 @@ import androidx.compose.material.icons.automirrored.rounded.FactCheck
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.Apartment
+import androidx.compose.material.icons.rounded.Assignment
+import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Gavel
+import androidx.compose.material.icons.rounded.Handshake
 import androidx.compose.material.icons.rounded.HomeWork
+import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Landscape
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.ViewQuilt
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -140,50 +147,66 @@ internal fun OfficialPortalLinksBlock(
                     color = LuxuryNavyObsidian
                 )
             }
-            portals.forEach { portal ->
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = Color.White,
-                    border = BorderStroke(1.dp, Color(0xFFDCE6F4)),
-                    onClick = {
-                        runCatching {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(portal.url)))
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("portal_link_${portal.title.lowercase().replace(Regex("[^a-z0-9]"), "_")}")
-                ) {
+            val cols = if (portals.size <= 3) portals.size.coerceAtLeast(2) else 4
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                portals.chunked(cols).forEach { rowPortals ->
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 11.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = portal.title,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = LuxuryNavyPrimary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = portal.subtitle,
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                        rowPortals.forEach { portal ->
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = Color(0xFFF8FAFF),
+                                border = BorderStroke(1.dp, LuxuryRoyalBlue.copy(alpha = 0.28f)),
+                                shadowElevation = 1.dp,
+                                onClick = {
+                                    runCatching {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(portal.url)))
+                                    }
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .aspectRatio(if (cols <= 2) 1.6f else 1f)
+                                    .testTag("portal_link_${portal.title.lowercase().replace(Regex("[^a-z0-9]"), "_")}")
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(horizontal = 6.dp, vertical = 8.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(30.dp)
+                                            .clip(RoundedCornerShape(9.dp))
+                                            .background(LuxuryRoyalBlue.copy(alpha = 0.12f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                                            contentDescription = "Open ${portal.title}",
+                                            tint = LuxuryRoyalBlue,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(5.dp))
+                                    Text(
+                                        text = portal.title,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp),
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = LuxuryNavyPrimary,
+                                        maxLines = 2,
+                                        textAlign = TextAlign.Center,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
                         }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                            contentDescription = "Open ${portal.title}",
-                            tint = LuxuryRoyalBlue,
-                            modifier = Modifier.size(16.dp)
-                        )
+                        repeat(cols - rowPortals.size) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
                     }
                 }
             }
@@ -1232,48 +1255,77 @@ fun PropertyRegistrationSheet(
             )
 
             Text("Deed / Registration Type *", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = LuxuryNavyObsidian)
-            val deedGridOptions = listOf(
-                "Sale Deed",
-                "Gift Deed",
-                "Flat / Builder Floor",
-                "Plot / Land",
-                "Lease Deed",
-                "Power of Attorney",
-                "Partition Deed",
-                "Relinquishment Deed"
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                deedGridOptions.chunked(2).forEach { rowItems ->
+            val deedGridOptions = remember {
+                listOf(
+                    Triple("Sale Deed", "Sale Deed", Icons.Rounded.Description to Color(0xFF1E3A8A)),
+                    Triple("Gift Deed", "Gift Deed", Icons.Rounded.CardGiftcard to Color(0xFFBE185D)),
+                    Triple("Flat / Builder Floor", "Flat / Floor", Icons.Rounded.Apartment to Color(0xFF7C3AED)),
+                    Triple("Plot / Land", "Plot / Land", Icons.Rounded.Landscape to Color(0xFF047857)),
+                    Triple("Lease Deed", "Lease Deed", Icons.Rounded.Key to Color(0xFFB45309)),
+                    Triple("Power of Attorney", "Power of Att.", Icons.Rounded.Assignment to Color(0xFF0F766E)),
+                    Triple("Partition Deed", "Partition Deed", Icons.Rounded.ViewQuilt to Color(0xFF4338CA)),
+                    Triple("Relinquishment Deed", "Relinquish", Icons.Rounded.Handshake to Color(0xFF9F1239))
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                deedGridOptions.chunked(4).forEach { rowItems ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        rowItems.forEach { type ->
-                            val selected = deedType == type
+                        rowItems.forEach { (fullType, shortLabel, iconTint) ->
+                            val selected = deedType == fullType
+                            val tint = iconTint.second
                             Surface(
-                                shape = RoundedCornerShape(10.dp),
-                                color = if (selected) LuxuryNavyPrimary else Color(0xFFF4F7FC),
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (selected) LuxuryNavyPrimary else Color(0xFFF8FAFF),
                                 border = BorderStroke(
-                                    width = if (selected) 1.3.dp else 1.dp,
-                                    color = if (selected) LuxuryGold else LuxuryBorderSubtle
+                                    width = if (selected) 1.5.dp else 1.dp,
+                                    color = if (selected) LuxuryGold else tint.copy(alpha = 0.28f)
                                 ),
-                                onClick = { deedType = type },
+                                shadowElevation = if (selected) 3.dp else 1.dp,
+                                onClick = { deedType = fullType },
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .aspectRatio(1f)
+                                    .testTag("prop_deed_square_${shortLabel.lowercase().replace(Regex("[^a-z0-9]"), "_")}")
                             ) {
-                                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 6.dp)) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(horizontal = 4.dp, vertical = 6.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(30.dp)
+                                            .clip(RoundedCornerShape(9.dp))
+                                            .background(if (selected) LuxuryGold.copy(alpha = 0.22f) else tint.copy(alpha = 0.12f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = iconTint.first,
+                                            contentDescription = fullType,
+                                            tint = if (selected) LuxuryGold else tint,
+                                            modifier = Modifier.size(17.dp)
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.height(5.dp))
                                     Text(
-                                        text = type,
-                                        style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
-                                        fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Bold,
+                                        text = shortLabel,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, lineHeight = 11.sp),
+                                        fontWeight = FontWeight.ExtraBold,
                                         color = if (selected) LuxuryGoldChampagne else LuxuryNavyPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        textAlign = TextAlign.Center
+                                        maxLines = 2,
+                                        textAlign = TextAlign.Center,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
+                        }
+                        repeat(4 - rowItems.size) {
+                            Spacer(modifier = Modifier.weight(1f))
                         }
                     }
                 }

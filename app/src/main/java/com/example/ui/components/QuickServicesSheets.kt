@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.Api
 import androidx.compose.material.icons.rounded.Apartment
+import androidx.compose.material.icons.rounded.AttachFile
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Business
 import androidx.compose.material.icons.rounded.Check
@@ -471,103 +472,68 @@ fun CourtMarriageSheet(
 
             Text("Religion", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("Hindu", "Muslim", "Sikh", "Christian", "Other / Inter-faith").forEach { r ->
+                listOf("Hindu", "Muslim", "Sikh", "Christian", "Inter-faith").forEach { r ->
                     LuxuryFilterChip(selected = religion == r, onClick = { religion = r }, label = r)
                 }
             }
 
-            Text("Applicant Gender *", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            Text("Marital Status *", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Male", "Female", "Other").forEach { g ->
-                    LuxuryFilterChip(selected = applicantGender == g, onClick = { applicantGender = g }, label = g)
-                }
-            }
-
-            Text("Marriage Status *", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Not Married", "Divorced", "Widowed").forEach { st ->
+                listOf("Never Married", "Divorced", "Widowed").forEach { st ->
                     LuxuryFilterChip(selected = marriageStatus == st, onClick = { marriageStatus = st }, label = st)
                 }
             }
 
-            // Location & Schedule
+            // Location & Appointment (Shortened)
             FormSectionBadge(
                 step = "STEP 2",
-                title = "Location & Appointment Schedule",
-                subtitle = "PAN India registrar & advocate assistance across all states"
+                title = "Location & Appointment",
+                subtitle = "PAN India registrar & advocate support"
             )
 
-            ExposedDropdownMenuBox(
-                expanded = stateDropdownExpanded,
-                onExpandedChange = { stateDropdownExpanded = it }
-            ) {
-                OutlinedTextField(
-                    value = state,
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("State / Location (PAN INDIA) *") },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = stateDropdownExpanded) },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .menuAnchor(MenuAnchorType.PrimaryNotEditable)
-                        .fillMaxWidth()
-                        .testTag("cm_state_dropdown")
-                )
-                ExposedDropdownMenu(
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+                ExposedDropdownMenuBox(
                     expanded = stateDropdownExpanded,
-                    onDismissRequest = { stateDropdownExpanded = false }
+                    onExpandedChange = { stateDropdownExpanded = it },
+                    modifier = Modifier.weight(1.1f)
                 ) {
-                    VakilsearchCatalog.indianStates.forEach { st ->
-                        DropdownMenuItem(
-                            text = { Text(st) },
-                            onClick = {
-                                state = st
-                                stateDropdownExpanded = false
-                            }
-                        )
+                    OutlinedTextField(
+                        value = state,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("State / Location *") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = stateDropdownExpanded) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                            .fillMaxWidth()
+                            .testTag("cm_state_dropdown")
+                    )
+                    ExposedDropdownMenu(
+                        expanded = stateDropdownExpanded,
+                        onDismissRequest = { stateDropdownExpanded = false }
+                    ) {
+                        VakilsearchCatalog.indianStates.forEach { st ->
+                            DropdownMenuItem(
+                                text = { Text(st) },
+                                onClick = {
+                                    state = st
+                                    city = st
+                                    stateDropdownExpanded = false
+                                }
+                            )
+                        }
                     }
                 }
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = city,
-                    onValueChange = { city = it.take(50) },
-                    label = { Text("City / Court *") },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
                 OutlinedTextField(
                     value = preferredDate,
                     onValueChange = { preferredDate = it.take(30) },
-                    label = { Text("Preferred Marriage Date") },
+                    label = { Text("Preferred Date *") },
                     singleLine = true,
-                    modifier = Modifier.weight(1f)
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.weight(0.9f)
                 )
-            }
-
-            OutlinedTextField(
-                value = fullAddress,
-                onValueChange = { fullAddress = it.take(200) },
-                label = { Text("Full Current Address *") },
-                placeholder = { Text("House No, Street, Locality, PIN") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Text("Preferred Contact Time", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Anytime", "Morning", "Afternoon", "Evening").forEach { t ->
-                    LuxuryFilterChip(selected = contactTime == t, onClick = { contactTime = t }, label = t)
-                }
-            }
-
-            Text("Witness Arrangement Needed?", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Yes", "No").forEach { w ->
-                    LuxuryFilterChip(selected = witnessNeeded == w, onClick = { witnessNeeded = w }, label = w)
-                }
             }
 
             OutlinedTextField(
@@ -576,47 +542,48 @@ fun CourtMarriageSheet(
                 label = { Text("WhatsApp / Mobile Number *") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 singleLine = true,
+                shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("cm_phone_input")
             )
 
-            OutlinedTextField(
-                value = sroOffice,
-                onValueChange = { sroOffice = it.take(90) },
-                label = { Text("Sub-Registrar / Marriage Officer Office (Optional)") },
-                placeholder = { Text("e.g., SDM Saket / SRO Noida") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            OutlinedTextField(
-                value = email,
-                onValueChange = { email = it.take(100) },
-                label = { Text("Email Address (Optional)") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = notes,
-                    onValueChange = { notes = it.take(300) },
-                    label = { Text("Notes (Inter-religion / NRI / Special request)") },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
-                OutlinedButton(
-                    onClick = { cmDocPicker.launch(arrayOf("application/pdf", "image/*")) },
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.height(52.dp).testTag("cm_upload_doc_btn")
-                ) {
-                    Text(if (uploadedDocName.isBlank()) "Attach ID" else "ID Added", fontWeight = FontWeight.Bold, maxLines = 1)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Witness Arrangement Needed?", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Yes", "No").forEach { w ->
+                        LuxuryFilterChip(selected = witnessNeeded == w, onClick = { witnessNeeded = w }, label = w)
+                    }
                 }
             }
-            if (uploadedDocName.isNotBlank()) {
-                Text("Attached: $uploadedDocName", style = MaterialTheme.typography.labelSmall, color = VakilEmerald, fontWeight = FontWeight.SemiBold)
+
+            OutlinedButton(
+                onClick = { cmDocPicker.launch(arrayOf("application/pdf", "image/*")) },
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, if (uploadedDocName.isNotBlank()) VakilEmerald else LuxuryRoyalBlue.copy(alpha = 0.5f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("cm_upload_doc_btn")
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.AttachFile,
+                    contentDescription = null,
+                    tint = if (uploadedDocName.isNotBlank()) VakilEmerald else LuxuryRoyalBlue,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = if (uploadedDocName.isBlank()) "Attach ID Proof (Optional)" else "Attached: $uploadedDocName",
+                    fontWeight = FontWeight.Bold,
+                    color = if (uploadedDocName.isNotBlank()) VakilEmerald else LuxuryRoyalBlue,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
 
             Row(
@@ -646,34 +613,30 @@ fun CourtMarriageSheet(
                     val bAgeInt = brideAge.toIntOrNull() ?: 0
                     when {
                         groomName.trim().isEmpty() || brideName.trim().isEmpty() ->
-                            errorText = "Please enter both Applicant/Groom and Partner/Bride full names."
+                            errorText = "Please enter both Groom and Bride full names."
                         gAgeInt < 21 || bAgeInt < 18 ->
                             errorText = "Minimum legal marriage age is 21+ for Groom and 18+ for Bride."
-                        city.trim().isEmpty() || fullAddress.trim().isEmpty() ->
-                            errorText = "Please enter your City and Full Address."
                         phone.count { it.isDigit() } < 8 ->
                             errorText = "Please enter a valid mobile number."
                         !consentChecked ->
                             errorText = "Please accept the contact consent checkbox to proceed."
                         else -> {
                             errorText = null
+                            val resolvedCity = city.trim().ifBlank { state }
                             val structuredNotes = buildString {
-                                append("Mode: $applicationMode | Gender: $applicantGender | Religion: $religion")
+                                append("Mode: $applicationMode | Religion: $religion")
                                 append(" | Ages: $groomAge / $brideAge | Status: $marriageStatus")
                                 if (groomParentName.isNotBlank()) append(" | Groom Parent: ${groomParentName.trim()}")
                                 if (brideParentName.isNotBlank()) append(" | Bride Parent: ${brideParentName.trim()}")
-                                if (sroOffice.isNotBlank()) append(" | SRO: ${sroOffice.trim()}")
-                                if (email.isNotBlank()) append(" | Email: ${email.trim()}")
-                                append(" | Address: ${fullAddress.trim()} | Contact Time: $contactTime | Witness: $witnessNeeded")
+                                append(" | Witness: $witnessNeeded")
                                 if (uploadedDocName.isNotBlank()) append(" | Doc: $uploadedDocName")
-                                if (notes.isNotBlank()) append(" | Note: ${notes.trim()}")
                             }
                             onSubmit(
                                 brideName.trim(),
                                 groomName.trim(),
                                 marriageType,
                                 preferredDate.trim(),
-                                city.trim(),
+                                resolvedCity,
                                 state,
                                 phone.trim(),
                                 structuredNotes,
@@ -693,7 +656,12 @@ fun CourtMarriageSheet(
                 if (isBusy) {
                     CircularProgressIndicator(modifier = Modifier.size(22.dp), color = VakilOnGold, strokeWidth = 2.dp)
                 } else {
-                    Text("Book Your Appointment • ${formatInr(fee)}", fontWeight = FontWeight.ExtraBold)
+                    Text(
+                        text = "Submit Application & Book Consultation",
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
             Text(
@@ -1354,44 +1322,6 @@ fun RentAgreementSheet(
                     .testTag("ra_phone_input")
             )
 
-            // Fee Summary Banner
-            val totalLeaseValue = monthlyRent * tenureMonths
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = VakilNavy,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(
-                            text = "Total Lease Value: ${formatInr(totalLeaseValue)} ($tenureMonths Mos)",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = VakilGold,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Drafting ${formatInr(serviceFeeInr)} • Stamp Duty excluded (varies by state & lease)",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = formatInr(serviceFeeInr),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = VakilGold
-                    )
-                }
-            }
-
             if (errorText != null) {
                 Text(errorText ?: "", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
@@ -1508,22 +1438,6 @@ fun RentAgreementSheet(
                     } else {
                         Text("Pay ${formatInr(serviceFeeInr)} • Generate", fontWeight = FontWeight.ExtraBold)
                     }
-                }
-            }
-
-            if (onOpenEsahayakStamp != null) {
-                OutlinedButton(
-                    onClick = { onOpenEsahayakStamp(landlordName.trim(), tenantName.trim(), phone.trim(), state) },
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.2.dp, LuxuryRoyalBlue),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .testTag("ra_order_estamp_button")
-                ) {
-                    Icon(Icons.Rounded.VerifiedUser, contentDescription = null, modifier = Modifier.size(16.dp), tint = LuxuryRoyalBlue)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Order Official e-Stamp Certificate", fontWeight = FontWeight.Bold, color = LuxuryRoyalBlue)
                 }
             }
         }

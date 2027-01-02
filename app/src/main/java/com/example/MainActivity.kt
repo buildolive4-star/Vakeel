@@ -183,6 +183,7 @@ private fun VakeelDeskAppRoot() {
 
     val snackbarHostState = remember { SnackbarHostState() }
     val uiScope = rememberCoroutineScope()
+    val hostContext = androidx.compose.ui.platform.LocalContext.current
 
     val sessionState by viewModel.activeSessionState.collectAsStateWithLifecycle()
     val hasAdminAccount by viewModel.hasAdminAccount.collectAsStateWithLifecycle()
@@ -471,7 +472,22 @@ private fun VakeelDeskAppRoot() {
                                         onOpenVehicleChallan = { showVehicleChallanSheet = true },
                                         onOpenPropertyRegistration = { showPropertyRegistrationSheet = true },
                                         onOpenPropertyVerification = { showPropertyVerificationSheet = true },
-                                        onOpenEnotary = { showEnotarySheet = true },
+                                        onOpenEnotary = {
+                                            val directUrl = contentConfig.parsedButtonControl().enotaryUrl
+                                                .ifBlank { com.example.data.AppButtonControlConfig.DEFAULT_ENOTARY_URL }
+                                            runCatching {
+                                                hostContext.startActivity(
+                                                    android.content.Intent(
+                                                        android.content.Intent.ACTION_VIEW,
+                                                        android.net.Uri.parse(directUrl)
+                                                    )
+                                                )
+                                            }.onFailure {
+                                                uiScope.launch {
+                                                    snackbarHostState.showSnackbar("Could not open eNotary portal link.")
+                                                }
+                                            }
+                                        },
                                         onOpenCaCsCatalog = {
                                             showCaCsCatalogMode = true
                                             currentTab = MainTab.SERVICES
@@ -1304,11 +1320,8 @@ private fun VakeelDeskAppRoot() {
                     defaultName = defaultUserName,
                     defaultPhone = defaultUserPhone,
                     defaultEmail = activeSession.email.ifBlank { userProfile?.email.orEmpty() },
+                    supportPhone = contentConfig.parsedButtonControl().supportPhone,
                     isBusy = isBusy,
-                    onOpenCounsellor = {
-                        showLawCoursesSheet = false
-                        showAiAssistantSheet = true
-                    },
                     onDismiss = { showLawCoursesSheet = false },
                     onSubmitAdmission = { studentName, fatherName, phone, email, cityState, courseName, qualification, emiRequired, hostelRequired, attachedDocs, feeInr ->
                         pendingPayment = PendingRazorpayPayment(
@@ -1416,6 +1429,7 @@ private fun VakeelDeskAppRoot() {
                     casesState = trackedCasesState,
                     courtPortals = dynamicResources.filter { it.resourceType == "COURT_PORTAL" },
                     highCourtResources = dynamicResources.filter { it.resourceType == "HIGH_COURT" },
+                    buttonControl = contentConfig.parsedButtonControl(),
                     courtsApiBaseUrl = pricingConfig.courtsApiBaseUrl,
                     courtsApiKey = pricingConfig.courtsApiKey,
                     eciSearchResults = eciSearchResults,

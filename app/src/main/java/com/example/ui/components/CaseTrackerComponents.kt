@@ -113,6 +113,7 @@ fun CaseTrackerTabContent(
     casesState: UiState<List<TrackedCaseEntity>>,
     courtPortals: List<DynamicResourceEntity> = emptyList(),
     highCourtResources: List<DynamicResourceEntity> = emptyList(),
+    buttonControl: com.example.data.AppButtonControlConfig = com.example.data.AppButtonControlConfig(),
     courtsApiBaseUrl: String = "",
     courtsApiKey: String = "",
     eciSearchResults: List<EciSearchResultItem> = emptyList(),
@@ -146,7 +147,7 @@ fun CaseTrackerTabContent(
     var showTribunalsSheet by remember { mutableStateOf(false) }
     var showNjdgSheet by remember { mutableStateOf(false) }
 
-    val mergedCourtPortals = remember(courtPortals) {
+    val mergedCourtPortals = remember(courtPortals, buttonControl) {
         val custom = courtPortals.filter { it.targetUrl.isNotBlank() }.map { res ->
             CourtPortalLink(
                 id = res.id,
@@ -157,7 +158,16 @@ fun CaseTrackerTabContent(
                 accentHex = 0xFF1E3A8A
             )
         }
-        (custom + VakeelDeskAcademyData.defaultCourtPortals).distinctBy { it.url.trim().lowercase() }
+        val filteredDefaults = VakeelDeskAcademyData.defaultCourtPortals.mapNotNull { base ->
+            val key = "court_${base.id}"
+            if (!buttonControl.isVisible(key)) null
+            else base.copy(
+                shortTitle = buttonControl.labelFor(key, base.shortTitle),
+                title = buttonControl.labelFor(key, base.title),
+                url = buttonControl.urlFor(key, base.url)
+            )
+        }
+        (custom + filteredDefaults).distinctBy { it.url.trim().lowercase() }
     }
 
     LazyColumn(
@@ -433,18 +443,21 @@ fun CaseTrackerTabContent(
     if (showHighCourtsSheet) {
         HighCourtsDirectorySheet(
             customHighCourts = highCourtResources,
+            buttonControl = buttonControl,
             onDismiss = { showHighCourtsSheet = false }
         )
     }
 
     if (showTribunalsSheet) {
         TribunalsDirectorySheet(
+            buttonControl = buttonControl,
             onDismiss = { showTribunalsSheet = false }
         )
     }
 
     if (showNjdgSheet) {
         NjdgPortalsSheet(
+            buttonControl = buttonControl,
             onDismiss = { showNjdgSheet = false }
         )
     }

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -457,14 +458,17 @@ fun ConsultScreen(
                         Surface(
                             shape = RoundedCornerShape(50),
                             color = VakilGold,
-                            shadowElevation = 2.dp
+                            shadowElevation = 2.dp,
+                            modifier = Modifier.widthIn(min = 72.dp)
                         ) {
                             Text(
                                 text = "Create",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = VakilOnGold,
-                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp)
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp)
                             )
                         }
                     }

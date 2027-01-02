@@ -31,15 +31,18 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Balance
+import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.SupportAgent
 import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -100,6 +103,7 @@ import com.example.ui.theme.LuxuryNavyObsidian
 import com.example.ui.theme.LuxuryNavyPrimary
 import com.example.ui.theme.LuxuryNavySecondary
 import com.example.ui.theme.LuxuryRoyalBlue
+import com.example.ui.theme.LuxurySuccess
 import com.example.ui.theme.VakilAmber
 import com.example.ui.theme.VakilEmerald
 import com.example.ui.theme.VakilGold
@@ -116,6 +120,7 @@ fun LawCoursesSheet(
     customPosterPath: String = "",
     customCourses: List<DynamicResourceEntity> = emptyList(),
     allDynamicResources: List<DynamicResourceEntity> = emptyList(),
+    supportPhone: String = "",
     onOpenCounsellor: () -> Unit = {},
     onDismiss: () -> Unit,
     onSubmitAdmission: (
@@ -902,19 +907,83 @@ fun LawCoursesSheet(
                             }
                         }
 
-                        TextButton(
-                            onClick = onOpenCounsellor,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .testTag("academy_counsellor_help_button")
+                        var showHelpDialog by remember { mutableStateOf(false) }
+                        val supportEmail = com.example.data.AppButtonControlConfig.DEFAULT_SUPPORT_EMAIL
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Rounded.SupportAgent, contentDescription = null, tint = LuxuryRoyalBlue, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Need Help? Chat with Academic Counsellor",
-                                color = LuxuryRoyalBlue,
-                                fontWeight = FontWeight.Bold
+                            OutlinedButton(
+                                onClick = {
+                                    runCatching {
+                                        val mailIntent = Intent(
+                                            Intent.ACTION_SENDTO,
+                                            Uri.parse("mailto:$supportEmail?subject=" + Uri.encode("VakeelDesk Academy Admission Help"))
+                                        )
+                                        context.startActivity(mailIntent)
+                                    }.onFailure {
+                                        showHelpDialog = true
+                                    }
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, LuxuryRoyalBlue.copy(alpha = 0.5f)),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("academy_help_email_button")
+                            ) {
+                                Icon(Icons.Rounded.Email, contentDescription = "Email Support", tint = LuxuryRoyalBlue, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Need Help? Email", color = LuxuryRoyalBlue, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    val cleanNum = supportPhone.filter { it.isDigit() || it == '+' }
+                                    if (cleanNum.length >= 8) {
+                                        runCatching {
+                                            context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$cleanNum")))
+                                        }.onFailure { showHelpDialog = true }
+                                    } else {
+                                        showHelpDialog = true
+                                    }
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, LuxurySuccess.copy(alpha = 0.6f)),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("academy_help_call_button")
+                            ) {
+                                Icon(Icons.Rounded.Call, contentDescription = "Call Support", tint = LuxurySuccess, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Call Desk", color = LuxurySuccess, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                        if (showHelpDialog) {
+                            AlertDialog(
+                                onDismissRequest = { showHelpDialog = false },
+                                title = { Text("Academy Admission Help", fontWeight = FontWeight.ExtraBold) },
+                                text = {
+                                    val phoneLine = if (supportPhone.isNotBlank()) "Phone: $supportPhone\n" else "Phone line can be set from Admin → Buttons & Links.\n"
+                                    Text("${phoneLine}Email: $supportEmail\n\nTap Email Support to write directly to the VakeelDesk Academy admissions desk.")
+                                },
+                                confirmButton = {
+                                    TextButton(onClick = {
+                                        showHelpDialog = false
+                                        runCatching {
+                                            context.startActivity(
+                                                Intent(
+                                                    Intent.ACTION_SENDTO,
+                                                    Uri.parse("mailto:$supportEmail?subject=" + Uri.encode("VakeelDesk Academy Admission Help"))
+                                                )
+                                            )
+                                        }
+                                    }) { Text("Email Support", fontWeight = FontWeight.Bold) }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { showHelpDialog = false }) { Text("Close") }
+                                }
                             )
                         }
                     }

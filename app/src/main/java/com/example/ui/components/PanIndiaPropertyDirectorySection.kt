@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -436,15 +438,24 @@ fun PanIndiaPropertyDirectorySection(
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                filteredPortals.forEach { portal ->
-                    PanIndiaPortalCard(
-                        portal = portal,
-                        onOpen = { openPortalUrl(portal.url) },
-                        onCopy = {
-                            clipboard.setText(AnnotatedString(portal.url))
-                            Toast.makeText(context, "Portal URL copied", Toast.LENGTH_SHORT).show()
+                filteredPortals.chunked(4).forEach { rowPortals ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        rowPortals.forEach { portal ->
+                            PanIndiaPortalSquareTile(
+                                portal = portal,
+                                onOpen = { openPortalUrl(portal.url) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .aspectRatio(1f)
+                            )
                         }
-                    )
+                        repeat(4 - rowPortals.size) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
                 }
             }
         }
@@ -669,10 +680,10 @@ private fun DirectoryStatPill(
 }
 
 @Composable
-private fun PanIndiaPortalCard(
+private fun PanIndiaPortalSquareTile(
     portal: PanIndiaPropertyPortal,
     onOpen: () -> Unit,
-    onCopy: () -> Unit
+    modifier: Modifier = Modifier
 ) {
     val (accentColor, bgColor, icon) = remember(portal.category) {
         when (portal.category) {
@@ -683,120 +694,55 @@ private fun PanIndiaPortalCard(
         }
     }
 
+    val compactTitle = remember(portal.title, portal.coverage) {
+        portal.title
+            .replace("Bhulekh / ", "", ignoreCase = true)
+            .replace("Land Records", "Land Rec.", ignoreCase = true)
+            .replace("Registration", "Reg.", ignoreCase = true)
+            .replace("Official Portal", "", ignoreCase = true)
+            .trim()
+            .ifBlank { portal.coverage }
+    }
+
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, Color(0xFFDCE6F4)),
-        shadowElevation = 1.dp,
+        color = Color(0xFFF8FAFF),
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.28f)),
+        shadowElevation = 2.dp,
         onClick = onOpen,
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("pan_india_portal_${portal.id}")
+        modifier = modifier.testTag("pan_india_portal_${portal.id}")
     ) {
-        Row(
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 11.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                .fillMaxSize()
+                .padding(horizontal = 4.dp, vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(11.dp))
+                    .size(30.dp)
+                    .clip(RoundedCornerShape(9.dp))
                     .background(bgColor),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
-                    contentDescription = null,
+                    contentDescription = portal.title,
                     tint = accentColor,
-                    modifier = Modifier.size(21.dp)
+                    modifier = Modifier.size(17.dp)
                 )
             }
-
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(4.dp),
-                        color = accentColor.copy(alpha = 0.13f)
-                    ) {
-                        Text(
-                            text = portal.category.badgeLabel,
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp),
-                            fontWeight = FontWeight.ExtraBold,
-                            color = accentColor,
-                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
-                        )
-                    }
-                    Text(
-                        text = portal.subCategory,
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp),
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                Text(
-                    text = portal.title,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = LuxuryNavyObsidian,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                Text(
-                    text = portal.subtitle,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                Text(
-                    text = portal.displayDomain,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                    fontWeight = FontWeight.Bold,
-                    color = LuxuryRoyalBlue,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onCopy) {
-                    Icon(
-                        imageVector = Icons.Rounded.ContentCopy,
-                        contentDescription = "Copy ${portal.title} URL",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(17.dp)
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .padding(end = 6.dp)
-                        .size(30.dp)
-                        .clip(CircleShape)
-                        .background(accentColor.copy(alpha = 0.12f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                        contentDescription = "Open ${portal.title}",
-                        tint = accentColor,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = compactTitle,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 10.5.sp),
+                fontWeight = FontWeight.ExtraBold,
+                color = LuxuryNavyPrimary,
+                maxLines = 2,
+                textAlign = TextAlign.Center,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

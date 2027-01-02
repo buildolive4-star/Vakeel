@@ -126,10 +126,12 @@ fun AdminContentUploadTab(
     var enotaryUrl by remember(contentConfig.updatedAtMillis, contentConfig.buttonConfigJson) { mutableStateOf(initialButtons.enotaryUrl) }
     var docDispatchUrl by remember(contentConfig.updatedAtMillis, contentConfig.buttonConfigJson) { mutableStateOf(initialButtons.docDispatchUrl) }
     var lawyersLoanUrl by remember(contentConfig.updatedAtMillis, contentConfig.buttonConfigJson) { mutableStateOf(initialButtons.lawyersLoanUrl) }
-    var healthWellnessUrl by remember(contentConfig.updatedAtMillis, contentConfig.buttonConfigJson) { mutableStateOf(initialButtons.healthWellnessUrl) }
     var lawMartUrl by remember(contentConfig.updatedAtMillis, contentConfig.buttonConfigJson) { mutableStateOf(initialButtons.lawMartUrl) }
     var propertyVerifyUrl by remember(contentConfig.updatedAtMillis, contentConfig.buttonConfigJson) { mutableStateOf(initialButtons.propertyVerifyUrl) }
+    var supportPhone by remember(contentConfig.updatedAtMillis, contentConfig.buttonConfigJson) { mutableStateOf(initialButtons.supportPhone) }
     var hiddenKeys by remember(contentConfig.updatedAtMillis, contentConfig.buttonConfigJson) { mutableStateOf(initialButtons.hiddenKeys) }
+    var customLabels by remember(contentConfig.updatedAtMillis, contentConfig.buttonConfigJson) { mutableStateOf(initialButtons.labels) }
+    var urlOverrides by remember(contentConfig.updatedAtMillis, contentConfig.buttonConfigJson) { mutableStateOf(initialButtons.urlOverrides) }
     var labelEnotary by remember(contentConfig.updatedAtMillis, contentConfig.buttonConfigJson) { mutableStateOf(initialButtons.labels["tool_enotary"].orEmpty()) }
     var labelDocDispatch by remember(contentConfig.updatedAtMillis, contentConfig.buttonConfigJson) { mutableStateOf(initialButtons.labels["eco_doc_dispatch"].orEmpty()) }
     var labelPropertyVerify by remember(contentConfig.updatedAtMillis, contentConfig.buttonConfigJson) { mutableStateOf(initialButtons.labels["tool_property_verify"].orEmpty()) }
@@ -500,9 +502,11 @@ fun AdminContentUploadTab(
                                 )
                             }
                             OutlinedTextField(
-                                value = healthWellnessUrl,
-                                onValueChange = { healthWellnessUrl = it },
-                                label = { Text("Health & Wellness URL") },
+                                value = supportPhone,
+                                onValueChange = { raw -> supportPhone = raw.filter { it.isDigit() || it == '+' || it == ' ' }.take(18) },
+                                label = { Text("Academy Call Desk Phone (optional)") },
+                                placeholder = { Text("Used by Need Help? Call Desk button") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -551,11 +555,9 @@ fun AdminContentUploadTab(
                                 "qa_case_track" to "Case Track",
                                 "tool_property_verify" to "Property Verify",
                                 "tool_enotary" to "eNotary",
-                                "tool_estamp" to "e-Stamp",
                                 "tool_visiting_card" to "Digital Card",
                                 "eco_lawyers_loan" to "Lawyer's Loan",
                                 "eco_doc_dispatch" to "Doc. Dispatch",
-                                "eco_health_wellness" to "Health & Wellness",
                                 "eco_lawmart_store" to "LawMart Store"
                             )
                             FlowRow(
@@ -599,10 +601,12 @@ fun AdminContentUploadTab(
                                 enotaryUrl = defButtons.enotaryUrl
                                 docDispatchUrl = defButtons.docDispatchUrl
                                 lawyersLoanUrl = defButtons.lawyersLoanUrl
-                                healthWellnessUrl = defButtons.healthWellnessUrl
                                 lawMartUrl = defButtons.lawMartUrl
                                 propertyVerifyUrl = ""
+                                supportPhone = ""
                                 hiddenKeys = emptySet()
+                                customLabels = emptyMap()
+                                urlOverrides = emptyMap()
                                 labelEnotary = ""
                                 labelDocDispatch = ""
                                 labelPropertyVerify = ""
@@ -617,7 +621,11 @@ fun AdminContentUploadTab(
                         }
                         Button(
                             onClick = {
-                                val labelMap = buildMap {
+                                val labelMap = customLabels.toMutableMap().apply {
+                                    remove("tool_enotary")
+                                    remove("eco_doc_dispatch")
+                                    remove("tool_property_verify")
+                                    remove("tool_visiting_card")
                                     if (labelEnotary.isNotBlank()) put("tool_enotary", labelEnotary.trim())
                                     if (labelDocDispatch.isNotBlank()) put("eco_doc_dispatch", labelDocDispatch.trim())
                                     if (labelPropertyVerify.isNotBlank()) put("tool_property_verify", labelPropertyVerify.trim())
@@ -627,10 +635,11 @@ fun AdminContentUploadTab(
                                     enotaryUrl = enotaryUrl.trim().ifBlank { AppButtonControlConfig.DEFAULT_ENOTARY_URL },
                                     docDispatchUrl = docDispatchUrl.trim().ifBlank { AppButtonControlConfig.DEFAULT_DOC_DISPATCH_URL },
                                     lawyersLoanUrl = lawyersLoanUrl.trim().ifBlank { AppButtonControlConfig.DEFAULT_LAWYERS_LOAN_URL },
-                                    healthWellnessUrl = healthWellnessUrl.trim().ifBlank { AppButtonControlConfig.DEFAULT_HEALTH_WELLNESS_URL },
                                     lawMartUrl = lawMartUrl.trim().ifBlank { AppButtonControlConfig.DEFAULT_LAWMART_URL },
                                     propertyVerifyUrl = propertyVerifyUrl.trim(),
+                                    supportPhone = supportPhone.trim(),
                                     labels = labelMap,
+                                    urlOverrides = urlOverrides,
                                     hiddenKeys = hiddenKeys
                                 ).toJsonString()
                                 onSaveContentConfig(
@@ -668,6 +677,67 @@ fun AdminContentUploadTab(
                     }
                 }
             }
+        }
+
+        // 2b. Built-in Portals & Links Manager (Edit / Hide / Restore pre-bundled links)
+        item {
+            AdminBuiltInLinksManagerCard(
+                labels = customLabels,
+                urlOverrides = urlOverrides,
+                hiddenKeys = hiddenKeys,
+                onUpdateLink = { key, newLabel, newUrl ->
+                    customLabels = customLabels.toMutableMap().apply {
+                        if (newLabel != null) put(key, newLabel) else remove(key)
+                    }
+                    urlOverrides = urlOverrides.toMutableMap().apply {
+                        if (newUrl != null) put(key, newUrl) else remove(key)
+                    }
+                    val updatedButtons = AppButtonControlConfig(
+                        enotaryUrl = enotaryUrl.trim().ifBlank { AppButtonControlConfig.DEFAULT_ENOTARY_URL },
+                        docDispatchUrl = docDispatchUrl.trim().ifBlank { AppButtonControlConfig.DEFAULT_DOC_DISPATCH_URL },
+                        lawyersLoanUrl = lawyersLoanUrl.trim().ifBlank { AppButtonControlConfig.DEFAULT_LAWYERS_LOAN_URL },
+                        lawMartUrl = lawMartUrl.trim().ifBlank { AppButtonControlConfig.DEFAULT_LAWMART_URL },
+                        propertyVerifyUrl = propertyVerifyUrl.trim(),
+                        supportPhone = supportPhone.trim(),
+                        labels = customLabels,
+                        urlOverrides = urlOverrides,
+                        hiddenKeys = hiddenKeys
+                    ).toJsonString()
+                    onSaveContentConfig(contentConfig.copy(buttonConfigJson = updatedButtons))
+                },
+                onToggleHidden = { key, hide ->
+                    hiddenKeys = if (hide) hiddenKeys + key else hiddenKeys - key
+                    val updatedButtons = AppButtonControlConfig(
+                        enotaryUrl = enotaryUrl.trim().ifBlank { AppButtonControlConfig.DEFAULT_ENOTARY_URL },
+                        docDispatchUrl = docDispatchUrl.trim().ifBlank { AppButtonControlConfig.DEFAULT_DOC_DISPATCH_URL },
+                        lawyersLoanUrl = lawyersLoanUrl.trim().ifBlank { AppButtonControlConfig.DEFAULT_LAWYERS_LOAN_URL },
+                        lawMartUrl = lawMartUrl.trim().ifBlank { AppButtonControlConfig.DEFAULT_LAWMART_URL },
+                        propertyVerifyUrl = propertyVerifyUrl.trim(),
+                        supportPhone = supportPhone.trim(),
+                        labels = customLabels,
+                        urlOverrides = urlOverrides,
+                        hiddenKeys = hiddenKeys
+                    ).toJsonString()
+                    onSaveContentConfig(contentConfig.copy(buttonConfigJson = updatedButtons))
+                },
+                onResetLink = { key ->
+                    customLabels = customLabels - key
+                    urlOverrides = urlOverrides - key
+                    hiddenKeys = hiddenKeys - key
+                    val updatedButtons = AppButtonControlConfig(
+                        enotaryUrl = enotaryUrl.trim().ifBlank { AppButtonControlConfig.DEFAULT_ENOTARY_URL },
+                        docDispatchUrl = docDispatchUrl.trim().ifBlank { AppButtonControlConfig.DEFAULT_DOC_DISPATCH_URL },
+                        lawyersLoanUrl = lawyersLoanUrl.trim().ifBlank { AppButtonControlConfig.DEFAULT_LAWYERS_LOAN_URL },
+                        lawMartUrl = lawMartUrl.trim().ifBlank { AppButtonControlConfig.DEFAULT_LAWMART_URL },
+                        propertyVerifyUrl = propertyVerifyUrl.trim(),
+                        supportPhone = supportPhone.trim(),
+                        labels = customLabels,
+                        urlOverrides = urlOverrides,
+                        hiddenKeys = hiddenKeys
+                    ).toJsonString()
+                    onSaveContentConfig(contentConfig.copy(buttonConfigJson = updatedButtons))
+                }
+            )
         }
 
         // 3. Upload Dynamic Courses, FIR Portals, National Legal Services & Home Banners

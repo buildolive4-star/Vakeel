@@ -63,6 +63,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.AppButtonControlConfig
 import com.example.data.CourtLevel
 import com.example.data.CourtPortalLink
 import com.example.data.DynamicResourceEntity
@@ -86,6 +87,7 @@ import com.example.ui.theme.VakilOnGold
 @Composable
 fun HighCourtsDirectorySheet(
     customHighCourts: List<DynamicResourceEntity> = emptyList(),
+    buttonControl: AppButtonControlConfig = AppButtonControlConfig(),
     onDismiss: () -> Unit
 ) {
     CourtPortalDrillDownSheet(
@@ -93,6 +95,8 @@ fun HighCourtsDirectorySheet(
         subtitle = "Tap any High Court button to open its official portal directly",
         baseItems = VakeelDeskAcademyData.highCourtPortals,
         customItems = customHighCourts,
+        keyPrefix = "hc_",
+        buttonControl = buttonControl,
         columns = 4,
         testTagPrefix = "hc_portal",
         onDismiss = onDismiss
@@ -101,6 +105,7 @@ fun HighCourtsDirectorySheet(
 
 @Composable
 fun TribunalsDirectorySheet(
+    buttonControl: AppButtonControlConfig = AppButtonControlConfig(),
     onDismiss: () -> Unit
 ) {
     CourtPortalDrillDownSheet(
@@ -108,6 +113,8 @@ fun TribunalsDirectorySheet(
         subtitle = "NCLT • NCLAT • CAT • DRT • CESTAT • NGT • ITAT • SAT • APTEL • TDSAT • GSTAT",
         baseItems = VakeelDeskAcademyData.tribunalPortals,
         customItems = emptyList(),
+        keyPrefix = "trib_",
+        buttonControl = buttonControl,
         columns = 4,
         testTagPrefix = "tribunal_portal",
         onDismiss = onDismiss
@@ -116,6 +123,7 @@ fun TribunalsDirectorySheet(
 
 @Composable
 fun NjdgPortalsSheet(
+    buttonControl: AppButtonControlConfig = AppButtonControlConfig(),
     onDismiss: () -> Unit
 ) {
     CourtPortalDrillDownSheet(
@@ -123,6 +131,8 @@ fun NjdgPortalsSheet(
         subtitle = "National pendency & case statistics portals (District, High Court & Supreme Court)",
         baseItems = VakeelDeskAcademyData.njdgPortals,
         customItems = emptyList(),
+        keyPrefix = "njdg_",
+        buttonControl = buttonControl,
         columns = 3,
         testTagPrefix = "njdg_portal",
         onDismiss = onDismiss
@@ -136,6 +146,8 @@ private fun CourtPortalDrillDownSheet(
     subtitle: String,
     baseItems: List<CourtPortalLink>,
     customItems: List<DynamicResourceEntity>,
+    keyPrefix: String,
+    buttonControl: AppButtonControlConfig,
     columns: Int,
     testTagPrefix: String,
     onDismiss: () -> Unit
@@ -144,7 +156,7 @@ private fun CourtPortalDrillDownSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var searchQuery by remember { mutableStateOf("") }
 
-    val mergedItems = remember(baseItems, customItems) {
+    val mergedItems = remember(baseItems, customItems, buttonControl) {
         val added = customItems.filter { it.targetUrl.isNotBlank() }.map { res ->
             CourtPortalLink(
                 id = res.id,
@@ -157,7 +169,16 @@ private fun CourtPortalDrillDownSheet(
                 category = res.badge
             )
         }
-        (added + baseItems).distinctBy { it.url.trim().lowercase() }
+        val filteredBase = baseItems.mapNotNull { base ->
+            val key = "$keyPrefix${base.id}"
+            if (!buttonControl.isVisible(key)) null
+            else base.copy(
+                shortTitle = buttonControl.labelFor(key, base.shortTitle),
+                title = buttonControl.labelFor(key, base.title),
+                url = buttonControl.urlFor(key, base.url)
+            )
+        }
+        (added + filteredBase).distinctBy { it.url.trim().lowercase() }
     }
 
     val filteredItems = remember(mergedItems, searchQuery) {
@@ -323,6 +344,7 @@ fun AllIndiaCourtsSheet(
     casesState: UiState<List<TrackedCaseEntity>>,
     courtPortals: List<DynamicResourceEntity>,
     highCourtResources: List<DynamicResourceEntity>,
+    buttonControl: AppButtonControlConfig = AppButtonControlConfig(),
     courtsApiBaseUrl: String,
     courtsApiKey: String,
     eciSearchResults: List<EciSearchResultItem>,
@@ -390,6 +412,7 @@ fun AllIndiaCourtsSheet(
                 casesState = casesState,
                 courtPortals = courtPortals,
                 highCourtResources = highCourtResources,
+                buttonControl = buttonControl,
                 courtsApiBaseUrl = courtsApiBaseUrl,
                 courtsApiKey = courtsApiKey,
                 eciSearchResults = eciSearchResults,

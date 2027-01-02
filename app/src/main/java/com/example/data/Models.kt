@@ -119,10 +119,11 @@ data class AppButtonControlConfig(
     val enotaryUrl: String = DEFAULT_ENOTARY_URL,
     val docDispatchUrl: String = DEFAULT_DOC_DISPATCH_URL,
     val lawyersLoanUrl: String = DEFAULT_LAWYERS_LOAN_URL,
-    val healthWellnessUrl: String = DEFAULT_HEALTH_WELLNESS_URL,
     val lawMartUrl: String = DEFAULT_LAWMART_URL,
     val propertyVerifyUrl: String = "",
+    val supportPhone: String = "",
     val labels: Map<String, String> = emptyMap(),
+    val urlOverrides: Map<String, String> = emptyMap(),
     val hiddenKeys: Set<String> = emptySet()
 ) {
     fun isVisible(key: String): Boolean = key !in hiddenKeys
@@ -130,15 +131,23 @@ data class AppButtonControlConfig(
     fun labelFor(key: String, defaultLabel: String): String =
         labels[key]?.takeIf { it.isNotBlank() } ?: defaultLabel
 
+    fun urlFor(key: String, defaultUrl: String): String =
+        urlOverrides[key]?.takeIf { it.isNotBlank() } ?: defaultUrl
+
     fun toJsonString(): String = JSONObject().apply {
         put("enotaryUrl", enotaryUrl.trim())
         put("docDispatchUrl", docDispatchUrl.trim())
         put("lawyersLoanUrl", lawyersLoanUrl.trim())
-        put("healthWellnessUrl", healthWellnessUrl.trim())
         put("lawMartUrl", lawMartUrl.trim())
         put("propertyVerifyUrl", propertyVerifyUrl.trim())
+        put("supportPhone", supportPhone.trim())
         put("labels", JSONObject().apply {
             labels.forEach { (k, v) ->
+                if (k.isNotBlank() && v.isNotBlank()) put(k.trim(), v.trim())
+            }
+        })
+        put("urlOverrides", JSONObject().apply {
+            urlOverrides.forEach { (k, v) ->
                 if (k.isNotBlank() && v.isNotBlank()) put(k.trim(), v.trim())
             }
         })
@@ -151,8 +160,8 @@ data class AppButtonControlConfig(
         const val DEFAULT_ENOTARY_URL = "https://enotary.tech/notarise"
         const val DEFAULT_DOC_DISPATCH_URL = "https://app.indiapost.gov.in/customer-selfservice/login"
         const val DEFAULT_LAWYERS_LOAN_URL = "https://www.bajajfinserv.in/loan-for-lawyers"
-        const val DEFAULT_HEALTH_WELLNESS_URL = "https://esanjeevani.mohfw.gov.in/#/patient/signin"
         const val DEFAULT_LAWMART_URL = "https://www.lawmart.in/"
+        const val DEFAULT_SUPPORT_EMAIL = "consult.vakeeldesk@gmail.com"
 
         fun fromJson(raw: String?): AppButtonControlConfig {
             if (raw.isNullOrBlank()) return AppButtonControlConfig()
@@ -165,6 +174,17 @@ data class AppButtonControlConfig(
                         while (keys.hasNext()) {
                             val k = keys.next()
                             val v = labelsObj.optString(k, "").trim()
+                            if (k.isNotBlank() && v.isNotBlank()) put(k, v)
+                        }
+                    }
+                }
+                val urlsObj = obj.optJSONObject("urlOverrides")
+                val urlsMap = buildMap {
+                    if (urlsObj != null) {
+                        val keys = urlsObj.keys()
+                        while (keys.hasNext()) {
+                            val k = keys.next()
+                            val v = urlsObj.optString(k, "").trim()
                             if (k.isNotBlank() && v.isNotBlank()) put(k, v)
                         }
                     }
@@ -182,10 +202,11 @@ data class AppButtonControlConfig(
                     enotaryUrl = obj.optString("enotaryUrl", "").trim().ifBlank { DEFAULT_ENOTARY_URL },
                     docDispatchUrl = obj.optString("docDispatchUrl", "").trim().ifBlank { DEFAULT_DOC_DISPATCH_URL },
                     lawyersLoanUrl = obj.optString("lawyersLoanUrl", "").trim().ifBlank { DEFAULT_LAWYERS_LOAN_URL },
-                    healthWellnessUrl = obj.optString("healthWellnessUrl", "").trim().ifBlank { DEFAULT_HEALTH_WELLNESS_URL },
                     lawMartUrl = obj.optString("lawMartUrl", "").trim().ifBlank { DEFAULT_LAWMART_URL },
                     propertyVerifyUrl = obj.optString("propertyVerifyUrl", "").trim(),
+                    supportPhone = obj.optString("supportPhone", "").trim(),
                     labels = labelsMap,
+                    urlOverrides = urlsMap,
                     hiddenKeys = hiddenSet
                 )
             }.getOrDefault(AppButtonControlConfig())

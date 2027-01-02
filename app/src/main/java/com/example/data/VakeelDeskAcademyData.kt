@@ -107,12 +107,6 @@ object VakeelDeskAcademyData {
             url = "https://app.indiapost.gov.in/customer-selfservice/login"
         ),
         EcosystemLinkEntry(
-            id = "health_wellness",
-            title = "Health & Wellness",
-            subtitle = "eSanjeevani Govt OPD",
-            url = "https://esanjeevani.mohfw.gov.in/#/patient/signin"
-        ),
-        EcosystemLinkEntry(
             id = "lawmart_store",
             title = "LawMart Store",
             subtitle = "Bare Acts, Robes & Gear",
@@ -120,6 +114,7 @@ object VakeelDeskAcademyData {
         )
     )
 
+    // Ordered strictly by judicial hierarchy: Apex/Constitutional first, then Tribunals/Special/Orders
     val defaultCourtPortals: List<CourtPortalLink> = listOf(
         CourtPortalLink(
             id = "supreme_court",
@@ -132,6 +127,16 @@ object VakeelDeskAcademyData {
             category = "Supreme Court"
         ),
         CourtPortalLink(
+            id = "high_courts",
+            shortTitle = "High Courts",
+            title = "25 High Courts of India",
+            subtitle = "Tap for 25 States",
+            url = "https://hcservices.ecourts.gov.in/hcservices/",
+            accentHex = 0xFF7C3AED,
+            jurisdiction = "25 High Courts",
+            category = "High Court"
+        ),
+        CourtPortalLink(
             id = "ecourts_district",
             shortTitle = "District Courts",
             title = "District & Sessions Court",
@@ -142,14 +147,14 @@ object VakeelDeskAcademyData {
             category = "District / Subordinate Court"
         ),
         CourtPortalLink(
-            id = "high_courts",
-            shortTitle = "High Courts",
-            title = "25 High Courts of India",
-            subtitle = "Tap for 25 States",
-            url = "https://hcservices.ecourts.gov.in/hcservices/",
-            accentHex = 0xFF7C3AED,
-            jurisdiction = "25 High Courts",
-            category = "High Court"
+            id = "njdg_grid",
+            shortTitle = "NJDG Grid (3)",
+            title = "National Judicial Data Grid",
+            subtitle = "District • HC • SC Grid",
+            url = "https://njdg.ecourts.gov.in/",
+            accentHex = 0xFF4338CA,
+            jurisdiction = "India",
+            category = "Judicial Data Grid"
         ),
         CourtPortalLink(
             id = "tribunals_all",
@@ -172,14 +177,14 @@ object VakeelDeskAcademyData {
             category = "Consumer Commission"
         ),
         CourtPortalLink(
-            id = "njdg_grid",
-            shortTitle = "NJDG Grid (3)",
-            title = "National Judicial Data Grid",
-            subtitle = "District • HC • SC Grid",
-            url = "https://njdg.ecourts.gov.in/",
-            accentHex = 0xFF4338CA,
+            id = "virtual_traffic",
+            shortTitle = "Virtual Courts",
+            title = "Challan & Virtual Court",
+            subtitle = "vcourts.gov.in",
+            url = "https://vcourts.gov.in/virtualcourt/",
+            accentHex = 0xFF1D4ED8,
             jurisdiction = "India",
-            category = "Judicial Data Grid"
+            category = "Virtual Court"
         ),
         CourtPortalLink(
             id = "judgments",
@@ -190,16 +195,6 @@ object VakeelDeskAcademyData {
             accentHex = 0xFFB45309,
             jurisdiction = "India",
             category = "Judgments"
-        ),
-        CourtPortalLink(
-            id = "virtual_traffic",
-            shortTitle = "Virtual Courts",
-            title = "Challan & Virtual Court",
-            subtitle = "vcourts.gov.in",
-            url = "https://vcourts.gov.in/virtualcourt/",
-            accentHex = 0xFF1D4ED8,
-            jurisdiction = "India",
-            category = "Virtual Court"
         )
     )
 
