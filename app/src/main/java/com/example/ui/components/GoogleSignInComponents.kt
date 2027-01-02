@@ -217,13 +217,8 @@ fun GoogleAccountChooserSheet(
     ) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var selectedRole by remember { mutableStateOf(AccountRole.CLIENT) }
-    var selectedExpertRole by remember { mutableStateOf(ExpertRole.LAWYER) }
-    var licenseNumber by remember { mutableStateOf("") }
     var showAddOther by remember { mutableStateOf(false) }
-    var customName by remember { mutableStateOf("") }
     var customEmail by remember { mutableStateOf("") }
-    var customPhone by remember { mutableStateOf("") }
     var errorText by remember { mutableStateOf<String?>(null) }
 
     val quickCandidates = remember(savedGoogleAccounts) {
@@ -289,7 +284,7 @@ fun GoogleAccountChooserSheet(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Choose an account to continue to VakeelDesk",
+                            text = "Tap an email to open VakeelDesk Home immediately",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -300,60 +295,7 @@ fun GoogleAccountChooserSheet(
                 }
             }
 
-            // Role Selector inside Google Chooser (Client vs Partner)
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = "Continue to VakeelDesk as:",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(
-                            AccountRole.CLIENT to "Client Account",
-                            AccountRole.PROFESSIONAL to "ADV / CA / CS Partner"
-                        ).forEach { (role, label) ->
-                            val selected = selectedRole == role
-                            FilterChip(
-                                selected = selected,
-                                onClick = { selectedRole = role },
-                                label = { Text(label, fontWeight = FontWeight.SemiBold) },
-                                modifier = Modifier.testTag("google_role_${role.key.lowercase()}")
-                            )
-                        }
-                    }
-                    AnimatedVisibility(visible = selectedRole == AccountRole.PROFESSIONAL) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                ExpertRole.entries.forEach { er ->
-                                    FilterChip(
-                                        selected = selectedExpertRole == er,
-                                        onClick = { selectedExpertRole = er },
-                                        label = { Text(er.shortCode) }
-                                    )
-                                }
-                            }
-                            OutlinedTextField(
-                                value = licenseNumber,
-                                onValueChange = { licenseNumber = it.uppercase().take(36) },
-                                label = { Text("Bar / ICAI / ICSI Reg. No. (Optional)") },
-                                placeholder = { Text("e.g., D/4821/2018") },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Saved / Quick Google Accounts
+            // Saved / Quick Google Accounts (1-tap straight to Home)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 quickCandidates.forEachIndexed { index, candidate ->
                     Surface(
@@ -366,10 +308,10 @@ fun GoogleAccountChooserSheet(
                                 onSelectAccount(
                                     candidate.name,
                                     candidate.email,
-                                    selectedRole,
+                                    candidate.roleHint,
                                     "",
-                                    selectedExpertRole,
-                                    licenseNumber,
+                                    ExpertRole.LAWYER,
+                                    "",
                                     "Delhi NCR"
                                 )
                             }
@@ -421,7 +363,7 @@ fun GoogleAccountChooserSheet(
                 }
             }
 
-            // Add another Google account option
+            // Email-only quick sign-in
             Surface(
                 shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
@@ -447,12 +389,12 @@ fun GoogleAccountChooserSheet(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Use another Google account",
+                            text = "Use another email",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Enter your own Name & Gmail ID",
+                            text = "Enter only your email — name is fetched automatically",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -463,52 +405,43 @@ fun GoogleAccountChooserSheet(
             AnimatedVisibility(visible = showAddOther) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(
-                        value = customName,
-                        onValueChange = { customName = it.take(80) },
-                        label = { Text("Google Full Name *") },
-                        placeholder = { Text("e.g., Rohit Kumar") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth().testTag("google_custom_name")
-                    )
-                    OutlinedTextField(
                         value = customEmail,
                         onValueChange = { customEmail = it.take(150) },
-                        label = { Text("Gmail / Google Workspace Email *") },
+                        label = { Text("Email Address *") },
                         placeholder = { Text("yourname@gmail.com") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().testTag("google_custom_email")
-                    )
-                    OutlinedTextField(
-                        value = customPhone,
-                        onValueChange = { raw -> customPhone = raw.filter { it.isDigit() || it == '+' || it == ' ' }.take(20) },
-                        label = { Text("Mobile Number (Optional)") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
                     )
                     if (errorText != null) {
                         Text(errorText ?: "", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     }
                     Button(
                         onClick = {
-                            val cleanEmail = customEmail.trim()
-                            when {
-                                customName.trim().isEmpty() -> errorText = "Please enter your name."
-                                !cleanEmail.contains("@") || !cleanEmail.contains(".") ->
-                                    errorText = "Please enter a valid Google email."
-                                else -> {
-                                    errorText = null
-                                    onSelectAccount(
-                                        customName.trim(),
-                                        cleanEmail,
-                                        selectedRole,
-                                        customPhone.trim(),
-                                        selectedExpertRole,
-                                        licenseNumber,
-                                        "Delhi NCR"
-                                    )
-                                }
+                            val cleanEmail = customEmail.trim().lowercase()
+                            if (!cleanEmail.contains("@") || !cleanEmail.contains(".")) {
+                                errorText = "Please enter a valid email address."
+                            } else {
+                                errorText = null
+                                val derivedName = cleanEmail.substringBefore("@")
+                                    .replace(".", " ")
+                                    .replace("_", " ")
+                                    .replace("-", " ")
+                                    .split(" ")
+                                    .filter { it.isNotBlank() }
+                                    .joinToString(" ") { part ->
+                                        part.replaceFirstChar { ch -> ch.uppercase() }
+                                    }
+                                    .ifBlank { "VakeelDesk User" }
+                                onSelectAccount(
+                                    derivedName,
+                                    cleanEmail,
+                                    AccountRole.CLIENT,
+                                    "",
+                                    ExpertRole.LAWYER,
+                                    "",
+                                    "Delhi NCR"
+                                )
                             }
                         },
                         enabled = !isBusy,
@@ -519,7 +452,7 @@ fun GoogleAccountChooserSheet(
                     ) {
                         Icon(Icons.Rounded.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Continue with This Google Account", fontWeight = FontWeight.Bold)
+                        Text("Continue to Home", fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -532,7 +465,7 @@ fun GoogleAccountChooserSheet(
             ) {
                 Icon(Icons.Rounded.VerifiedUser, contentDescription = null, tint = VakilEmerald, modifier = Modifier.size(16.dp))
                 Text(
-                    text = "Sign in with your Google account via Play Services for real-time VakeelDesk cloud sync across Admin and User apps.",
+                    text = "Sign in with one email tap — your account details sync instantly without filling extra forms.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

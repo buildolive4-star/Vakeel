@@ -1647,7 +1647,7 @@ fun ConsultationHeroBanner(
                         )
 
                         Text(
-                            text = contentConfig.prioritySubtitle.ifBlank { "15-Min Slot • Verified Experts • 15–30 min SLA" },
+                            text = contentConfig.prioritySubtitle.ifBlank { "Direct Call FREE • Pick HC/SC Advocate for Callback" },
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
                             fontWeight = FontWeight.SemiBold,
                             color = LuxuryGoldChampagne.copy(alpha = 0.94f),

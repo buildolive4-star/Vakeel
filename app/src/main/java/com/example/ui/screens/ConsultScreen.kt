@@ -303,10 +303,16 @@ fun ConsultScreen(
                                     )
                                 }
                                 Text(
-                                    text = "15-Min Slot with Verified Experts:",
+                                    text = "Direct Call: FREE  •  Scheduled Callback",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = Color.White
+                                )
+                                Text(
+                                    text = "Pick a High Court, Supreme Court or Verified Advocate below to schedule a callback slot.",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                    color = LuxuryGoldChampagne.copy(alpha = 0.92f),
+                                    maxLines = 2
                                 )
                             }
 
@@ -436,7 +442,7 @@ fun ConsultScreen(
                         ) {
                             Surface(shape = RoundedCornerShape(50), color = LuxuryGold) {
                                 Text(
-                                    text = if (visitingCardsCount > 0) "FREE • $visitingCardsCount SAVED" else "FREE FOR PARTNERS",
+                                    text = if (visitingCardsCount > 0) "VAKEELDESK • $visitingCardsCount SAVED" else "VAKEELDESK LEGAL PARTNER",
                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
                                     fontWeight = FontWeight.ExtraBold,
                                     color = VakilOnGold,
@@ -444,13 +450,13 @@ fun ConsultScreen(
                                 )
                             }
                             Text(
-                                text = "Generate FREE Digital Visiting Card",
+                                text = "Generate Digital Visiting Card",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = Color.White
                             )
                             Text(
-                                text = "Partners : Create & Share with your clients",
+                                text = "Create & Share with your clients",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = LuxuryGoldChampagne
                             )
@@ -895,6 +901,8 @@ private fun DirectoryAdvocateCallbackSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var mode by remember { mutableStateOf("AUDIO") }
+    var selectedDate by remember { mutableStateOf(VakilsearchCatalog.consultationDates.first()) }
+    var selectedSlot by remember { mutableStateOf(VakilsearchCatalog.consultationSlots.first()) }
     var clientName by remember { mutableStateOf(defaultName) }
     var phone by remember { mutableStateOf(defaultPhone) }
     var topic by remember { mutableStateOf("") }
@@ -939,6 +947,20 @@ private fun DirectoryAdvocateCallbackSheet(
                 IconButton(onClick = onDismiss) {
                     Icon(Icons.Rounded.Close, contentDescription = "Close callback sheet")
                 }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = Color(0xFFF0FDF4),
+                border = BorderStroke(1.dp, Color(0xFF86EFAC)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "Direct call to an advocate is FREE. Scheduling a confirmed callback with this specific High Court / Supreme Court / Verified Advocate is ${formatInr(pricingConfig.audioCallFeeInr)} (Audio) or ${formatInr(pricingConfig.videoCallFeeInr)}+ (Video).",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color(0xFF14532D),
+                    modifier = Modifier.padding(10.dp)
+                )
             }
 
             Surface(
@@ -998,6 +1020,28 @@ private fun DirectoryAdvocateCallbackSheet(
                 }
             }
 
+            Text(text = "Choose Preferred Callback Date", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(VakilsearchCatalog.consultationDates) { date ->
+                    FilterChip(
+                        selected = selectedDate == date,
+                        onClick = { selectedDate = date },
+                        label = { Text(date, fontSize = 11.sp) }
+                    )
+                }
+            }
+
+            Text(text = "Choose Time Slot (IST)", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(VakilsearchCatalog.consultationSlots) { slot ->
+                    FilterChip(
+                        selected = selectedSlot == slot,
+                        onClick = { selectedSlot = slot },
+                        label = { Text(slot, fontSize = 11.sp) }
+                    )
+                }
+            }
+
             OutlinedTextField(
                 value = clientName,
                 onValueChange = { clientName = it.take(80) },
@@ -1034,7 +1078,8 @@ private fun DirectoryAdvocateCallbackSheet(
                         topic.trim().isEmpty() -> errorText = "Briefly enter your legal matter."
                         else -> {
                             errorText = null
-                            onConfirm(mode, clientName.trim(), phone.trim(), topic.trim())
+                            val scheduledTopic = "[Slot: $selectedDate • $selectedSlot] ${topic.trim()}"
+                            onConfirm(mode, clientName.trim(), phone.trim(), scheduledTopic)
                         }
                     }
                 },
@@ -1048,7 +1093,7 @@ private fun DirectoryAdvocateCallbackSheet(
                 if (isBusy) {
                     CircularProgressIndicator(modifier = Modifier.size(22.dp), color = VakilOnGold, strokeWidth = 2.dp)
                 } else {
-                    Text("Request Callback • ${formatInr(fee)}", fontWeight = FontWeight.ExtraBold)
+                    Text("Schedule Callback • ${formatInr(fee)}", fontWeight = FontWeight.ExtraBold)
                 }
             }
         }
@@ -1469,6 +1514,20 @@ private fun BookConsultationSheet(
                 IconButton(onClick = onDismiss) {
                     Icon(Icons.Rounded.Close, contentDescription = "Close booking")
                 }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = Color(0xFFF0FDF4),
+                border = BorderStroke(1.dp, Color(0xFF86EFAC)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "Direct call to an advocate is FREE. Paid Audio (${formatInr(expert.audioFeeInr)}) / Video (${formatInr(expert.videoFeeInr)}+) schedules a confirmed callback slot with your chosen High Court, Supreme Court, or Verified Advocate.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color(0xFF14532D),
+                    modifier = Modifier.padding(10.dp)
+                )
             }
 
             Text(text = "Select Callback Appointment Mode & Fee", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)

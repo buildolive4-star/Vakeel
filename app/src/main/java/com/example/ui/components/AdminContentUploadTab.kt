@@ -135,7 +135,7 @@ fun AdminContentUploadTab(
     var labelEnotary by remember(contentConfig.updatedAtMillis, contentConfig.buttonConfigJson) { mutableStateOf(initialButtons.labels["tool_enotary"].orEmpty()) }
     var labelDocDispatch by remember(contentConfig.updatedAtMillis, contentConfig.buttonConfigJson) { mutableStateOf(initialButtons.labels["eco_doc_dispatch"].orEmpty()) }
     var labelPropertyVerify by remember(contentConfig.updatedAtMillis, contentConfig.buttonConfigJson) { mutableStateOf(initialButtons.labels["tool_property_verify"].orEmpty()) }
-    var labelDigitalCard by remember(contentConfig.updatedAtMillis, contentConfig.buttonConfigJson) { mutableStateOf(initialButtons.labels["tool_visiting_card"].orEmpty()) }
+    var labelEstamp by remember(contentConfig.updatedAtMillis, contentConfig.buttonConfigJson) { mutableStateOf(initialButtons.labels["tool_estamp"].orEmpty()) }
     var showButtonControlCard by remember { mutableStateOf(false) }
 
     var editingResource by remember { mutableStateOf<DynamicResourceEntity?>(null) }
@@ -535,9 +535,9 @@ fun AdminContentUploadTab(
                                     modifier = Modifier.weight(1f)
                                 )
                                 OutlinedTextField(
-                                    value = labelDigitalCard,
-                                    onValueChange = { labelDigitalCard = it },
-                                    label = { Text("Label: Digital Card") },
+                                    value = labelEstamp,
+                                    onValueChange = { labelEstamp = it },
+                                    label = { Text("Label: e-Stamp") },
                                     singleLine = true,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -555,7 +555,7 @@ fun AdminContentUploadTab(
                                 "qa_case_track" to "Case Track",
                                 "tool_property_verify" to "Property Verify",
                                 "tool_enotary" to "eNotary",
-                                "tool_visiting_card" to "Digital Card",
+                                "tool_estamp" to "e-Stamp",
                                 "eco_lawyers_loan" to "Lawyer's Loan",
                                 "eco_doc_dispatch" to "Doc. Dispatch",
                                 "eco_lawmart_store" to "LawMart Store"
@@ -610,7 +610,7 @@ fun AdminContentUploadTab(
                                 labelEnotary = ""
                                 labelDocDispatch = ""
                                 labelPropertyVerify = ""
-                                labelDigitalCard = ""
+                                labelEstamp = ""
                                 onSaveContentConfig(reset)
                             },
                             modifier = Modifier
@@ -625,11 +625,11 @@ fun AdminContentUploadTab(
                                     remove("tool_enotary")
                                     remove("eco_doc_dispatch")
                                     remove("tool_property_verify")
-                                    remove("tool_visiting_card")
+                                    remove("tool_estamp")
                                     if (labelEnotary.isNotBlank()) put("tool_enotary", labelEnotary.trim())
                                     if (labelDocDispatch.isNotBlank()) put("eco_doc_dispatch", labelDocDispatch.trim())
                                     if (labelPropertyVerify.isNotBlank()) put("tool_property_verify", labelPropertyVerify.trim())
-                                    if (labelDigitalCard.isNotBlank()) put("tool_visiting_card", labelDigitalCard.trim())
+                                    if (labelEstamp.isNotBlank()) put("tool_estamp", labelEstamp.trim())
                                 }
                                 val encodedButtons = AppButtonControlConfig(
                                     enotaryUrl = enotaryUrl.trim().ifBlank { AppButtonControlConfig.DEFAULT_ENOTARY_URL },

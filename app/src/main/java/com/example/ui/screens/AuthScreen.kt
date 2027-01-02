@@ -148,6 +148,7 @@ fun AuthScreen(
     var showPassword by remember { mutableStateOf(false) }
     var showGoogleChooser by remember { mutableStateOf(false) }
     var googleBusy by remember { mutableStateOf(false) }
+    var showAdvancedAuth by remember { mutableStateOf(false) }
 
     // Shared form fields
     var fullName by remember { mutableStateOf("") }
@@ -388,7 +389,7 @@ fun AuthScreen(
                 ) {
                     HorizontalDivider(modifier = Modifier.weight(1f), color = Color.White.copy(alpha = 0.25f))
                     Text(
-                        text = "OR USE EMAIL / PARTNER PORTAL",
+                        text = if (showAdvancedAuth) "EMAIL / PARTNER PORTAL" else "OR QUICK EMAIL LOGIN",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold,
                         color = Color.White.copy(alpha = 0.78f)
@@ -396,41 +397,45 @@ fun AuthScreen(
                     HorizontalDivider(modifier = Modifier.weight(1f), color = Color.White.copy(alpha = 0.25f))
                 }
 
-                // Role / Auth Mode Switcher
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color.White.copy(alpha = 0.14f))
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    listOf("Login", "Client", "ADV/CA/CS").forEachIndexed { idx, label ->
-                        val selected = activeTab == idx
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(if (selected) VakilGold else Color.Transparent)
-                                .clickable {
-                                    activeTab = idx
-                                    errorMsg = null
-                                }
-                                .padding(vertical = 10.dp)
-                                .testTag("auth_tab_${label.lowercase().replace("/", "_")}"),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = if (selected) VakilOnGold else Color.White,
-                                maxLines = 1
-                            )
+                if (showAdvancedAuth) {
+                    // Role / Auth Mode Switcher
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color.White.copy(alpha = 0.14f))
+                            .padding(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        listOf("Login", "Client", "ADV/CA/CS").forEachIndexed { idx, label ->
+                            val selected = activeTab == idx
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(if (selected) VakilGold else Color.Transparent)
+                                    .clickable {
+                                        activeTab = idx
+                                        errorMsg = null
+                                    }
+                                    .padding(vertical = 10.dp)
+                                    .testTag("auth_tab_${label.lowercase().replace("/", "_")}"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (selected) VakilOnGold else Color.White,
+                                    maxLines = 1
+                                )
+                            }
                         }
                     }
                 }
             }
+
+            val isQuickEmailMode = !isAdminOnly && activeTab != 3 && !showAdvancedAuth
 
             // Main Form Card
             Card(
@@ -443,10 +448,11 @@ fun AuthScreen(
                     modifier = Modifier.padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(13.dp)
                 ) {
-                    val (title, subtitle) = when (activeTab) {
-                        0 -> "Sign In with Email" to "Access your Client or ADV / CA / CS account"
-                        1 -> "Create Client Account (FREE)" to "FREE Registration • Direct Expert Connect is FREE"
-                        2 -> "FREE ADV / CA / CS Registration" to "Zero Subscription • Submit Bar Council / ICAI / ICSI credentials"
+                    val (title, subtitle) = when {
+                        isQuickEmailMode -> "Quick Email Login" to "Enter just your email — go straight to Home"
+                        activeTab == 0 -> "Sign In with Email" to "Access your Client or ADV / CA / CS account"
+                        activeTab == 1 -> "Create Client Account (FREE)" to "FREE Registration • Direct Expert Connect is FREE"
+                        activeTab == 2 -> "FREE ADV / CA / CS Registration" to "Zero Subscription • Submit Bar Council / ICAI / ICSI credentials"
                         else -> if (isAdminSetupMode) {
                             "Activate Main Admin" to "Set password once for consult.vakeeldesk@gmail.com or buildolive4@gmail.com"
                         } else {
@@ -571,7 +577,7 @@ fun AuthScreen(
                         }
                     }
 
-                    val showNameAndPhone = activeTab == 1 || activeTab == 2 || (activeTab == 3 && isAdminSetupMode)
+                    val showNameAndPhone = !isQuickEmailMode && (activeTab == 1 || activeTab == 2 || (activeTab == 3 && isAdminSetupMode))
 
                     AnimatedVisibility(visible = showNameAndPhone) {
                         OutlinedTextField(
@@ -638,7 +644,7 @@ fun AuthScreen(
                         )
                     }
 
-                    AnimatedVisibility(visible = activeTab == 2) {
+                    AnimatedVisibility(visible = !isQuickEmailMode && activeTab == 2) {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text(text = "Select Professional Category *", style = MaterialTheme.typography.titleSmall)
                             FlowRow(
@@ -713,27 +719,29 @@ fun AuthScreen(
                         }
                     }
 
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = { password = it.take(64) },
-                        label = { Text("Password *") },
-                        placeholder = { Text("Minimum 6 characters") },
-                        leadingIcon = { Icon(Icons.Rounded.Lock, contentDescription = null) },
-                        trailingIcon = {
-                            IconButton(onClick = { showPassword = !showPassword }) {
-                                Icon(
-                                    imageVector = if (showPassword) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                                    contentDescription = if (showPassword) "Hide password" else "Show password"
-                                )
-                            }
-                        },
-                        visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        singleLine = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("auth_password_input")
-                    )
+                    AnimatedVisibility(visible = !isQuickEmailMode) {
+                        OutlinedTextField(
+                            value = password,
+                            onValueChange = { password = it.take(64) },
+                            label = { Text("Password *") },
+                            placeholder = { Text("Minimum 6 characters") },
+                            leadingIcon = { Icon(Icons.Rounded.Lock, contentDescription = null) },
+                            trailingIcon = {
+                                IconButton(onClick = { showPassword = !showPassword }) {
+                                    Icon(
+                                        imageVector = if (showPassword) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                        contentDescription = if (showPassword) "Hide password" else "Show password"
+                                    )
+                                }
+                            },
+                            visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("auth_password_input")
+                        )
+                    }
 
                     if (errorMsg != null) {
                         Surface(
@@ -753,26 +761,54 @@ fun AuthScreen(
                     Button(
                         onClick = {
                             errorMsg = null
-                            when (activeTab) {
-                                0 -> onLogin(email, password) { errorMsg = it }
-                                1 -> onRegisterClient(fullName, email, phone, password) { errorMsg = it }
-                                2 -> onRegisterProfessional(
-                                    fullName,
-                                    email,
-                                    phone,
-                                    password,
-                                    selectedExpertRole,
-                                    licenseNumber,
-                                    credentials,
-                                    experienceYears.toIntOrNull() ?: 1,
-                                    practiceArea,
-                                    city,
-                                    languages
-                                ) { errorMsg = it }
-                                else -> if (isAdminSetupMode) {
-                                    onClaimFirstAdmin(fullName, email, phone, password) { errorMsg = it }
+                            if (isQuickEmailMode) {
+                                val cleanEmail = email.trim().lowercase()
+                                if (!cleanEmail.contains("@") || !cleanEmail.contains(".")) {
+                                    errorMsg = "Please enter a valid email address."
                                 } else {
-                                    onLogin(email, password) { errorMsg = it }
+                                    val derivedName = cleanEmail.substringBefore("@")
+                                        .replace(".", " ")
+                                        .replace("_", " ")
+                                        .replace("-", " ")
+                                        .split(" ")
+                                        .filter { it.isNotBlank() }
+                                        .joinToString(" ") { part ->
+                                            part.replaceFirstChar { ch -> ch.uppercase() }
+                                        }
+                                        .ifBlank { "VakeelDesk User" }
+                                    onGoogleSignIn(
+                                        derivedName,
+                                        cleanEmail,
+                                        AccountRole.CLIENT,
+                                        "",
+                                        ExpertRole.LAWYER,
+                                        "",
+                                        "Delhi NCR",
+                                        false
+                                    ) { errorMsg = it }
+                                }
+                            } else {
+                                when (activeTab) {
+                                    0 -> onLogin(email, password) { errorMsg = it }
+                                    1 -> onRegisterClient(fullName, email, phone, password) { errorMsg = it }
+                                    2 -> onRegisterProfessional(
+                                        fullName,
+                                        email,
+                                        phone,
+                                        password,
+                                        selectedExpertRole,
+                                        licenseNumber,
+                                        credentials,
+                                        experienceYears.toIntOrNull() ?: 1,
+                                        practiceArea,
+                                        city,
+                                        languages
+                                    ) { errorMsg = it }
+                                    else -> if (isAdminSetupMode) {
+                                        onClaimFirstAdmin(fullName, email, phone, password) { errorMsg = it }
+                                    } else {
+                                        onLogin(email, password) { errorMsg = it }
+                                    }
                                 }
                             }
                         },
@@ -794,16 +830,41 @@ fun AuthScreen(
                                 strokeWidth = 2.dp
                             )
                         } else {
-                            val btnLabel = when (activeTab) {
-                                0 -> "Sign In"
-                                1 -> "FREE Client Registration"
-                                2 -> "Submit FREE ADV / CA / CS Registration"
+                            val btnLabel = when {
+                                isQuickEmailMode -> "Continue to Home"
+                                activeTab == 0 -> "Sign In"
+                                activeTab == 1 -> "FREE Client Registration"
+                                activeTab == 2 -> "Submit FREE ADV / CA / CS Registration"
                                 else -> if (isAdminSetupMode) "Activate Main Admin" else "Sign In to Admin Panel"
                             }
                             Text(
                                 text = btnLabel,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    if (!isAdminOnly && activeTab != 3) {
+                        TextButton(
+                            onClick = {
+                                showAdvancedAuth = !showAdvancedAuth
+                                activeTab = 0
+                                errorMsg = null
+                            },
+                            modifier = Modifier
+                                .align(Alignment.CenterHorizontally)
+                                .testTag("auth_toggle_advanced")
+                        ) {
+                            Text(
+                                text = if (showAdvancedAuth) {
+                                    "< Back to Quick Email Login"
+                                } else {
+                                    "Password Login / Partner Registration >"
+                                },
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = VakilNavy
                             )
                         }
                     }

@@ -275,7 +275,7 @@ fun PanIndiaPropertyDirectorySection(
             }
         }
 
-        // Uniform 2x2 Category Selector Grid (shown when not filtering globally)
+        // Uniform 1x4 Square Category Selector Row (shown when not filtering globally)
         if (trimmedQuery.isEmpty()) {
             val categories = listOf(
                 Triple(PropertyPortalCategory.STATE_LAND_RECORDS, Icons.Rounded.Landscape, VakilEmerald),
@@ -283,69 +283,80 @@ fun PanIndiaPropertyDirectorySection(
                 Triple(PropertyPortalCategory.RERA, Icons.Rounded.Apartment, VakilAmber),
                 Triple(PropertyPortalCategory.NATIONAL, Icons.Rounded.AccountBalance, LuxuryNavyPrimary)
             )
-            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                categories.chunked(2).forEach { rowItems ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                categories.forEach { (cat, icon, accent) ->
+                    val isSelected = selectedCategory == cat
+                    val count = PanIndiaPropertyDirectoryData.portalsByCategory(cat).size
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (isSelected) LuxuryNavyPrimary else Color.White,
+                        border = BorderStroke(
+                            width = if (isSelected) 1.4.dp else 1.dp,
+                            color = if (isSelected) LuxuryGold else accent.copy(alpha = 0.28f)
+                        ),
+                        shadowElevation = if (isSelected) 3.dp else 1.dp,
+                        onClick = { selectedCategory = cat },
+                        modifier = Modifier
+                            .weight(1f)
+                            .aspectRatio(1f)
+                            .testTag("portal_cat_${cat.name.lowercase()}")
                     ) {
-                        rowItems.forEach { (cat, icon, accent) ->
-                            val isSelected = selectedCategory == cat
-                            val count = PanIndiaPropertyDirectoryData.portalsByCategory(cat).size
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 4.dp, vertical = 6.dp)
+                        ) {
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (isSelected) LuxuryNavyPrimary else Color(0xFFF4F7FC),
-                                border = BorderStroke(
-                                    width = if (isSelected) 1.4.dp else 1.dp,
-                                    color = if (isSelected) LuxuryGold else LuxuryBorderSubtle
-                                ),
-                                shadowElevation = if (isSelected) 2.dp else 0.dp,
-                                onClick = { selectedCategory = cat },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(50.dp)
-                                    .testTag("portal_cat_${cat.name.lowercase()}")
+                                shape = RoundedCornerShape(50),
+                                color = if (isSelected) LuxuryGold else accent.copy(alpha = 0.14f),
+                                modifier = Modifier.align(Alignment.TopEnd)
                             ) {
-                                Row(
+                                Text(
+                                    text = "$count",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.5.sp, lineHeight = 10.sp),
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = if (isSelected) VakilOnGold else accent,
+                                    maxLines = 1,
+                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.5.dp)
+                                )
+                            }
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(top = 6.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Box(
                                     modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                        .size(30.dp)
+                                        .clip(RoundedCornerShape(9.dp))
+                                        .background(
+                                            if (isSelected) LuxuryGold.copy(alpha = 0.18f)
+                                            else accent.copy(alpha = 0.12f)
+                                        ),
+                                    contentAlignment = Alignment.Center
                                 ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Icon(
-                                            imageVector = icon,
-                                            contentDescription = null,
-                                            tint = if (isSelected) LuxuryGold else accent,
-                                            modifier = Modifier.size(17.dp)
-                                        )
-                                        Text(
-                                            text = cat.shortTitle,
-                                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
-                                            fontWeight = FontWeight.ExtraBold,
-                                            color = if (isSelected) Color.White else LuxuryNavyObsidian,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                    Surface(
-                                        shape = RoundedCornerShape(50),
-                                        color = if (isSelected) LuxuryGold else accent.copy(alpha = 0.14f)
-                                    ) {
-                                        Text(
-                                            text = "$count",
-                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                            fontWeight = FontWeight.ExtraBold,
-                                            color = if (isSelected) VakilOnGold else accent,
-                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                                        )
-                                    }
+                                    Icon(
+                                        imageVector = icon,
+                                        contentDescription = cat.shortTitle,
+                                        tint = if (isSelected) LuxuryGold else accent,
+                                        modifier = Modifier.size(17.dp)
+                                    )
                                 }
+                                Spacer(modifier = Modifier.height(5.dp))
+                                Text(
+                                    text = cat.shortTitle,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, lineHeight = 11.sp),
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = if (isSelected) Color.White else LuxuryNavyObsidian,
+                                    maxLines = 2,
+                                    textAlign = TextAlign.Center,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
                     }

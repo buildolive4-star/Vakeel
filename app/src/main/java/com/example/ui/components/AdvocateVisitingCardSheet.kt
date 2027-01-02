@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Chat
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Share
@@ -192,14 +193,14 @@ fun buildVisitingCardShareText(card: AdvocateVisitingCardData): String = buildSt
         appendLine("Email: ${card.email}")
     }
     appendLine("━━━━━━━━━━━━━━━━━━━━━━")
-    append("Shared via VakeelDesk Digital Visiting Card")
+    append("Shared via VakeelDesk Legal Partner")
 }
 
 fun shareVisitingCardChooser(context: android.content.Context, card: AdvocateVisitingCardData) {
     val shareText = buildVisitingCardShareText(card)
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
-        putExtra(Intent.EXTRA_SUBJECT, "${card.name} - Digital Visiting Card")
+        putExtra(Intent.EXTRA_SUBJECT, "${card.name} - VakeelDesk Legal Partner")
         putExtra(Intent.EXTRA_TEXT, shareText)
     }
     runCatching {
@@ -303,6 +304,21 @@ fun AdvocateVisitingCardSheet(
                             x += spacing
                         }
                     }
+
+                    Text(
+                        text = "VakeelDesk Legal Partner",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFamily = FrauncesFontFamily,
+                            fontSize = 14.5.sp,
+                            letterSpacing = 0.4.sp
+                        ),
+                        fontWeight = FontWeight.Bold,
+                        color = LuxuryGold,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = 14.dp)
+                    )
 
                     IconButton(
                         onClick = onDismiss,
@@ -553,7 +569,7 @@ fun AdvocateVisitingCardSheet(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     OutlinedButton(
-                        onClick = { shareVisitingCardChooser(context, card) },
+                        onClick = { shareVisitingCardImage(context, card, preferWhatsApp = false) },
                         shape = RoundedCornerShape(14.dp),
                         border = BorderStroke(1.2.dp, LuxuryNavyPrimary.copy(alpha = 0.45f)),
                         modifier = Modifier
@@ -563,13 +579,13 @@ fun AdvocateVisitingCardSheet(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Share,
-                            contentDescription = "Share Card to Client",
+                            contentDescription = "Share Card Image to Client",
                             tint = LuxuryNavyPrimary,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "Share Card",
+                            text = "Share Image",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = LuxuryNavyPrimary,
@@ -577,7 +593,7 @@ fun AdvocateVisitingCardSheet(
                         )
                     }
                     Button(
-                        onClick = { shareVisitingCardToWhatsApp(context, card) },
+                        onClick = { shareVisitingCardImage(context, card, preferWhatsApp = true) },
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFF15803D),
                             contentColor = Color.White
@@ -590,17 +606,41 @@ fun AdvocateVisitingCardSheet(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Chat,
-                            contentDescription = "Send Card on WhatsApp",
+                            contentDescription = "Send Card Image on WhatsApp",
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "WhatsApp Client",
+                            text = "WhatsApp Image",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.ExtraBold,
                             maxLines = 1
                         )
                     }
+                }
+
+                OutlinedButton(
+                    onClick = { saveVisitingCardImageToGallery(context, card) },
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.7f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("visiting_card_save_image_btn")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Download,
+                        contentDescription = "Save Card Image to Gallery",
+                        tint = LuxuryNavyPrimary,
+                        modifier = Modifier.size(17.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Save Card Image to Gallery",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = LuxuryNavyPrimary
+                    )
                 }
 
                 if (onBookCallback != null) {
@@ -626,17 +666,18 @@ fun AdvocateVisitingCardSheet(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Book Priority Callback (₹99 / ₹499+)",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.ExtraBold
+                            text = "Schedule Callback (₹99 Audio / ₹499+ Video)",
+                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.5.sp),
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1
                         )
                     }
                 }
 
                 Text(
-                    text = "Tap Call / WhatsApp / Email to connect directly, or share this card with any client.",
+                    text = "Direct Call / WhatsApp to Advocate is 100% FREE. Paid ₹99 / ₹499+ is only for scheduling a dedicated callback slot with a chosen High Court, Supreme Court, or Verified Advocate.",
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                    color = LuxuryNavySecondary.copy(alpha = 0.62f),
+                    color = LuxuryNavySecondary.copy(alpha = 0.68f),
                     textAlign = TextAlign.Center
                 )
             }

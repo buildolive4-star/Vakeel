@@ -415,28 +415,6 @@ fun SingleScreenQuickHub(
                         }
                         Surface(
                             shape = RoundedCornerShape(16.dp),
-                            color = Color(0xFFECFDF5),
-                            border = BorderStroke(1.dp, LuxurySuccess.copy(alpha = 0.35f)),
-                            shadowElevation = 2.dp,
-                            modifier = Modifier
-                                .width(148.dp)
-                                .luxuryBounceClick { onOpenEsahayakStamp() }
-                                .testTag("tool_estamp_desk_card")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Service3DBadgeIcon(Home3DIconKind.AGREEMENTS, LuxurySuccess, Modifier.size(32.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text("e-Stamp Desk", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Color(0xFF065F46), maxLines = 1)
-                                    Text("SHCIL & SRO", style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp), color = LuxurySuccess)
-                                }
-                            }
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
                             color = LuxuryNavyPrimary,
                             border = BorderStroke(1.dp, LuxuryGold.copy(alpha = 0.72f)),
                             shadowElevation = 3.dp,

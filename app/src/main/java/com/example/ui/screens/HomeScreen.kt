@@ -728,10 +728,10 @@ fun HomeScreen(
             }
         }
 
-        // 6. LEGAL & PROPERTY TOOLS (3 balanced square buttons; e-Stamp removed as requested)
+        // 6. LEGAL & PROPERTY TOOLS (Green: Property Verification, Red: eNotary, Blue: eStamp)
         val legalToolsItems = listOfNotNull(
             if (buttonControl.isVisible("tool_property_verify")) {
-                Triple(buttonControl.labelFor("tool_property_verify", "Property Verify"), Icons.Rounded.VerifiedUser, LuxuryRoyalBlue) to (
+                Triple(buttonControl.labelFor("tool_property_verify", "Property Verification"), Icons.Rounded.VerifiedUser, Color(0xFF16A34A)) to (
                     "home_property_verification_btn" to {
                         val customUrl = buttonControl.propertyVerifyUrl
                         if (customUrl.isNotBlank()) {
@@ -748,13 +748,13 @@ fun HomeScreen(
                 )
             } else null,
             if (buttonControl.isVisible("tool_enotary")) {
-                Triple(buttonControl.labelFor("tool_enotary", "eNotary"), Icons.Rounded.Gavel, Color(0xFFB45309)) to (
+                Triple(buttonControl.labelFor("tool_enotary", "eNotary"), Icons.Rounded.Gavel, Color(0xFFDC2626)) to (
                     "home_enotary_btn" to onOpenEnotary
                 )
             } else null,
-            if (buttonControl.isVisible("tool_visiting_card")) {
-                Triple(buttonControl.labelFor("tool_visiting_card", "Digital Card"), Icons.Rounded.Badge, LuxuryNavyPrimary) to (
-                    "home_visiting_card_btn" to onOpenVisitingCard
+            if (buttonControl.isVisible("tool_estamp")) {
+                Triple(buttonControl.labelFor("tool_estamp", "eStamp"), Icons.Rounded.ReceiptLong, Color(0xFF2563EB)) to (
+                    "home_estamp_btn" to onOpenEsahayakStamp
                 )
             } else null
         )
@@ -773,6 +773,7 @@ fun HomeScreen(
                         tint = meta.third,
                         onClick = action.second,
                         testTag = action.first,
+                        colorFilled = true,
                         modifier = Modifier
                             .weight(1f)
                             .aspectRatio(if (legalToolsItems.size <= 3) 1.25f else 1f)
@@ -1277,12 +1278,13 @@ private fun QuickAccessMiniButton(
     tint: Color,
     onClick: () -> Unit,
     testTag: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    colorFilled: Boolean = false
 ) {
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = Color.White,
-        border = BorderStroke(1.dp, tint.copy(alpha = 0.24f)),
+        color = if (colorFilled) tint.copy(alpha = 0.10f) else Color.White,
+        border = BorderStroke(if (colorFilled) 1.3.dp else 1.dp, tint.copy(alpha = if (colorFilled) 0.48f else 0.24f)),
         shadowElevation = 2.dp,
         modifier = modifier
             .luxuryBounceClick { onClick() }
@@ -1299,13 +1301,13 @@ private fun QuickAccessMiniButton(
                 modifier = Modifier
                     .size(32.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(tint.copy(alpha = 0.11f)),
+                    .background(if (colorFilled) tint else tint.copy(alpha = 0.11f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = label,
-                    tint = tint,
+                    tint = if (colorFilled) Color.White else tint,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -1314,7 +1316,7 @@ private fun QuickAccessMiniButton(
                 text = label,
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.5.sp, lineHeight = 11.sp),
                 fontWeight = FontWeight.ExtraBold,
-                color = LuxuryNavyObsidian,
+                color = if (colorFilled) tint else LuxuryNavyObsidian,
                 maxLines = 2,
                 textAlign = TextAlign.Center,
                 overflow = TextOverflow.Ellipsis

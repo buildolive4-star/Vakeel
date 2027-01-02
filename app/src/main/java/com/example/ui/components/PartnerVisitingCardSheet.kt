@@ -185,19 +185,19 @@ fun PartnerVisitingCardSheet(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Badge,
-                            contentDescription = "Digital Visiting Card",
+                            contentDescription = "VakeelDesk Legal Partner",
                             tint = LuxuryGold,
                             modifier = Modifier.size(26.dp)
                         )
                         Column {
                             Text(
-                                text = "Partner Digital Visiting Card",
+                                text = "VakeelDesk Legal Partner",
                                 style = MaterialTheme.typography.titleMedium.copy(fontFamily = FrauncesFontFamily),
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
                             )
                             Text(
-                                text = "Create & share directly with clients on WhatsApp",
+                                text = "Create & share your card image with clients",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = LuxuryGoldChampagne
                             )
@@ -357,7 +357,7 @@ fun PartnerVisitingCardSheet(
                                             Text("View", fontSize = 11.sp, maxLines = 1)
                                         }
                                         Button(
-                                            onClick = { shareVisitingCardToWhatsApp(context, cardData) },
+                                            onClick = { shareVisitingCardImage(context, cardData, preferWhatsApp = true) },
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF15803D)),
                                             modifier = Modifier
                                                 .weight(1.25f)
@@ -368,7 +368,7 @@ fun PartnerVisitingCardSheet(
                                             Text("WhatsApp", fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                                         }
                                         OutlinedButton(
-                                            onClick = { shareVisitingCardChooser(context, cardData) },
+                                            onClick = { shareVisitingCardImage(context, cardData, preferWhatsApp = false) },
                                             modifier = Modifier
                                                 .weight(1f)
                                                 .height(48.dp)
